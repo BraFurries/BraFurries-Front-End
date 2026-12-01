@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
+import { GoogleDriveAuditComponent } from './google-drive-audit.component';
 import { GoogleDriveExternalAdminComponent } from './google-drive-external-admin.component';
 import { GoogleDriveFolderAccessComponent } from './google-drive-folder-access.component';
 import { environment } from '../../../../../../environments/environment';
@@ -31,7 +32,7 @@ export function safeDriveAuthorizationUrl(raw:string):string|null {
 @Component({
   selector:'app-google-drive-connection',
   standalone:true,
-  imports:[CommonModule,GoogleDriveFolderAccessComponent,GoogleDriveExternalAdminComponent],
+  imports:[CommonModule,GoogleDriveFolderAccessComponent,GoogleDriveExternalAdminComponent,GoogleDriveAuditComponent],
   template:`
     <section class="rounded-2xl border bg-white p-5 space-y-4 max-w-3xl">
       <div>
@@ -98,6 +99,8 @@ export function safeDriveAuthorizationUrl(raw:string):string|null {
       <section *ngIf="status?.connected" class="border-t pt-4 space-y-3">
         <button type="button" (click)="externalAdminOpen=!externalAdminOpen" class="rounded-lg border px-4 py-2 font-semibold">{{externalAdminOpen?'Fechar acessos externos':'Administrar acessos externos'}}</button>
         <app-google-drive-external-admin *ngIf="externalAdminOpen"></app-google-drive-external-admin>
+        <button type="button" (click)="auditOpen=!auditOpen" class="rounded-lg border px-4 py-2 font-semibold">{{auditOpen?'Fechar auditoria':'Auditoria do Drive'}}</button>
+        <app-google-drive-audit *ngIf="auditOpen"></app-google-drive-audit>
       </section>
       <p class="text-xs text-gray-500">A concessão externa depende das permissões da equipe e da configuração do piloto. O Picker individual continua separado.</p>
     </section>
@@ -117,6 +120,7 @@ export class GoogleDriveConnectionComponent implements OnInit,OnDestroy {
   rootError='';
   accessFolderId:string|null=null;
   externalAdminOpen=false;
+  auditOpen=false;
   folders:ManagedFolder[]=[];
   foldersLoaded=false;
   folderError='';
@@ -167,7 +171,7 @@ export class GoogleDriveConnectionComponent implements OnInit,OnDestroy {
     this.rootGeneration++;
     this.closeRootPicker?.();this.closeRootPicker=null;
     this.rootConfig=null;this.rootPreparing=false;this.rootPickerOpen=false;this.rootError='';
-    this.externalAdminOpen=false;this.accessFolderId=null;this.folders=[];this.foldersLoaded=false;this.folderError='';this.folderNotice='';
+    this.auditOpen=false;this.externalAdminOpen=false;this.accessFolderId=null;this.folders=[];this.foldersLoaded=false;this.folderError='';this.folderNotice='';
   }
   prepareRoot():void {
     if(!this.status?.connected||this.rootPreparing||this.rootConfig)return;
