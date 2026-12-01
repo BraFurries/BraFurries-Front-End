@@ -4,8 +4,10 @@ import { environment } from '../../../environments/environment';
 
 export interface DriveMount {id:string;name:string;}
 export interface DriveEntry extends DriveMount {
-  mimeType:string;folder:boolean;size:string|null;modifiedTime:string|null;version?:string|null;canRename?:boolean;canViewHistory?:boolean;canReplace?:boolean;canMove?:boolean;canCopy?:boolean;canTrash?:boolean;
+  mimeType:string;folder:boolean;size:string|null;modifiedTime:string|null;version?:string|null;canRename?:boolean;canViewHistory?:boolean;canReplace?:boolean;canMove?:boolean;canCopy?:boolean;canTrash?:boolean;canExternalView?:boolean;canExternalEdit?:boolean;
 }
+export type DriveEditorMode='VIEW'|'EDIT';
+export interface DriveEditorLaunch {url:string;googleEmail:string;mode:DriveEditorMode;}
 export type DriveTransferAction='MOVE'|'COPY';
 export interface DriveTransferRequest {sourceAnchor:string;parent:string;file:string;version:string;destinationAnchor:string;destination:string;action:DriveTransferAction;operationId:string;}
 export interface DrivePage {entries:DriveEntry[];nextPageToken:string|null;canDownload?:boolean;canUpload?:boolean;canCreateFolder?:boolean;canStreamDownload?:boolean;streamMaxBytes?:number;canViewTrash?:boolean;}
@@ -91,5 +93,9 @@ export class GoogleDriveBrowserService {
     let params=new HttpParams().set('q',q);
     if(cursor)params=params.set('cursor',cursor);
     return this.http.get<DriveSearchPage>(this.endpoint+'/search',{params});
+  }
+
+  editorOpen(anchor:string,parent:string,file:string,mode:DriveEditorMode){
+    return this.http.post<DriveEditorLaunch>(environment.apiBaseUrl+'/user/me/platform-drive/editor/open',{anchor,parent,file,mode});
   }
 }
