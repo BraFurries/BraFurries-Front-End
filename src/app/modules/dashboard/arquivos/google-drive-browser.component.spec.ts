@@ -190,6 +190,29 @@ describe('GoogleDriveBrowserComponent',()=>{
     c.trashFile(file);expect(confirm).toHaveBeenCalledTimes(2);
     expect(drive.trashFile).toHaveBeenCalledWith('anchor_folder','anchor_folder','file_123','12',jasmine.any(String));
   });
+  it('requires explicit confirmation and the server permission hint to trash a folder',()=>{
+    const folder={...child,folder:true,mimeType:'application/vnd.google-apps.folder',version:'12',canTrash:true};
+    drive.list.and.returnValue(of({entries:[folder],nextPageToken:null,canViewTrash:true}));
+    drive.trashFile.and.returnValue(of({operationId:'op',status:'TRASHED'}));
+    const confirm=spyOn(window,'confirm').and.returnValues(false,true);
+    const c=fixture.componentInstance;c.openMount(mount);c.trashFile({...folder,canTrash:false});
+    expect(confirm).not.toHaveBeenCalled();
+    c.trashFile(folder);expect(drive.trashFile).not.toHaveBeenCalled();
+    c.trashFile(folder);
+    expect(confirm).toHaveBeenCalledWith(jasmine.stringMatching('Apenas pastas vazias'));
+    expect(drive.trashFile).toHaveBeenCalledWith('anchor_folder','anchor_folder',folder.id,'12',jasmine.any(String));
+    expect(c.trashMessage).toBe('Pasta enviada à lixeira.');
+  });
+  it('restores a folder through the same scoped trash flow',()=>{
+    const item={operationId:'op',name:'Materiais',mimeType:'application/vnd.google-apps.folder',version:'13',trashedAt:null,canRestore:true};
+    drive.list.and.returnValue(of({entries:[],nextPageToken:null,canViewTrash:true}));
+    drive.trashList.and.returnValues(of({items:[item],nextCursor:null}),of({items:[],nextCursor:null}));
+    drive.restoreTrash.and.returnValue(of({operationId:'op',status:'RESTORED'}));
+    spyOn(window,'confirm').and.returnValue(true);
+    const c=fixture.componentInstance;c.openMount(mount);c.openTrash();c.restoreItem(item);
+    expect(drive.restoreTrash).toHaveBeenCalledWith('anchor_folder','op','13');
+    expect(c.trashMessage).toBe('Pasta restaurada.');
+  });
   it('restores from the scoped trash and refreshes only after confirmation',()=>{
     const item={operationId:'op',name:'art.png',mimeType:'image/png',version:'13',trashedAt:null,canRestore:true};
     drive.list.and.returnValue(of({entries:[],nextPageToken:null,canViewTrash:true}));
