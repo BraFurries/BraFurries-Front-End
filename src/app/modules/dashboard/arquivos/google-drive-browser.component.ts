@@ -70,12 +70,12 @@ import { UserService } from '../../../core/services/user.service';
           <p *ngIf="trashMessage" role="status" class="text-sm">{{trashMessage}}</p>
           <section *ngIf="trashOpen" class="rounded-xl border p-4 space-y-3">
             <h2 class="font-bold text-lg">Lixeira · {{trail[0].name}}</h2>
-            <p class="text-sm text-gray-600">Arquivos enviados à lixeira pela plataforma. O Google exclui itens após 30 dias.</p>
+            <p class="text-sm text-gray-600">Itens enviados à lixeira pela plataforma. O Google exclui itens após 30 dias.</p>
             <p *ngIf="trashBusy" role="status" class="text-sm">Processando...</p>
             <p *ngIf="!trashBusy && !trashItems.length" class="text-sm text-gray-600">Nenhum arquivo disponível nesta página.</p>
             <ul *ngIf="trashItems.length" class="divide-y">
               <li *ngFor="let item of trashItems" class="py-3 flex flex-wrap items-center justify-between gap-2">
-                <div class="min-w-0"><p class="font-semibold break-all">{{item.name}}</p>
+                <div class="min-w-0"><p class="font-semibold break-all">{{item.mimeType==='application/vnd.google-apps.folder' ? '📁 ' : '📄 '}}{{item.name}}</p>
                   <p class="text-xs text-gray-600">Excluído em {{item.trashedAt | date:'dd/MM/yyyy HH:mm'}}</p></div>
                 <button *ngIf="item.canRestore" type="button" [disabled]="trashBusy" (click)="restoreItem(item)" class="rounded border px-3 py-2 text-sm">Restaurar</button>
               </li>
@@ -419,17 +419,17 @@ export class GoogleDriveBrowserComponent implements OnInit,OnDestroy {
   nextTrash():void {if(this.trashNext)this.loadTrash(this.trashNext);}
   trashFile(item:DriveEntry):void {
     if(this.trashOpen||this.trashBusy||this.busy||this.uploadActive||this.folderBusy||this.renameBusy||this.transferBusy||this.dragging||
-       this.renameEntry||this.replacementTarget||this.contentBusy||!item.canTrash||item.folder||!item.version||
-       !this.trail.length||this.activeUser===null||!this.entries.some(e=>e.id===item.id&&e.version===item.version&&e.canTrash&&!e.folder))return;
-    if(!window.confirm('Mover '+item.name+' para a lixeira?'))return;
+       this.renameEntry||this.replacementTarget||this.contentBusy||!item.canTrash||!item.version||
+       !this.trail.length||this.activeUser===null||!this.entries.some(e=>e.id===item.id&&e.version===item.version&&e.canTrash&&e.folder===item.folder))return;
+    if(!window.confirm(item.folder?'Mover a pasta '+item.name+' para a lixeira? Apenas pastas vazias criadas pela plataforma são aceitas.':'Mover '+item.name+' para a lixeira?'))return;
     this.closePreview();const generation=++this.trashGeneration;this.trashBusy=true;this.trashMessage='';
     this.drive.trashFile(this.trail[0].id,this.trail[this.trail.length-1].id,item.id,item.version,crypto.randomUUID())
       .pipe(takeUntil(this.trashCancel$)).subscribe({
         next:r=>{if(generation!==this.trashGeneration)return;
-          this.trashBusy=false;this.clearPage();this.load();this.trashMessage=r.status==='TRASHED'?'Arquivo enviado à lixeira.':'Operação não confirmada.';
+          this.trashBusy=false;this.clearPage();this.load();this.trashMessage=r.status==='TRASHED'?(item.folder?'Pasta enviada à lixeira.':'Arquivo enviado à lixeira.'):'Operação não confirmada.';
         },
         error:()=>{if(generation!==this.trashGeneration)return;
-          this.trashBusy=false;this.clearPage();this.load();this.trashMessage='Operação não confirmada. Confira a lixeira antes de repetir.';
+          this.trashBusy=false;this.clearPage();this.load();this.trashMessage=item.folder?'Operação não confirmada. A pasta precisa estar vazia, ter sido criada pela plataforma e não conter áreas protegidas ou operações pendentes. Confira a lixeira antes de repetir.':'Operação não confirmada. Confira a lixeira antes de repetir.';
         }
       });
   }
@@ -440,7 +440,7 @@ export class GoogleDriveBrowserComponent implements OnInit,OnDestroy {
     const generation=++this.trashGeneration;this.trashBusy=true;this.trashMessage='';
     this.drive.restoreTrash(this.trail[0].id,item.operationId,item.version).pipe(takeUntil(this.trashCancel$)).subscribe({
       next:r=>{if(generation!==this.trashGeneration)return;
-        this.trashBusy=false;this.trashMessage=r.status==='RESTORED'?'Arquivo restaurado.':'Restauração não confirmada.';this.loadTrash();},
+        this.trashBusy=false;this.trashMessage=r.status==='RESTORED'?(item.mimeType==='application/vnd.google-apps.folder'?'Pasta restaurada.':'Arquivo restaurado.'):'Restauração não confirmada.';this.loadTrash();},
       error:()=>{if(generation!==this.trashGeneration)return;
         this.trashBusy=false;this.trashMessage='Restauração não confirmada. Atualize a lixeira antes de repetir.';this.loadTrash();}
     });
