@@ -6,7 +6,7 @@ import { PlatformAccess, PlatformAccessService, PlatformPermissionCode } from
 import {
   CommerceBatchForSale, CommerceFinanceService, CommercePhysicalSale, CommerceRoyaltyEvent,
   CommerceStatement, CommerceStatementItem, CommercePayment, CommerceSaleItem, SaleLineInput,
-  CommerceCashMovement, CommerceCashSummary, CashMovementType, ContributionNature, ContributionSource,
+  CommerceCashMovement, CommerceCashSummary, CommerceContributorChoice, CashMovementType, ContributionNature, ContributionSource,
   CommercePaymentMetadataRevision, CommerceCashMetadataRevision,
   CommerceOrder, CommerceOrderLineInput, CommerceOrderPayment, CommerceOrderStatus,
   CommerceOrderProductChoice
@@ -130,6 +130,14 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
   saleLines: SaleDraftLine[] = [];
 
   cashRequestKey = '';
+  contributorMode: 'search' | 'manual' = 'manual';
+  contributorQuery = '';
+  contributorChoices: CommerceContributorChoice[] = [];
+  selectedContributor: CommerceContributorChoice | null = null;
+  contributorLoading = false;
+  contributorSearched = false;
+  contributorError = '';
+  private contributorLookupVersion = 0;
   cashForm: {
     movementType: CashMovementType;
     amount: number;
@@ -263,6 +271,7 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
     if (kind === 'cash-metadata' && this.editingCashMetadataId == null) return;
     if (kind === 'payment-metadata' && this.editingPaymentMetadataId == null) return;
     if (kind === 'order') this.cancelEditOrder();
+    if (kind === 'cash') this.setContributorMode(this.cashForm.movementType === 'CONTRIBUTION' ? 'search' : 'manual');
     this.activeTab = tab;
     this.formKind = kind;
     this.screen = 'form';
@@ -294,8 +303,7 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
       this.cashRequestKey = '';
       this.cashForm.amount = 0;
       this.cashForm.description = '';
-      this.cashForm.counterpartyLabel = '';
-      this.cashForm.counterpartyUserId = null;
+      this.setContributorMode('manual');
       this.cashForm.externalReference = '';
       this.cashForm.notes = '';
     }
@@ -1056,9 +1064,66 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
     });
   }
 
+  changeCashMovementType(type: CashMovementType): void {
+    this.cashForm.movementType = type;
+    this.setContributorMode(type === 'CONTRIBUTION' ? 'search' : 'manual');
+  }
+
+  setContributorMode(mode: 'search' | 'manual'): void {
+    this.contributorMode = mode;
+    this.updateContributorQuery('');
+  }
+
+  updateContributorQuery(query: string): void {
+    this.contributorQuery = query;
+    this.contributorLookupVersion++;
+    this.contributorLoading = false;
+    this.contributorSearched = false;
+    this.contributorError = '';
+    this.contributorChoices = [];
+    this.selectedContributor = null;
+    this.cashForm.counterpartyLabel = '';
+    this.cashForm.counterpartyUserId = null;
+  }
+
+  searchContributors(): void {
+    if (!this.can('CASHFLOW_MANAGE') || !this.can('FINANCE_VIEW') ||
+        this.cashForm.movementType !== 'CONTRIBUTION' || this.contributorMode !== 'search') return;
+    const query = this.contributorQuery.trim();
+    if (query.length < 2) return;
+    this.updateContributorQuery(this.contributorQuery);
+    const version = this.contributorLookupVersion;
+    this.contributorLoading = true;
+    this.finance.searchContributors(query).pipe(takeUntil(this.destroy$)).subscribe({
+      next: choices => {
+        if (version !== this.contributorLookupVersion) return;
+        this.contributorChoices = choices;
+        this.contributorLoading = false;
+        this.contributorSearched = true;
+      },
+      error: () => {
+        if (version !== this.contributorLookupVersion) return;
+        this.contributorLoading = false;
+        this.contributorError = 'Não foi possível pesquisar contribuintes. Tente novamente.';
+      }
+    });
+  }
+
+  selectContributor(choice: CommerceContributorChoice): void {
+    if (this.contributorMode !== 'search' || !this.contributorChoices.includes(choice)) return;
+    this.selectedContributor = choice;
+    this.cashForm.counterpartyLabel = choice.label;
+    this.cashForm.counterpartyUserId = choice.userId;
+  }
+
   createCashMovement(): void {
     if (!this.can('CASHFLOW_MANAGE') || !this.can('FINANCE_VIEW')) return;
     const form=this.cashForm;
+    if (form.movementType === 'CONTRIBUTION' &&
+        this.contributorMode === 'search' && !this.selectedContributor) {
+      this.errorMessage = 'Selecione um contribuinte na pesquisa ou use a identificação avulsa.';
+      return;
+    }
     if (!Number.isFinite(form.amount) || form.amount <= 0
         || !form.category.trim() || !form.description.trim()
         || !form.counterpartyLabel.trim()) {
@@ -1074,7 +1139,8 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
       category:form.category.trim(),
       description:form.description.trim(),
       counterpartyLabel:form.counterpartyLabel.trim(),
-      counterpartyUserId:form.counterpartyUserId,
+      counterpartyUserId:form.movementType === 'CONTRIBUTION' && this.contributorMode === 'manual'
+        ? null : form.counterpartyUserId,
       contributorType:form.movementType === 'CONTRIBUTION' ? form.contributorType : null,
       contributionNature:form.movementType === 'CONTRIBUTION' ? form.contributionNature : null,
       paymentMethod:form.paymentMethod,
@@ -1086,8 +1152,7 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
       this.cashRequestKey = '';
       this.cashForm.amount = 0;
       this.cashForm.description = '';
-      this.cashForm.counterpartyLabel = '';
-      this.cashForm.counterpartyUserId = null;
+      this.setContributorMode('manual');
       this.cashForm.externalReference = '';
       this.cashForm.notes = '';
     });
