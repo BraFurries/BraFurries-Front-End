@@ -13,7 +13,7 @@ describe('GoogleDriveBrowserComponent',()=>{
   const child={id:'child_folder',name:'Materiais',mimeType:'application/vnd.google-apps.folder',folder:true,size:null,modifiedTime:null};
   beforeEach(async()=>{
     users=new BehaviorSubject<{id:number}|null>({id:1});
-    drive=jasmine.createSpyObj('GoogleDriveBrowserService',['mounts','list','content','downloadTicket','redeemDownload','createFolder','rename','history','transfer','trashList','trashFile','restoreTrash','searchCapability','search']);
+    drive=jasmine.createSpyObj('GoogleDriveBrowserService',['mounts','list','content','downloadTicket','redeemDownload','createFolder','rename','history','transfer','trashList','trashFile','restoreTrash','searchCapability','search','editorOpen']);
     drive.searchCapability.and.returnValue(of({enabled:true}));
     drive.mounts.and.returnValue(of([mount]));
     drive.list.and.returnValue(of({entries:[child],nextPageToken:'next'}));
@@ -233,5 +233,30 @@ describe('GoogleDriveBrowserComponent',()=>{
     drive.search.and.returnValue(of({entries:[hit],nextCursor:null}));
     const c=fixture.componentInstance;c.searchQuery='arte';c.startSearch();c.openSearchHit(hit);
     expect(drive.list).not.toHaveBeenCalled();
+  });
+
+  it('opens a Google editor only after the API authorizes the exact native resource',()=>{
+    const file={...child,id:'file_123',name:'Planilha',folder:false,mimeType:'application/vnd.google-apps.spreadsheet',canExternalEdit:true};
+    drive.list.and.returnValue(of({entries:[file],nextPageToken:null}));
+    const launch={url:'https://docs.google.com/spreadsheets/d/file_123/edit',googleEmail:'member@example.com',mode:'EDIT' as const};
+    drive.editorOpen.and.returnValue(of(launch));
+    const c=fixture.componentInstance;c.openMount(mount);c.openEditor(file,'VIEW');
+    expect(drive.editorOpen).not.toHaveBeenCalled();
+    c.openEditor(file,'EDIT');
+    expect(drive.editorOpen).toHaveBeenCalledWith('anchor_folder','anchor_folder','file_123','EDIT');
+    expect(c.editorLaunch).toEqual(launch);
+    c.closePreview();expect(c.editorLaunch).toBeNull();
+  });
+  it('rejects unexpected editor URLs and drops a delayed response on account change',()=>{
+    const file={...child,id:'file_123',name:'Planilha',folder:false,mimeType:'application/vnd.google-apps.spreadsheet',canExternalEdit:true};
+    drive.list.and.returnValue(of({entries:[file],nextPageToken:null}));
+    drive.editorOpen.and.returnValue(of({url:'https://docs.google.com/spreadsheets/d/other_id/edit',googleEmail:'member@example.com',mode:'EDIT'}));
+    const c=fixture.componentInstance;c.openMount(mount);c.openEditor(file,'EDIT');
+    expect(c.editorLaunch).toBeNull();expect(c.contentError).toContain('inválido');
+    const pending=new Subject<{url:string;googleEmail:string;mode:'EDIT'}>();
+    drive.editorOpen.and.returnValue(pending);
+    c.openEditor(file,'EDIT');users.next({id:2});
+    pending.next({url:'https://docs.google.com/spreadsheets/d/file_123/edit',googleEmail:'member@example.com',mode:'EDIT'});
+    expect(c.editorLaunch).toBeNull();
   });
 });
