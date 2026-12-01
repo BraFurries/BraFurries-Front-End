@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CdkDrag, CdkDragEnd, CdkDragHandle } from '@angular/cdk/drag-drop';
 import { distinctUntilChanged, map, Subject, takeUntil } from 'rxjs';
-import { DriveEntry, DriveMount, DriveRevision, DriveSearchHit, DriveTrashItem, DriveTransferRequest, GoogleDriveBrowserService } from '../../../core/services/google-drive-browser.service';
+import { DriveEntry, DriveEditorMode, DriveEditorLaunch, DriveMount, DriveRevision, DriveSearchHit, DriveTrashItem, DriveTransferRequest, GoogleDriveBrowserService } from '../../../core/services/google-drive-browser.service';
 import { ReplacementTarget } from '../../../core/services/google-drive-upload.service';
 import { GoogleDriveUploadComponent } from './google-drive-upload.component';
 import { UserService } from '../../../core/services/user.service';
@@ -149,6 +149,16 @@ import { UserService } from '../../../core/services/user.service';
             <button *ngIf="historyNext" [disabled]="historyBusy" type="button" class="rounded border px-3 py-2 text-sm" (click)="nextHistory()">Próxima página</button>
           </section>
           <p *ngIf="contentError" role="alert" class="rounded-xl bg-amber-50 p-3 text-sm">{{contentError}}</p>
+          <section *ngIf="editorLaunch" class="rounded-xl border p-4 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <h2 class="font-bold break-all">{{editorName}}</h2>
+              <button type="button" class="rounded border px-3 py-2 text-sm" (click)="closePreview()">Fechar</button>
+            </div>
+            <p class="text-sm">Abra usando a conta Google <strong class="break-all">{{editorLaunch.googleEmail}}</strong>.</p>
+            <p class="text-xs text-gray-600">O acesso e as alterações no editor são controlados pelo Google. Esta ação não concede novas permissões.</p>
+            <a class="inline-block rounded-lg border px-3 py-2 text-sm text-braPurple font-semibold"
+              [href]="editorLaunch.url" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{editorLaunch.mode==='EDIT' ? 'Editar no Google' : 'Abrir no Google'}}</a>
+          </section>
           <p *ngIf="contentBusy" role="status" class="text-sm">Obtendo conteúdo...</p>
           <section *ngIf="previewName" class="rounded-xl border p-4 space-y-3">
             <div class="flex items-center justify-between gap-3">
@@ -176,6 +186,8 @@ import { UserService } from '../../../core/services/user.service';
                 </div>
                 <div class="flex gap-2 flex-wrap mt-2">
                   <button *ngIf="item.canReplace && !replacementTarget && !renameEntry" type="button" [disabled]="contentBusy || uploadActive || folderBusy || renameBusy" (click)="startReplacement(item)" class="rounded border px-3 py-1 text-sm">Substituir arquivo</button>
+                  <button *ngIf="item.canExternalEdit" type="button" [disabled]="contentBusy || uploadActive || folderBusy || renameBusy || transferBusy || trashBusy || dragging || !!renameEntry || !!replacementTarget" (click)="openEditor(item,'EDIT')" class="rounded border px-3 py-1 text-sm">Editar no Google</button>
+                  <button *ngIf="item.canExternalView && !item.canExternalEdit" type="button" [disabled]="contentBusy || uploadActive || folderBusy || renameBusy || transferBusy || trashBusy || dragging || !!renameEntry || !!replacementTarget" (click)="openEditor(item,'VIEW')" class="rounded border px-3 py-1 text-sm">Abrir no Google</button>
                   <button *ngIf="item.canViewHistory" type="button" [disabled]="contentBusy || uploadActive || folderBusy || renameBusy" (click)="openHistory(item)" class="rounded border px-3 py-1 text-sm">Versões</button>
                   <button *ngIf="supportsPreview(item)" type="button" [disabled]="contentBusy || uploadActive || folderBusy || renameBusy" (click)="read(item,true)" class="rounded border px-3 py-1 text-sm">Visualizar</button>
                   <button *ngIf="canDownload && supportsDownload(item)" type="button" [disabled]="contentBusy || uploadActive || folderBusy || renameBusy" (click)="read(item,false)" class="rounded border px-3 py-1 text-sm">Baixar</button>
@@ -209,7 +221,7 @@ import { UserService } from '../../../core/services/user.service';
         </ng-container>
       </ng-container>
       </ng-container>
-      <p class="text-xs text-gray-500">Prévias de imagens e texto; documentos e planilhas Google têm prévia textual. Downloads comuns {{canStreamDownload ? 'de até ' + (streamMaxBytes / 1073741824 | number:'1.0-2') + ' GiB' : 'de até 10 MiB'}}. Exportações Google limitadas a 10 MB. A edição externa será disponibilizada separadamente.</p>
+      <p class="text-xs text-gray-500">Prévias de imagens e texto; documentos e planilhas Google têm prévia textual. Downloads comuns {{canStreamDownload ? 'de até ' + (streamMaxBytes / 1073741824 | number:'1.0-2') + ' GiB' : 'de até 10 MiB'}}. Exportações Google limitadas a 10 MB. A edição externa depende das permissões do Google e da BraFurries.</p>
     </main>
   `
 })
@@ -257,6 +269,7 @@ export class GoogleDriveBrowserComponent implements OnInit,OnDestroy {
   uploadActive=false;
   uploadNotice='';
   @ViewChild(GoogleDriveUploadComponent) private uploadPanel?:GoogleDriveUploadComponent;
+  editorLaunch:DriveEditorLaunch|null=null;editorName='';
   contentBusy=false;
   contentError='';
   previewName='';
@@ -647,10 +660,39 @@ export class GoogleDriveBrowserComponent implements OnInit,OnDestroy {
     });
   }
   closePreview():void {
-    this.closeHistory();
+    this.editorLaunch=null;this.editorName='';this.closeHistory();
     this.contentGeneration++;this.contentCancel$.next();this.contentBusy=false;
     if(this.previewUrl)URL.revokeObjectURL(this.previewUrl);
     this.previewUrl=null;this.previewName='';this.previewText=null;this.previewNote='';
+  }
+  openEditor(item:DriveEntry,mode:DriveEditorMode):void {
+    if(this.searchOpen||this.trashOpen||this.busy||this.contentBusy||this.uploadActive||this.folderBusy||this.renameEntry||
+       this.replacementTarget||this.transferBusy||this.trashBusy||this.dragging||this.activeUser===null||!this.trail.length||
+       item.folder||!this.entries.some(e=>e.id===item.id&&e.mimeType===item.mimeType&&!e.folder&&
+       (mode==='EDIT'?e.canExternalEdit===true:e.canExternalView===true)))return;
+    const type=({'application/vnd.google-apps.document':'document','application/vnd.google-apps.spreadsheet':'spreadsheets',
+      'application/vnd.google-apps.presentation':'presentation'} as Record<string,string>)[item.mimeType];
+    if(!type||!/^[A-Za-z0-9_-]{5,200}$/.test(item.id))return;
+    this.closePreview();this.contentError='';this.contentBusy=true;
+    const generation=this.contentGeneration,actor=this.activeUser;
+    this.drive.editorOpen(this.trail[0].id,this.trail[this.trail.length-1].id,item.id,mode)
+      .pipe(takeUntil(this.contentCancel$)).subscribe({
+        next:r=>{
+          if(generation!==this.contentGeneration||actor!==this.activeUser)return;
+          this.contentBusy=false;
+          if(r.mode!==mode||r.url!=='https://docs.google.com/'+type+'/d/'+item.id+'/edit'||
+             typeof r.googleEmail!=='string'||!r.googleEmail||r.googleEmail.length>255){
+            this.contentError='Endereço do editor inválido.';return;
+          }
+          this.editorName=item.name;this.editorLaunch=r;
+        },
+        error:e=>{
+          if(generation!==this.contentGeneration||actor!==this.activeUser)return;
+          this.contentBusy=false;
+          this.contentError=e?.status===409?'Vincule sua conta Google nas configurações da conta e confirme o acesso ao documento com o administrador.':
+            'Editor indisponível ou sem acesso. Atualize a pasta e tente novamente.';
+        }
+      });
   }
   read(item:DriveEntry,preview:boolean):void {
     if(this.busy||this.uploadActive||this.folderBusy||this.renameBusy||this.trashBusy||this.transferBusy||this.dragging||this.contentBusy||this.activeUser===null||!this.trail.length||
