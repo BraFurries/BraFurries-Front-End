@@ -610,7 +610,7 @@
                     [ngClass]="selectedContributor === choice ? 'border-purple-600 bg-purple-50' : 'border-gray-200'"
                     class="block w-full rounded-lg border px-3 py-2 text-left text-sm">
                     <strong>{{ choice.label }}</strong>
-                    <span *ngIf="choice.username"> · @{{ choice.username }}</span>
+                    <span *ngIf="choice.username"> · &#64;{{ choice.username }}</span>
                     <span class="block text-xs text-gray-600">
                       {{ choice.source === 'HISTORY' ? 'Aportes anteriores' : 'Usuário da plataforma' }}
                       <span *ngIf="choice.userId !== null"> · ID {{ choice.userId }}</span>
