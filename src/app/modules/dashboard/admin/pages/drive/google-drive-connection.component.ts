@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
+import { GoogleDriveExternalAdminComponent } from './google-drive-external-admin.component';
 import { GoogleDriveFolderAccessComponent } from './google-drive-folder-access.component';
 import { environment } from '../../../../../../environments/environment';
 import { GoogleDrivePickerBrowser, PickerConfig, isConfiguredRoot } from './google-drive-picker-browser';
@@ -30,7 +31,7 @@ export function safeDriveAuthorizationUrl(raw:string):string|null {
 @Component({
   selector:'app-google-drive-connection',
   standalone:true,
-  imports:[CommonModule,GoogleDriveFolderAccessComponent],
+  imports:[CommonModule,GoogleDriveFolderAccessComponent,GoogleDriveExternalAdminComponent],
   template:`
     <section class="rounded-2xl border bg-white p-5 space-y-4 max-w-3xl">
       <div>
@@ -94,7 +95,11 @@ export function safeDriveAuthorizationUrl(raw:string):string|null {
         </ul>
         <app-google-drive-folder-access *ngIf="accessFolderId" [folderId]="accessFolderId" (closed)="accessFolderId=null"></app-google-drive-folder-access>
       </section>
-      <p class="text-xs text-gray-500">Nesta etapa não há concessão automática de permissões. O Picker individual continua separado.</p>
+      <section *ngIf="status?.connected" class="border-t pt-4 space-y-3">
+        <button type="button" (click)="externalAdminOpen=!externalAdminOpen" class="rounded-lg border px-4 py-2 font-semibold">{{externalAdminOpen?'Fechar acessos externos':'Administrar acessos externos'}}</button>
+        <app-google-drive-external-admin *ngIf="externalAdminOpen"></app-google-drive-external-admin>
+      </section>
+      <p class="text-xs text-gray-500">A concessão externa depende das permissões da equipe e da configuração do piloto. O Picker individual continua separado.</p>
     </section>
   `
 })
@@ -111,6 +116,7 @@ export class GoogleDriveConnectionComponent implements OnInit,OnDestroy {
   rootPickerOpen=false;
   rootError='';
   accessFolderId:string|null=null;
+  externalAdminOpen=false;
   folders:ManagedFolder[]=[];
   foldersLoaded=false;
   folderError='';
@@ -161,7 +167,7 @@ export class GoogleDriveConnectionComponent implements OnInit,OnDestroy {
     this.rootGeneration++;
     this.closeRootPicker?.();this.closeRootPicker=null;
     this.rootConfig=null;this.rootPreparing=false;this.rootPickerOpen=false;this.rootError='';
-    this.accessFolderId=null;this.folders=[];this.foldersLoaded=false;this.folderError='';this.folderNotice='';
+    this.externalAdminOpen=false;this.accessFolderId=null;this.folders=[];this.foldersLoaded=false;this.folderError='';this.folderNotice='';
   }
   prepareRoot():void {
     if(!this.status?.connected||this.rootPreparing||this.rootConfig)return;
