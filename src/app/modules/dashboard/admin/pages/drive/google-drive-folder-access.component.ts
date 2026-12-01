@@ -21,7 +21,8 @@ export const EXTERNAL_PERMISSIONS=[
 ] as const;
 type Principal='PERSON'|'ROLE';
 interface Grant {principalType:Principal;principalId:number;permission:string;}
-interface Option {key:string;type:Principal;id:number;name:string;}
+interface Option {key:string;type:Principal;id:number;name:string;unavailable?:boolean;}
+interface ConfiguredAccess {option:Option;permissions:string[];}
 
 @Component({
   selector:'app-google-drive-folder-access',
@@ -34,7 +35,22 @@ interface Option {key:string;type:Principal;id:number;name:string;}
       <p *ngIf="error" role="alert" class="rounded bg-red-50 p-2 text-sm text-red-800">{{error}}</p>
       <p *ngIf="notice" role="status" class="text-sm text-green-700">{{notice}}</p>
       <button type="button" [disabled]="busy || dirty" (click)="load()" class="rounded border px-3 py-2 text-sm">Recarregar</button>
-      <label class="block text-sm font-semibold" for="drive-access-principal">Pessoa ou cargo</label>
+      <div *ngIf="loaded" class="space-y-2">
+        <h4 class="text-sm font-bold">Pessoas e cargos com permissões cadastradas</h4>
+        <p class="text-xs text-gray-600">Concessões diretas desta pasta. A elegibilidade e o acesso efetivo são verificados pela API.</p>
+        <p *ngIf="!configuredAccess.length" class="rounded border p-3 text-sm text-gray-600">Nenhuma concessão cadastrada nesta pasta.</p>
+        <ul *ngIf="configuredAccess.length" class="divide-y rounded border">
+          <li *ngFor="let access of configuredAccess" class="flex flex-wrap items-center justify-between gap-2 p-3">
+            <div class="min-w-0">
+              <p class="font-semibold break-words">{{access.option.name}}</p>
+              <p class="text-xs text-gray-600 break-words">{{permissionSummary(access.permissions)}}</p>
+            </div>
+            <button type="button" [disabled]="busy || dirty" (click)="select(access.option.key)"
+              class="rounded border px-3 py-1 text-sm">Editar acesso</button>
+          </li>
+        </ul>
+      </div>
+      <label class="block text-sm font-semibold" for="drive-access-principal">Adicionar ou editar pessoa ou cargo</label>
       <select id="drive-access-principal" class="w-full rounded border p-2" [disabled]="busy || dirty || !loaded"
         [value]="selected?.key || ''" (change)="select($any($event.target).value)">
         <option value="">Selecione uma pessoa ou cargo</option>
@@ -42,19 +58,22 @@ interface Option {key:string;type:Principal;id:number;name:string;}
       </select>
       <p *ngIf="dirty" class="text-sm text-amber-800">Salve ou descarte as alterações antes de selecionar outro acesso.</p>
       <ng-container *ngIf="selected">
+        <p class="text-sm font-semibold">{{selected.name}}</p>
+        <p *ngIf="selected.unavailable" class="text-xs text-amber-800">Cadastro indisponível ou inativo. Apenas remova permissões existentes.</p>
         <h4 class="font-bold text-sm">Gerenciador BraFurries</h4>
         <label *ngFor="let permission of internal" class="flex gap-2 items-center text-sm">
-          <input type="checkbox" [disabled]="busy" [checked]="draft.has(permission.code)"
+          <input type="checkbox" [disabled]="busy || (!!selected.unavailable && !original.has(permission.code))" [checked]="draft.has(permission.code)"
             (change)="toggle(permission.code,$any($event.target).checked)">{{permission.label}}
         </label>
         <h4 class="font-bold text-sm border-t pt-3">Google externo (configuração futura)</h4>
         <p class="text-xs text-gray-600">Estas concessões registram apenas a política desejada. Não liberam o editor nem o acesso externo nesta versão.</p>
         <label *ngFor="let permission of external" class="flex gap-2 items-center text-sm">
-          <input type="checkbox" [disabled]="busy" [checked]="draft.has(permission.code)"
+          <input type="checkbox" [disabled]="busy || (!!selected.unavailable && !original.has(permission.code))" [checked]="draft.has(permission.code)"
             (change)="toggle(permission.code,$any($event.target).checked)">{{permission.label}}
         </label>
         <div class="flex flex-wrap gap-2">
           <button type="button" [disabled]="busy || !dirty" (click)="save()" class="rounded bg-braPurple px-3 py-2 text-white font-bold disabled:opacity-50">Salvar alterações</button>
+          <button type="button" *ngIf="original.size" [disabled]="busy || !draft.size" (click)="clearAccess()" class="rounded border px-3 py-2 text-red-700">Remover todas as permissões</button>
           <button type="button" [disabled]="busy || !dirty" (click)="discard()" class="rounded border px-3 py-2">Descartar</button>
         </div>
       </ng-container>
@@ -77,6 +96,24 @@ export class GoogleDriveFolderAccessComponent implements OnChanges,OnDestroy {
   loaded=false;
   error='';
   notice='';
+  get configuredAccess():ConfiguredAccess[] {
+    const groups=new Map<string,ConfiguredAccess>();
+    for(const grant of this.grants){
+      const key=grant.principalType+':'+grant.principalId;
+      const option=this.options.find(o=>o.key===key);
+      if(!option)continue;
+      let group=groups.get(key);
+      if(!group){group={option,permissions:[]};groups.set(key,group);}
+      if(!group.permissions.includes(grant.permission))group.permissions.push(grant.permission);
+    }
+    return [...groups.values()].sort((a,b)=>a.option.name.localeCompare(b.option.name,'pt-BR'));
+  }
+  permissionSummary(permissions:string[]):string {
+    return permissions.map(code=>[...this.internal,...this.external].find(p=>p.code===code)?.label||code).join(' · ');
+  }
+  clearAccess():void {
+    if(!this.busy&&this.selected)this.draft=new Set();
+  }
   get dirty():boolean {
     return this.original.size!==this.draft.size || [...this.original].some(code=>!this.draft.has(code));
   }
@@ -99,8 +136,14 @@ export class GoogleDriveFolderAccessComponent implements OnChanges,OnDestroy {
         this.options=[
           ...people.map(p=>({key:'PERSON:'+p.userId,type:'PERSON' as const,id:p.userId,name:'Pessoa — '+p.name})),
           ...roles.filter(r=>r.active||grants.some(g=>g.principalType==='ROLE'&&g.principalId===r.roleId))
-            .map(r=>({key:'ROLE:'+r.roleId,type:'ROLE' as const,id:r.roleId,name:'Cargo — '+r.name+(r.active?'':' (inativo)')}))
+            .map(r=>({key:'ROLE:'+r.roleId,type:'ROLE' as const,id:r.roleId,name:'Cargo — '+r.name+(r.active?'':' (inativo)'),unavailable:!r.active}))
         ];
+        for(const grant of grants){
+          const key=grant.principalType+':'+grant.principalId;
+          if(!this.options.some(o=>o.key===key))
+            this.options.push({key,type:grant.principalType,id:grant.principalId,
+              name:(grant.principalType==='PERSON'?'Pessoa':'Cargo')+' #'+grant.principalId+' (indisponível)',unavailable:true});
+        }
         this.busy=false;this.loaded=true;
       },
       error:()=>{this.busy=false;this.error='Não foi possível consultar as permissões.';}
@@ -113,7 +156,7 @@ export class GoogleDriveFolderAccessComponent implements OnChanges,OnDestroy {
     this.draft=new Set(this.original);this.notice='';this.error='';
   }
   toggle(code:string,checked:boolean):void {
-    if(this.busy||!this.selected)return;
+    if(this.busy||!this.selected||(checked&&this.selected.unavailable&&!this.original.has(code)))return;
     if(checked)this.draft.add(code);else this.draft.delete(code);
   }
   discard():void {if(!this.busy){this.draft=new Set(this.original);this.error='';}}
