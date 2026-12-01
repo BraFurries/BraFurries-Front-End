@@ -13,7 +13,7 @@ describe('GoogleDriveBrowserComponent',()=>{
   const child={id:'child_folder',name:'Materiais',mimeType:'application/vnd.google-apps.folder',folder:true,size:null,modifiedTime:null};
   beforeEach(async()=>{
     users=new BehaviorSubject<{id:number}|null>({id:1});
-    drive=jasmine.createSpyObj('GoogleDriveBrowserService',['mounts','list','content','downloadTicket','redeemDownload','createFolder','rename','history','transfer','trashList','trashFile','restoreTrash','searchCapability','search','editorOpen']);
+    drive=jasmine.createSpyObj('GoogleDriveBrowserService',['mounts','list','content','downloadTicket','redeemDownload','createFolder','rename','history','transfer','trashList','trashFile','restoreTrash','searchCapability','search','editorOpen','editorGrantCapability','editorChallenge','editorGrant']);
     drive.searchCapability.and.returnValue(of({enabled:true}));
     drive.mounts.and.returnValue(of([mount]));
     drive.list.and.returnValue(of({entries:[child],nextPageToken:'next'}));
@@ -258,5 +258,50 @@ describe('GoogleDriveBrowserComponent',()=>{
     c.openEditor(file,'EDIT');users.next({id:2});
     pending.next({url:'https://docs.google.com/spreadsheets/d/file_123/edit',googleEmail:'member@example.com',mode:'EDIT'});
     expect(c.editorLaunch).toBeNull();
+  });
+
+  it('requests temporary access only after explicit consent and validates the resulting lease',()=>{
+    const file={...child,id:'file_123',name:'Planilha',folder:false,mimeType:'application/vnd.google-apps.spreadsheet',canExternalEdit:true};
+    const challenge={nonce:'A'.repeat(43),clientId:'test.apps.googleusercontent.com',
+      googleEmail:'member@gmail.com',expires:new Date(Date.now()+300000).toISOString()};
+    const lease={id:'operation',url:'https://docs.google.com/spreadsheets/d/file_123/edit',
+      googleEmail:challenge.googleEmail,mode:'EDIT' as const,expires:new Date(Date.now()+1800000).toISOString()};
+    drive.list.and.returnValue(of({entries:[file],nextPageToken:null}));
+    drive.editorOpen.and.returnValue(throwError(()=>({status:409})));
+    drive.editorGrantCapability.and.returnValue(of({enabled:true}));
+    drive.editorChallenge.and.returnValue(of(challenge));
+    drive.editorGrant.and.returnValue(of(lease));
+    const c=fixture.componentInstance;c.openMount(mount);c.openEditor(file,'EDIT');
+    expect(c.editorPending?.item.id).toBe(file.id);
+    expect(drive.editorChallenge).not.toHaveBeenCalled();
+    c.beginEditorGrant();
+    expect(drive.editorChallenge).toHaveBeenCalledWith('anchor_folder','anchor_folder','file_123','EDIT');
+    expect(drive.editorGrant).not.toHaveBeenCalled();
+    c.completeEditorGrant('signed-test-token');
+    expect(drive.editorGrant).toHaveBeenCalledWith(challenge.nonce,'signed-test-token');
+    expect(c.editorLaunch?.expires).toBe(lease.expires);
+    c.completeEditorGrant('signed-test-token');
+    expect(drive.editorGrant).toHaveBeenCalledTimes(1);
+  });
+  it('invalidates consent after account change and does not issue a grant',()=>{
+    const file={...child,id:'file_123',name:'Planilha',folder:false,mimeType:'application/vnd.google-apps.spreadsheet',canExternalEdit:true};
+    const challenge={nonce:'A'.repeat(43),clientId:'test.apps.googleusercontent.com',
+      googleEmail:'member@gmail.com',expires:new Date(Date.now()+300000).toISOString()};
+    drive.list.and.returnValue(of({entries:[file],nextPageToken:null}));
+    drive.editorOpen.and.returnValue(throwError(()=>({status:409})));
+    drive.editorGrantCapability.and.returnValue(of({enabled:true}));
+    drive.editorChallenge.and.returnValue(of(challenge));
+    const c=fixture.componentInstance;c.openMount(mount);c.openEditor(file,'EDIT');c.beginEditorGrant();
+    expect(c.editorChallenge).toEqual(challenge);
+    users.next({id:2});c.completeEditorGrant('signed-test-token');
+    expect(c.editorChallenge).toBeNull();expect(drive.editorGrant).not.toHaveBeenCalled();
+  });
+  it('does not show temporary access when the pilot is disabled',()=>{
+    const file={...child,id:'file_123',name:'Planilha',folder:false,mimeType:'application/vnd.google-apps.spreadsheet',canExternalEdit:true};
+    drive.list.and.returnValue(of({entries:[file],nextPageToken:null}));
+    drive.editorOpen.and.returnValue(throwError(()=>({status:409})));
+    drive.editorGrantCapability.and.returnValue(of({enabled:false}));
+    const c=fixture.componentInstance;c.openMount(mount);c.openEditor(file,'EDIT');
+    expect(c.editorPending).toBeNull();expect(drive.editorChallenge).not.toHaveBeenCalled();
   });
 });
