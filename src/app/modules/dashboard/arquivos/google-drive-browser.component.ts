@@ -2,15 +2,16 @@ import { CommonModule } from '@angular/common';
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CdkDrag, CdkDragEnd, CdkDragHandle } from '@angular/cdk/drag-drop';
 import { distinctUntilChanged, map, Subject, takeUntil } from 'rxjs';
-import { DriveEntry, DriveEditorMode, DriveEditorLaunch, DriveMount, DriveRevision, DriveSearchHit, DriveTrashItem, DriveTransferRequest, GoogleDriveBrowserService } from '../../../core/services/google-drive-browser.service';
+import { DriveEntry, DriveEditorMode, DriveEditorLaunch, DriveEditorChallenge, DriveMount, DriveRevision, DriveSearchHit, DriveTrashItem, DriveTransferRequest, GoogleDriveBrowserService } from '../../../core/services/google-drive-browser.service';
 import { ReplacementTarget } from '../../../core/services/google-drive-upload.service';
 import { GoogleDriveUploadComponent } from './google-drive-upload.component';
+import { GoogleDriveGrantConsentComponent, validEditorChallenge } from './google-drive-grant-consent.component';
 import { UserService } from '../../../core/services/user.service';
 
 @Component({
   standalone:true,
   selector:'app-google-drive-browser',
-  imports:[CommonModule,GoogleDriveUploadComponent,CdkDrag,CdkDragHandle],
+  imports:[CommonModule,GoogleDriveUploadComponent,GoogleDriveGrantConsentComponent,CdkDrag,CdkDragHandle],
   template:`
     <main class="max-w-6xl mx-auto space-y-4 p-4 sm:p-6">
       <header class="flex flex-wrap items-center justify-between gap-3">
@@ -149,15 +150,30 @@ import { UserService } from '../../../core/services/user.service';
             <button *ngIf="historyNext" [disabled]="historyBusy" type="button" class="rounded border px-3 py-2 text-sm" (click)="nextHistory()">Próxima página</button>
           </section>
           <p *ngIf="contentError" role="alert" class="rounded-xl bg-amber-50 p-3 text-sm">{{contentError}}</p>
+          <section *ngIf="editorPending" class="rounded-xl border p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-bold break-all">Acesso temporário · {{editorPending.item.name}}</h2>
+              <button type="button" class="rounded border px-3 py-2 text-sm" (click)="closePreview()">Fechar</button>
+            </div>
+            <p class="text-sm">Para {{editorPending.mode==='EDIT' ? 'editar' : 'visualizar'}} no Google, confirme sua conta vinculada. A permissão será concedida por até 30 minutos.</p>
+            <p class="text-xs text-gray-600">A BraFurries verifica seu acesso periodicamente. O Google controla a expiração. Somente o documento selecionado será compartilhado.</p>
+            <button *ngIf="!editorChallenge" type="button" class="rounded border px-3 py-2 text-sm font-semibold" [disabled]="contentBusy"
+              (click)="beginEditorGrant()">Solicitar acesso temporário</button>
+            <div *ngIf="editorChallenge as challenge" class="space-y-2">
+              <p class="text-sm">Confirme com <strong class="break-all">{{challenge.googleEmail}}</strong>.</p>
+              <app-google-drive-grant-consent [challenge]="challenge" (credential)="completeEditorGrant($event)" (failed)="editorConsentFailed()"></app-google-drive-grant-consent>
+            </div>
+          </section>
           <section *ngIf="editorLaunch" class="rounded-xl border p-4 space-y-2">
             <div class="flex justify-between items-center gap-2">
               <h2 class="font-bold break-all">{{editorName}}</h2>
               <button type="button" class="rounded border px-3 py-2 text-sm" (click)="closePreview()">Fechar</button>
             </div>
             <p class="text-sm">Abra usando a conta Google <strong class="break-all">{{editorLaunch.googleEmail}}</strong>.</p>
-            <p class="text-xs text-gray-600">O acesso e as alterações no editor são controlados pelo Google. Esta ação não concede novas permissões.</p>
+            <p *ngIf="!editorLaunch.expires" class="text-xs text-gray-600">O acesso e as alterações no editor são controlados pelo Google. Esta ação não concede novas permissões.</p>
+            <p *ngIf="editorLaunch.expires" class="text-sm">Acesso temporário até {{editorLaunch.expires | date:'dd/MM/yyyy HH:mm'}}.</p>
             <a class="inline-block rounded-lg border px-3 py-2 text-sm text-braPurple font-semibold"
-              [href]="editorLaunch.url" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{editorLaunch.mode==='EDIT' ? 'Editar no Google' : 'Abrir no Google'}}</a>
+              [href]="editorLaunch.url" (click)="checkEditorExpiry($event)" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">{{editorLaunch.mode==='EDIT' ? 'Editar no Google' : 'Abrir no Google'}}</a>
           </section>
           <p *ngIf="contentBusy" role="status" class="text-sm">Obtendo conteúdo...</p>
           <section *ngIf="previewName" class="rounded-xl border p-4 space-y-3">
@@ -270,6 +286,8 @@ export class GoogleDriveBrowserComponent implements OnInit,OnDestroy {
   uploadNotice='';
   @ViewChild(GoogleDriveUploadComponent) private uploadPanel?:GoogleDriveUploadComponent;
   editorLaunch:DriveEditorLaunch|null=null;editorName='';
+  editorPending:{item:DriveEntry;mode:DriveEditorMode;type:string;actor:number;anchor:string;parent:string}|null=null;
+  editorChallenge:DriveEditorChallenge|null=null;
   contentBusy=false;
   contentError='';
   previewName='';
@@ -660,7 +678,7 @@ export class GoogleDriveBrowserComponent implements OnInit,OnDestroy {
     });
   }
   closePreview():void {
-    this.editorLaunch=null;this.editorName='';this.closeHistory();
+    this.editorLaunch=null;this.editorName='';this.editorPending=null;this.editorChallenge=null;this.closeHistory();
     this.contentGeneration++;this.contentCancel$.next();this.contentBusy=false;
     if(this.previewUrl)URL.revokeObjectURL(this.previewUrl);
     this.previewUrl=null;this.previewName='';this.previewText=null;this.previewNote='';
@@ -691,8 +709,77 @@ export class GoogleDriveBrowserComponent implements OnInit,OnDestroy {
           this.contentBusy=false;
           this.contentError=e?.status===409?'Vincule sua conta Google nas configurações da conta e confirme o acesso ao documento com o administrador.':
             'Editor indisponível ou sem acesso. Atualize a pasta e tente novamente.';
+          if(e?.status===409){
+            const anchor=this.trail[0].id,parent=this.trail[this.trail.length-1].id;
+            this.drive.editorGrantCapability().pipe(takeUntil(this.contentCancel$)).subscribe({
+              next:c=>{
+                if(generation!==this.contentGeneration||actor!==this.activeUser||!c.enabled)return;
+                this.editorPending={item,mode,type,actor,anchor,parent};
+                this.contentError='';
+              },
+              error:()=>{/* Existing editor access remains usable without the pilot. */}
+            });
+          }
         }
       });
+  }
+  private currentEditorAttempt():boolean {
+    const p=this.editorPending;
+    return !!p&&p.actor===this.activeUser&&this.trail[0]?.id===p.anchor&&this.trail[this.trail.length-1]?.id===p.parent&&
+      !this.searchOpen&&!this.trashOpen&&!this.busy&&!this.uploadActive&&!this.folderBusy&&!this.renameEntry&&!this.replacementTarget&&
+      !this.transferBusy&&!this.trashBusy&&!this.dragging&&this.entries.some(e=>e.id===p.item.id&&e.mimeType===p.item.mimeType&&
+        (p.mode==='EDIT'?e.canExternalEdit===true:e.canExternalView===true));
+  }
+  beginEditorGrant():void {
+    const p=this.editorPending;
+    if(!p||!this.currentEditorAttempt()||this.contentBusy||this.editorChallenge)return;
+    const generation=this.contentGeneration;
+    this.contentBusy=true;this.contentError='';
+    this.drive.editorChallenge(p.anchor,p.parent,p.item.id,p.mode).pipe(takeUntil(this.contentCancel$)).subscribe({
+      next:c=>{
+        if(generation!==this.contentGeneration||!this.currentEditorAttempt())return;
+        this.contentBusy=false;
+        if(!validEditorChallenge(c)){this.contentError='Confirmação Google indisponível.';return;}
+        this.editorChallenge=c;
+      },
+      error:()=>{
+        if(generation!==this.contentGeneration)return;
+        this.contentBusy=false;this.contentError='Não foi possível preparar o acesso. Verifique a conta Google vinculada e as permissões.';
+      }
+    });
+  }
+  editorConsentFailed():void {
+    if(!this.editorChallenge)return;
+    this.editorChallenge=null;
+    this.contentError='Não foi possível confirmar sua conta Google. Solicite uma nova confirmação.';
+  }
+  completeEditorGrant(credential:string):void {
+    const p=this.editorPending,c=this.editorChallenge;
+    if(!p||!c||!this.currentEditorAttempt()||this.contentBusy||!validEditorChallenge(c)||
+       typeof credential!=='string'||!credential||credential.length>12000)return;
+    const generation=this.contentGeneration;
+    this.editorChallenge=null;this.editorPending=null;this.contentBusy=true;this.contentError='';
+    this.drive.editorGrant(c.nonce,credential).pipe(takeUntil(this.contentCancel$)).subscribe({
+      next:r=>{
+        if(generation!==this.contentGeneration||p.actor!==this.activeUser)return;
+        this.contentBusy=false;
+        const expires=Date.parse(r.expires);
+        if(r.mode!==p.mode||r.url!=='https://docs.google.com/'+p.type+'/d/'+p.item.id+'/edit'||
+           r.googleEmail!==c.googleEmail||!Number.isFinite(expires)||expires<=Date.now()){
+          this.contentError='Resposta de acesso inválida. Reabra o documento para consultar o estado.';return;
+        }
+        this.editorName=p.item.name;this.editorLaunch={url:r.url,googleEmail:r.googleEmail,mode:r.mode,expires:r.expires};
+      },
+      error:()=>{
+        if(generation!==this.contentGeneration||p.actor!==this.activeUser)return;
+        this.contentBusy=false;this.contentError='Acesso não confirmado. Reabra o documento para verificar o acesso existente antes de tentar novamente.';
+      }
+    });
+  }
+  checkEditorExpiry(event:MouseEvent):void {
+    if(this.editorLaunch?.expires&&Date.parse(this.editorLaunch.expires)<=Date.now()){
+      event.preventDefault();this.closePreview();this.contentError='Acesso temporário expirado. Abra o documento novamente.';
+    }
   }
   read(item:DriveEntry,preview:boolean):void {
     if(this.busy||this.uploadActive||this.folderBusy||this.renameBusy||this.trashBusy||this.transferBusy||this.dragging||this.contentBusy||this.activeUser===null||!this.trail.length||
