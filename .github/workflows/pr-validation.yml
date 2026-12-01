@@ -155,5 +155,19 @@ jobs:
           --include=**/editar-parceiro.component.spec.ts
           --include=**/partner-discord-panel.component.spec.ts
 
+      - name: Focused Google Drive tests
+        run: >
+          npm test -- --watch=false --browsers=ChromeHeadless
+          --include=**/google-drive-resumable-upload.spec.ts
+          --include=**/google-drive-audit.component.spec.ts
+          --include=**/google-drive-connection.component.spec.ts
+          --include=**/google-drive-external-admin.component.spec.ts
+          --include=**/google-drive-folder-access.component.spec.ts
+          --include=**/google-drive-picker-browser.spec.ts
+          --include=**/google-drive-pilot.component.spec.ts
+          --include=**/google-drive-browser.component.spec.ts
+          --include=**/google-drive-grant-consent.component.spec.ts
+          --include=**/google-drive-upload.component.spec.ts
+
       - name: Build
         run: npm run build
