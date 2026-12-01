@@ -7,7 +7,9 @@ export interface DriveEntry extends DriveMount {
   mimeType:string;folder:boolean;size:string|null;modifiedTime:string|null;version?:string|null;canRename?:boolean;canViewHistory?:boolean;canReplace?:boolean;canMove?:boolean;canCopy?:boolean;canTrash?:boolean;canExternalView?:boolean;canExternalEdit?:boolean;
 }
 export type DriveEditorMode='VIEW'|'EDIT';
-export interface DriveEditorLaunch {url:string;googleEmail:string;mode:DriveEditorMode;}
+export interface DriveEditorLaunch {url:string;googleEmail:string;mode:DriveEditorMode;expires?:string;}
+export interface DriveEditorChallenge {nonce:string;clientId:string;googleEmail:string;expires:string;}
+export interface DriveEditorLease extends DriveEditorLaunch {id:string;expires:string;}
 export type DriveTransferAction='MOVE'|'COPY';
 export interface DriveTransferRequest {sourceAnchor:string;parent:string;file:string;version:string;destinationAnchor:string;destination:string;action:DriveTransferAction;operationId:string;}
 export interface DrivePage {entries:DriveEntry[];nextPageToken:string|null;canDownload?:boolean;canUpload?:boolean;canCreateFolder?:boolean;canStreamDownload?:boolean;streamMaxBytes?:number;canViewTrash?:boolean;}
@@ -97,5 +99,14 @@ export class GoogleDriveBrowserService {
 
   editorOpen(anchor:string,parent:string,file:string,mode:DriveEditorMode){
     return this.http.post<DriveEditorLaunch>(environment.apiBaseUrl+'/user/me/platform-drive/editor/open',{anchor,parent,file,mode});
+  }
+
+  private readonly editorAccessEndpoint=environment.apiBaseUrl+'/user/me/platform-drive/editor/access';
+  editorGrantCapability(){return this.http.get<{enabled:boolean}>(this.editorAccessEndpoint+'/capability');}
+  editorChallenge(anchor:string,parent:string,file:string,mode:DriveEditorMode){
+    return this.http.post<DriveEditorChallenge>(this.editorAccessEndpoint+'/challenge',{anchor,parent,file,mode});
+  }
+  editorGrant(nonce:string,idToken:string){
+    return this.http.post<DriveEditorLease>(this.editorAccessEndpoint+'/complete',{nonce,idToken});
   }
 }
