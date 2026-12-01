@@ -31,7 +31,7 @@ describe('CommerceFinanceComponent', () => {
       'approveStatement','discardStatement','payments','recordPayment','reverseArtistPayment',
       'correctArtistPaymentMetadata','artistPaymentMetadataHistory',
       'correctCashMetadata','cashMetadataHistory',
-      'cashMovements','cashSummary','createCashMovement','reverseCashMovement',
+      'cashMovements','cashSummary','createCashMovement','reverseCashMovement','searchContributors',
       'orders','orderProductChoices','createOrder','updateOrder','deleteUnusedOrder','orderItems','transitionOrder','orderPayments',
       'receiveOrderPayment','reverseOrderPayment'
     ]);
@@ -61,6 +61,7 @@ describe('CommerceFinanceComponent', () => {
     finance.payments.and.returnValue(of([]));
     finance.createSale.and.returnValue(of({id:18}));
     finance.cancelSale.and.returnValue(of(void 0));
+    finance.searchContributors.and.returnValue(of([]));
     finance.cashMovements.and.returnValue(of([]));
     finance.cashSummary.and.returnValue(of({
       year:2026,month:11,grossSales:100,processingFees:4.50,netSales:95.50,
@@ -337,6 +338,41 @@ describe('CommerceFinanceComponent', () => {
     expect(finance.createCashMovement).toHaveBeenCalledWith(jasmine.objectContaining({
       movementType:'CONTRIBUTION',contributorType:'STAFF',
       contributionNature:'REPAYABLE',amount:80
+    }));
+  });
+
+  it('selects a platform contributor and clears identity when switching to manual entry', async () => {
+    await init(['FINANCE_VIEW','CASHFLOW_MANAGE']);
+    component.openForm('cash');
+    component.changeCashMovementType('CONTRIBUTION');
+    const user = {source:'USER' as const,label:'Ana',userId:42,username:'ana'};
+    finance.searchContributors.and.returnValue(of([user]));
+    component.updateContributorQuery('Ana');
+    component.searchContributors();
+    expect(finance.searchContributors).toHaveBeenCalledWith('Ana');
+    component.selectContributor(user);
+    expect(component.cashForm.counterpartyUserId).toBe(42);
+    component.setContributorMode('manual');
+    expect(component.cashForm.counterpartyUserId).toBeNull();
+    expect(component.cashForm.counterpartyLabel).toBe('');
+  });
+
+  it('posts a previously named contributor without inventing a platform account', async () => {
+    await init(['FINANCE_VIEW','CASHFLOW_MANAGE']);
+    component.openForm('cash');
+    component.changeCashMovementType('CONTRIBUTION');
+    component.cashForm.amount=50;
+    component.cashForm.description='Apoio';
+    const previous = {source:'HISTORY' as const,label:'Ana externa',userId:null,username:null};
+    finance.searchContributors.and.returnValue(of([previous]));
+    component.updateContributorQuery('Ana');
+    component.searchContributors();
+    component.createCashMovement();
+    expect(finance.createCashMovement).not.toHaveBeenCalled();
+    component.selectContributor(previous);
+    component.createCashMovement();
+    expect(finance.createCashMovement).toHaveBeenCalledWith(jasmine.objectContaining({
+      counterpartyLabel:'Ana externa',counterpartyUserId:null
     }));
   });
 
