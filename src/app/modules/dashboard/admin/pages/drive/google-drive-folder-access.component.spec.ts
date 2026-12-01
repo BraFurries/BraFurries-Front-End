@@ -22,6 +22,44 @@ describe('GoogleDriveFolderAccessComponent',()=>{
   });
   afterEach(()=>{fixture.destroy();http.verify();});
 
+  it('lists configured grants before selecting a principal and supports editing and removal',()=>{
+    const c=fixture.componentInstance;
+    fixture.detectChanges();
+    expect(c.selected).toBeNull();
+    expect(c.configuredAccess.map(a=>a.option.key)).toEqual(['ROLE:5']);
+    expect(fixture.nativeElement.textContent).toContain('Cargo — Marketing');
+    expect(fixture.nativeElement.textContent).toContain('Visualizar arquivos');
+    const edit=[...fixture.nativeElement.querySelectorAll('button')].find((b:any)=>b.textContent.includes('Editar acesso')) as HTMLButtonElement;
+    edit.click();
+    expect(c.selected?.key).toBe('ROLE:5');
+    c.clearAccess();
+    expect(c.dirty).toBeTrue();
+    c.save();
+    const req=http.expectOne(endpoint+'/ROLE/5');
+    expect(req.request.body).toEqual({expected:['VIEW'],desired:[]});
+    req.flush(null);
+    fixture.detectChanges();
+    expect(c.configuredAccess).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('Nenhuma concessão cadastrada');
+  });
+
+  it('keeps missing principals visible and allows revocation but not new grants',()=>{
+    const c=fixture.componentInstance;
+    c.load();
+    http.expectOne(endpoint).flush([{principalType:'PERSON',principalId:99,permission:'VIEW'},{principalType:'ROLE',principalId:5,permission:'DOWNLOAD'}]);
+    http.expectOne(root+'/platform-access/people').flush([]);
+    http.expectOne(root+'/platform-access/team-roles').flush([{roleId:5,name:'Marketing',active:false}]);
+    expect(c.configuredAccess.length).toBe(2);
+    c.select('PERSON:99');
+    expect(c.selected?.unavailable).toBeTrue();
+    c.toggle('DOWNLOAD',true);
+    expect([...c.draft]).toEqual(['VIEW']);
+    c.clearAccess();
+    c.save();
+    http.expectOne(endpoint+'/PERSON/99').flush(null);
+    expect(c.configuredAccess.map(a=>a.option.key)).toEqual(['ROLE:5']);
+  });
+
   it('saves one atomic replacement and keeps external access independent',()=>{
     const c=fixture.componentInstance;
     c.select('ROLE:5');
