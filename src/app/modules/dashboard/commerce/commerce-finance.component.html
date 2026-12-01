@@ -540,7 +540,7 @@
           class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
           <h2 class="font-amaranth text-xl font-bold">Nova entrada, saída ou aporte</h2>
           <label class="block text-sm font-semibold">Natureza da movimentação
-            <select [(ngModel)]="cashForm.movementType"
+            <select [ngModel]="cashForm.movementType" (ngModelChange)="changeCashMovementType($event)"
               class="mt-1 w-full rounded-lg border px-3 py-2">
               <option value="INCOME">Entrada diversa (receita)</option>
               <option value="EXPENSE">Saída diversa (despesa)</option>
@@ -565,15 +565,70 @@
               placeholder="O que motivou a entrada ou saída?"
               class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
           </label>
-          <label class="block text-sm font-semibold">Origem ou destinatário
-            <input [(ngModel)]="cashForm.counterpartyLabel" maxlength="160"
-              placeholder="Nome da pessoa, empresa ou identificação"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
-          </label>
-          <label class="block text-sm font-semibold">Usuário vinculado (ID opcional)
-            <input type="number" min="1" step="1" [(ngModel)]="cashForm.counterpartyUserId"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
-          </label>
+          <ng-container *ngIf="cashForm.movementType !== 'CONTRIBUTION'; else contributorIdentification">
+            <label class="block text-sm font-semibold">Origem ou destinatário
+              <input [(ngModel)]="cashForm.counterpartyLabel" maxlength="160"
+                placeholder="Nome da pessoa, empresa ou identificação"
+                class="mt-1 w-full rounded-lg border px-3 py-2">
+            </label>
+            <label class="block text-sm font-semibold">Usuário vinculado (ID opcional)
+              <input type="number" min="1" step="1" [(ngModel)]="cashForm.counterpartyUserId"
+                class="mt-1 w-full rounded-lg border px-3 py-2">
+            </label>
+          </ng-container>
+          <ng-template #contributorIdentification>
+            <div class="space-y-3 rounded-xl border p-4">
+              <h3 class="font-bold">Identificação do contribuinte</h3>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" (click)="setContributorMode('search')"
+                  [attr.aria-pressed]="contributorMode === 'search'"
+                  [ngClass]="contributorMode === 'search' ? 'bg-braPurple text-white' : 'border'"
+                  class="rounded-lg px-3 py-2 text-sm font-semibold">Pesquisar</button>
+                <button type="button" (click)="setContributorMode('manual')"
+                  [attr.aria-pressed]="contributorMode === 'manual'"
+                  [ngClass]="contributorMode === 'manual' ? 'bg-braPurple text-white' : 'border'"
+                  class="rounded-lg px-3 py-2 text-sm font-semibold">Identificação avulsa</button>
+              </div>
+              <ng-container *ngIf="contributorMode === 'search'; else manualContributor">
+                <label class="block text-sm font-semibold">Nome ou usuário da plataforma
+                  <input [ngModel]="contributorQuery" (ngModelChange)="updateContributorQuery($event)"
+                    (keydown.enter)="$event.preventDefault(); searchContributors()" maxlength="160"
+                    placeholder="Digite pelo menos 2 caracteres"
+                    class="mt-1 w-full rounded-lg border px-3 py-2">
+                </label>
+                <button type="button" (click)="searchContributors()"
+                  [disabled]="contributorLoading || contributorQuery.trim().length < 2"
+                  class="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">Buscar</button>
+                <p *ngIf="contributorLoading" role="status" class="text-sm text-gray-600">Pesquisando...</p>
+                <p *ngIf="contributorError" role="alert" class="text-sm text-red-700">{{ contributorError }}</p>
+                <p *ngIf="contributorSearched && !contributorChoices.length" class="text-sm text-gray-600">
+                  Nenhum resultado. Você pode usar a identificação avulsa para cadastrar pelo nome.
+                </p>
+                <div *ngIf="contributorChoices.length" class="max-h-64 space-y-1 overflow-y-auto">
+                  <button *ngFor="let choice of contributorChoices" type="button"
+                    (click)="selectContributor(choice)" [attr.aria-pressed]="selectedContributor === choice"
+                    [ngClass]="selectedContributor === choice ? 'border-purple-600 bg-purple-50' : 'border-gray-200'"
+                    class="block w-full rounded-lg border px-3 py-2 text-left text-sm">
+                    <strong>{{ choice.label }}</strong>
+                    <span *ngIf="choice.username"> · @{{ choice.username }}</span>
+                    <span class="block text-xs text-gray-600">
+                      {{ choice.source === 'HISTORY' ? 'Aportes anteriores' : 'Usuário da plataforma' }}
+                      <span *ngIf="choice.userId !== null"> · ID {{ choice.userId }}</span>
+                    </span>
+                  </button>
+                </div>
+                <p *ngIf="selectedContributor" class="text-sm font-semibold">Selecionado: {{ selectedContributor.label }}</p>
+              </ng-container>
+              <ng-template #manualContributor>
+                <label class="block text-sm font-semibold">Nome do contribuinte
+                  <input [(ngModel)]="cashForm.counterpartyLabel" maxlength="160"
+                    placeholder="Nome da pessoa ou organização"
+                    class="mt-1 w-full rounded-lg border px-3 py-2">
+                </label>
+                <p class="text-xs text-gray-600">O nome ficará disponível nas próximas pesquisas após registrar o aporte. Nenhuma conta será criada.</p>
+              </ng-template>
+            </div>
+          </ng-template>
           <div *ngIf="cashForm.movementType === 'CONTRIBUTION'"
                class="space-y-3 rounded-xl border bg-purple-50 p-4">
             <h3 class="font-bold">Informações do aporte</h3>

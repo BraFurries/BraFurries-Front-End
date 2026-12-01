@@ -179,6 +179,13 @@ export type CashMovementType = 'INCOME' | 'EXPENSE' | 'CONTRIBUTION';
 export type ContributionSource = 'OWNER' | 'STAFF' | 'COMMUNITY_MEMBER' | 'EXTERNAL';
 export type ContributionNature = 'NON_REPAYABLE' | 'REPAYABLE';
 
+export interface CommerceContributorChoice {
+  source: 'HISTORY' | 'USER';
+  label: string;
+  userId: number | null;
+  username: string | null;
+}
+
 export interface CreateCashMovement {
   requestKey: string;
   movementType: CashMovementType;
@@ -353,6 +360,12 @@ export class CommerceFinanceService {
       `${this.base}/statements/${statementId}/payments/${paymentId}/reverse`,
       {reversedOn,reason}
     );
+  }
+
+  searchContributors(query: string): Observable<CommerceContributorChoice[]> {
+    return this.http.get<CommerceContributorChoice[]>(`${this.base}/cash-movements/contributors`, {
+      params: { query }
+    });
   }
 
   cashMovements(year: number, month: number): Observable<CommerceCashMovement[]> {
