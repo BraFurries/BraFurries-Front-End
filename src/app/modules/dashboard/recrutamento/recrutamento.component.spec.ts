@@ -96,6 +96,13 @@ describe('RecrutamentoComponent', () => {
     expect(component.process?.process.status).toBe('DRAFT');
   });
 
+  it('resets the visible administration section when opening a process', () => {
+    component.openProcess(7);
+    component.adminSection = 'decisions';
+    component.openProcess(7);
+    expect(component.adminSection).toBe('configuration');
+  });
+
   it('provides independent candidate and staff questions', () => {
     component.openProcess(7);
     component.openStage(stage);
