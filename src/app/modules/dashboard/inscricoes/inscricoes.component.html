@@ -1,8 +1,10 @@
-<section class="mx-auto max-w-4xl p-5 md:p-10">
-  <header class="mb-6">
-    <p class="text-sm font-bold uppercase tracking-wide text-braPurple">BraFurries · Candidaturas</p>
-    <h1 class="font-amaranth text-3xl font-bold text-braDark">Participar de uma seleção</h1>
-    <p class="mt-2 text-gray-600">Encontre inscrições abertas e envie sua candidatura à Staff.</p>
+<section class="mx-auto w-full min-w-0 max-w-4xl px-3 py-3 sm:px-5 sm:py-5 md:p-8">
+  <header class="mb-5 flex items-center gap-3 rounded-2xl border border-braPurple/10 bg-gradient-to-br from-white to-[#f4eaf6] p-4 sm:p-5">
+    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-braPurple text-white"><svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
+    <div class="min-w-0">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-braPurple">Faça parte da equipe</p>
+      <h1 class="font-amaranth text-2xl font-bold leading-tight text-braDark sm:text-3xl">Recrutamento</h1>
+    </div>
   </header>
 
   <p *ngIf="communityId === null" class="rounded-xl border bg-white p-5 text-gray-600">
@@ -15,59 +17,42 @@
     </p>
     <p *ngIf="loading" role="status" class="mb-4 text-sm text-gray-500">Carregando...</p>
 
-    <section class="mb-6 rounded-2xl border bg-white p-5 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="font-amaranth text-xl font-bold">Minhas candidaturas</h2>
-        <button type="button" (click)="loadReceipts()" [disabled]="receiptsLoading"
-          class="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">
-          Atualizar
+    <nav *ngIf="ownApplications.length && !selected" class="mb-4" aria-label="Atalhos de recrutamento">
+      <button type="button" (click)="applicationHistory.scrollIntoView({block: 'start'})"
+        class="flex min-h-[44px] w-full items-center gap-3 rounded-xl border border-braPurple/20 bg-white px-3 py-2 text-left text-sm font-semibold text-braPurple">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg><span class="flex-1">Minhas candidaturas e provas ({{ ownApplications.length }})</span><svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </button>
+    </nav>
+    <section *ngIf="!selected && !loading" class="space-y-3" aria-label="Seleções disponíveis">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-archivo text-base font-bold leading-tight text-braDark sm:text-lg">Seleções abertas</h2>
+        <span *ngIf="!error && !receiptsLoading && !receiptsError" class="rounded-full bg-braPurple/10 px-2.5 py-1 text-xs font-semibold text-braPurple">{{ availableProcesses.length }}</span>
+      </div>
+      <div *ngFor="let process of availableProcesses" class="min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800"><span class="h-2 w-2 rounded-full bg-green-500"></span>Inscrições abertas</span>
+        <h3 class="mt-3 break-words font-amaranth text-xl font-bold leading-snug">{{ process.title }}</h3>
+        <p *ngIf="process.description" class="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-gray-600">{{ process.description }}</p>
+        <p class="mt-3 text-xs font-medium text-gray-600">Até {{ process.enrollmentEndsAt | date:'dd/MM/yyyy HH:mm' }}</p>
+        <button type="button" (click)="open(process.id)" [disabled]="busy"
+          class="mt-4 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl bg-braPurple px-4 py-3 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
+          Ver seleção <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </button>
       </div>
-      <p class="mt-2 text-sm text-gray-500">
-        O recebimento da candidatura não significa aprovação. Os resultados
-        serão divulgados posteriormente pela Staff.
-      </p>
-      <p *ngIf="receiptsLoading" role="status" class="mt-3 text-sm text-gray-500">Consultando candidaturas...</p>
-      <p *ngIf="receiptsError" role="alert" class="mt-3 text-sm text-red-700">{{ receiptsError }}</p>
-      <div *ngFor="let receipt of ownApplications"
-        class="mt-3 rounded-xl border border-gray-200 p-3">
-        <strong class="block">{{ receipt.processTitle }}</strong>
-        <p class="mt-1 text-sm text-gray-500">
-          Inscrição #{{ receipt.id }} · Enviada em {{ receipt.submittedAt | date:'dd/MM/yyyy HH:mm' }}
-        </p>
-        <p class="mt-1 text-sm font-semibold text-braPurple">Recebida</p>
-        <app-recruitment-candidate-exam
-          [communityId]="communityId" [applicationId]="receipt.id">
-        </app-recruitment-candidate-exam>
+      <div *ngIf="availableProcesses.length === 0 && !error && !receiptsLoading && !receiptsError"
+        class="flex flex-col items-center rounded-2xl border border-gray-200 bg-white px-5 py-7 text-center">
+        <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-braPurple/10 text-braPurple"><svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 13h5l2 3h4l2-3h5"/></svg></div>
+        <p class="font-semibold text-braDark">Nenhuma seleção disponível</p>
+        <p class="mt-1 max-w-xs text-sm leading-relaxed text-gray-500">{{ ownApplications.length ? 'Não há novas seleções disponíveis para você.' : 'Quando novas inscrições abrirem, elas aparecerão aqui.' }}</p>
       </div>
-      <p *ngIf="!ownApplications.length && !receiptsLoading && !receiptsError"
-        class="mt-3 text-sm text-gray-500">Você ainda não possui candidaturas registradas.</p>
-    </section>
-
-    <section *ngIf="!selected && !loading" class="space-y-4">
-      <div *ngFor="let process of availableProcesses" class="rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">{{ process.title }}</h2>
-        <p class="mt-2 text-gray-600">{{ process.description || 'Sem descrição.' }}</p>
-        <p class="mt-2 text-xs text-gray-500">
-          Inscrições até {{ process.enrollmentEndsAt | date:'dd/MM/yyyy HH:mm' }}
-        </p>
-        <button type="button" (click)="open(process.id)"
-          class="mt-4 rounded-xl bg-braPurple px-5 py-2 font-bold text-white">
-          Consultar requisitos e formulário
-        </button>
-      </div>
-      <p *ngIf="availableProcesses.length === 0" class="rounded-2xl border bg-white p-6 text-gray-600">
-        Nenhum processo seletivo com inscrições abertas neste momento.
-      </p>
     </section>
 
     <section *ngIf="selected as form" class="space-y-5">
-      <button type="button" (click)="back()" [disabled]="busy" class="rounded-lg border px-4 py-2">
+      <button type="button" (click)="back()" [disabled]="busy" class="min-h-[44px] w-full rounded-lg border px-4 py-2 text-left sm:w-auto">
         ← Voltar às seleções
       </button>
 
-      <div class="rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-2xl font-bold">{{ form.process.title }}</h2>
+      <div class="min-w-0 rounded-2xl border bg-white p-3 shadow-sm sm:p-5">
+        <h2 class="break-words font-amaranth text-2xl font-bold">{{ form.process.title }}</h2>
         <p class="mt-2 text-sm text-gray-500">Prazo: {{ form.process.enrollmentEndsAt | date:'dd/MM/yyyy HH:mm' }}</p>
         <p class="mt-3 text-gray-700">{{ form.process.description }}</p>
       </div>
@@ -88,10 +73,10 @@
       </div>
 
       <ng-container *ngIf="form.eligible && !submitted">
-        <section class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-          <h3 class="font-amaranth text-xl font-bold">Formulário de inscrição</h3>
+        <section class="space-y-4 min-w-0 rounded-2xl border bg-white p-3 shadow-sm sm:p-5">
+          <h3 class="break-words font-amaranth text-xl font-bold">Formulário de inscrição</h3>
           <div *ngFor="let question of form.form.questions; let i=index" class="border-b pb-5">
-            <label class="block font-semibold">
+            <label class="block break-words font-semibold">
               {{ i + 1 }}. {{ question.label }}
               <span *ngIf="question.required" class="text-red-600" aria-label="Obrigatório">*</span>
             </label>
@@ -99,31 +84,31 @@
             <input *ngIf="question.type === 'SHORT_TEXT' || question.type === 'LINK'"
               [type]="question.type === 'LINK' ? 'url' : 'text'"
               [(ngModel)]="answers[question.id]" [required]="question.required" [disabled]="busy"
-              class="mt-2 w-full rounded-lg border p-3">
+              class="mt-2 w-full min-w-0 rounded-lg border p-3 text-base">
 
             <textarea *ngIf="question.type === 'LONG_TEXT'"
               [(ngModel)]="answers[question.id]" [required]="question.required" [disabled]="busy"
-              rows="4" class="mt-2 w-full rounded-lg border p-3"></textarea>
+              rows="4" class="mt-2 w-full min-w-0 rounded-lg border p-3 text-base"></textarea>
 
             <select *ngIf="question.type === 'SINGLE_CHOICE'"
               [(ngModel)]="answers[question.id]" [disabled]="busy"
-              class="mt-2 w-full rounded-lg border bg-white p-3">
+              class="mt-2 w-full min-w-0 rounded-lg border bg-white p-3 text-base">
               <option [ngValue]="undefined">Escolha uma alternativa</option>
               <option *ngFor="let option of question.options" [ngValue]="option.id">{{ option.label }}</option>
             </select>
 
             <div *ngIf="question.type === 'MULTIPLE_CHOICE'" class="mt-3 space-y-2">
-              <label *ngFor="let option of question.options" class="flex items-center gap-3">
-                <input type="checkbox" [checked]="isMultipleSelected(question,option.id)"
+              <label *ngFor="let option of question.options" class="flex min-h-[44px] items-start gap-3 rounded-lg border p-3">
+                <input class="mt-0.5 h-5 w-5 shrink-0" type="checkbox" [checked]="isMultipleSelected(question,option.id)"
                   (change)="toggleMultiple(question,option.id,$any($event.target).checked)"
                   [disabled]="busy">
-                <span>{{ option.label }}</span>
+                <span class="min-w-0 break-words">{{ option.label }}</span>
               </label>
             </div>
 
             <select *ngIf="question.type === 'YES_NO'"
               [(ngModel)]="answers[question.id]" [disabled]="busy"
-              class="mt-2 w-full rounded-lg border bg-white p-3">
+              class="mt-2 w-full min-w-0 rounded-lg border bg-white p-3 text-base">
               <option [ngValue]="undefined">Selecione</option>
               <option [ngValue]="true">Sim</option>
               <option [ngValue]="false">Não</option>
@@ -132,26 +117,26 @@
             <input *ngIf="question.type === 'NUMBER' || question.type === 'SCALE'"
               type="number" [(ngModel)]="answers[question.id]" [min]="question.minValue"
               [max]="question.maxValue" [step]="question.type === 'SCALE' ? 1 : 'any'"
-              [disabled]="busy" class="mt-2 w-full rounded-lg border p-3">
+              [disabled]="busy" class="mt-2 w-full min-w-0 rounded-lg border p-3 text-base">
 
             <input *ngIf="question.type === 'DATE'" type="date"
               [(ngModel)]="answers[question.id]" [disabled]="busy"
-              class="mt-2 w-full rounded-lg border p-3">
+              class="mt-2 w-full min-w-0 rounded-lg border p-3 text-base">
 
-            <label *ngIf="question.type === 'CONSENT'" class="mt-3 flex items-center gap-3 text-sm">
-              <input type="checkbox" [(ngModel)]="answers[question.id]" [disabled]="busy">
+            <label *ngIf="question.type === 'CONSENT'" class="mt-3 flex min-h-[44px] items-start gap-3 text-sm">
+              <input class="mt-0.5 h-5 w-5 shrink-0" type="checkbox" [(ngModel)]="answers[question.id]" [disabled]="busy">
               <span>Concordo.</span>
             </label>
           </div>
         </section>
 
-        <section class="rounded-2xl border bg-white p-5 shadow-sm">
-          <h3 class="font-amaranth text-xl font-bold">Termos de participação</h3>
-          <div class="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl bg-gray-50 p-4 text-sm text-gray-800">
+        <section class="min-w-0 rounded-2xl border bg-white p-3 shadow-sm sm:p-5">
+          <h3 class="break-words font-amaranth text-xl font-bold">Termos de participação</h3>
+          <div class="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-gray-50 p-4 text-sm text-gray-800">
             {{ form.termsText }}
           </div>
           <label class="mt-4 flex items-start gap-3 text-sm">
-            <input type="checkbox" [(ngModel)]="acceptedTerms" [disabled]="busy">
+            <input class="mt-0.5 h-5 w-5 shrink-0" type="checkbox" [(ngModel)]="acceptedTerms" [disabled]="busy">
             <span>Li e aceito os termos apresentados acima.</span>
           </label>
           <p class="mt-2 text-xs text-gray-500">
@@ -159,11 +144,43 @@
             serão registrados para avaliação da Staff.
           </p>
           <button type="button" (click)="apply()" [disabled]="!canSubmit"
-            class="mt-4 rounded-xl bg-braPurple px-6 py-3 font-bold text-white disabled:opacity-40">
+            class="mt-4 min-h-[44px] w-full rounded-xl bg-braPurple px-6 py-3 font-bold text-white disabled:opacity-40 sm:w-auto">
             Enviar candidatura
           </button>
         </section>
       </ng-container>
     </section>
+    <section #applicationHistory class="mt-5 min-w-0 border-t border-gray-200 pt-3 sm:mt-7 sm:pt-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-archivo text-base font-bold leading-tight text-braDark sm:text-lg">Minhas candidaturas</h2>
+        <button type="button" (click)="loadReceipts()" [disabled]="receiptsLoading"
+          aria-label="Atualizar minhas candidaturas" title="Atualizar candidaturas"
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-braPurple hover:bg-braPurple/10 disabled:opacity-50">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 6M4 12l2 6a7 7 0 0 0 12-1"/></svg>
+        </button>
+      </div>
+      <p *ngIf="ownApplications.length" class="mt-1 text-xs text-gray-500">Os resultados serão divulgados pela Staff. Inscrição recebida não significa aprovação.</p>
+      <p *ngIf="receiptsLoading" role="status" class="mt-3 text-sm text-gray-500">Consultando candidaturas...</p>
+      <p *ngIf="receiptsError" role="alert" class="mt-3 text-sm text-red-700">{{ receiptsError }}</p>
+      <div *ngFor="let receipt of ownApplications"
+        class="mt-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
+        <strong class="block break-words">{{ receipt.processTitle }}</strong>
+        <p class="mt-1 text-sm text-gray-500">
+          Inscrição #{{ receipt.id }} · Enviada em {{ receipt.submittedAt | date:'dd/MM/yyyy HH:mm' }}
+        </p>
+        <p class="mt-1 text-sm font-semibold text-braPurple">Recebida</p>
+        <app-recruitment-candidate-exam
+          [communityId]="communityId" [applicationId]="receipt.id">
+        </app-recruitment-candidate-exam>
+      </div>
+      <div *ngIf="!ownApplications.length && !receiptsLoading && !receiptsError" class="flex items-center gap-3 rounded-xl bg-gray-100/80 p-3">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-gray-500"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/></svg></div>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-gray-700">Nenhuma candidatura ainda</p>
+          <p class="mt-0.5 text-xs leading-relaxed text-gray-500">Suas inscrições aparecerão aqui.</p>
+        </div>
+      </div>
+    </section>
+
   </ng-container>
 </section>

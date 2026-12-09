@@ -1,6 +1,6 @@
 <section *ngIf="available || loading || error"
-  class="mt-5 rounded-xl border border-braPurple/30 bg-gray-50 p-4">
-  <h4 class="font-bold">Meu voto coletivo (quando habilitado nesta etapa)</h4>
+  class="mt-5 rounded-xl border border-braPurple/30 bg-gray-50 p-3 sm:p-4">
+  <h4 class="font-bold font-amaranth text-base leading-snug">Meu voto coletivo (quando habilitado nesta etapa)</h4>
   <p class="mt-1 text-sm text-gray-600">
     Seu parecer técnico já foi enviado. O voto é uma ação separada e definitiva;
     ele não encerra a etapa nem publica o resultado para o candidato.
@@ -22,17 +22,17 @@
     <label class="block text-sm font-bold">
       Seu voto nesta etapa
       <select [(ngModel)]="choice" [disabled]="saving"
-        class="mt-1 block w-full rounded-lg border bg-white p-2">
+        class="mt-1 block w-full rounded-lg border bg-white p-2 min-w-0 text-base">
         <option value="APPROVE">Aprovar</option>
         <option value="REJECT">Reprovar</option>
       </select>
     </label>
     <label class="flex items-start gap-2 text-sm">
-      <input type="checkbox" [(ngModel)]="confirmed" [disabled]="saving">
+      <input class="h-5 w-5 shrink-0" type="checkbox" [(ngModel)]="confirmed" [disabled]="saving">
       <span>Confirmo meu voto definitivo. Ele será contado apenas se esta etapa utilizar votação coletiva.</span>
     </label>
     <button type="button" (click)="cast()" [disabled]="!canCast"
-      class="rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40">
+      class="rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
       {{saving ? 'Registrando voto...' : 'Registrar meu voto'}}
     </button>
   </div>

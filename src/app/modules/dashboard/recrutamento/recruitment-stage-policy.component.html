@@ -1,4 +1,4 @@
-<section class="mt-6 rounded-xl border border-braPurple/30 bg-gray-50 p-4">
+<section class="mt-6 rounded-xl border border-braPurple/30 bg-gray-50 p-3 sm:p-4">
   <h3 class="font-amaranth text-xl font-bold">Política de avaliação da etapa</h3>
   <p class="mt-1 text-sm text-gray-600">
     A configuração pertence a esta versão. Não é uma publicação de resultados.
@@ -16,7 +16,7 @@
         Revisão humana
         <select aria-label="Modo de revisão humana" [ngModel]="policy.reviewMode"
           (ngModelChange)="changeMode($event)" [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
-          class="mt-1 w-full rounded-lg border bg-white p-2">
+          class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
           <option value="INDIVIDUAL">Individual</option>
           <option value="COLLECTIVE">Coletiva</option>
         </select>
@@ -26,7 +26,7 @@
         <select aria-label="Modo de decisão" [ngModel]="policy.decisionMode"
           (ngModelChange)="changeDecisionMode($event)"
           [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
-          class="mt-1 w-full rounded-lg border bg-white p-2">
+          class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
           <option value="MANUAL">Manual, por gestor</option>
           <option [disabled]="policy.reviewMode !== 'COLLECTIVE'" value="AUTOMATIC_VOTE">
             Votação automática (futura)
@@ -38,7 +38,7 @@
         <input type="number" aria-label="Número mínimo de pareceres"
           [(ngModel)]="policy.minimumAssessments" min="1" max="20" step="1"
           [disabled]="!editable || busy || versionStatus !== 'DRAFT' || policy.reviewMode === 'INDIVIDUAL'"
-          class="mt-1 w-full rounded-lg border bg-white p-2">
+          class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
       </label>
     </div>
     <div *ngIf="stageType !== 'AUTO_EVALUATION' && policy.decisionMode === 'AUTOMATIC_VOTE'"
@@ -48,13 +48,13 @@
         <input type="number" min="2" max="20" step="1"
           [(ngModel)]="policy.minimumVotes"
           [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
-          class="mt-1 w-full rounded-lg border bg-white p-2">
+          class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
       </label>
       <label class="block text-sm font-bold">
         Política de empate
         <select [(ngModel)]="policy.tiePolicy"
           [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
-          class="mt-1 w-full rounded-lg border bg-white p-2">
+          class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
           <option value="REJECT_ON_TIE">Reprovar em empate</option>
           <option value="MANAGER_OVERRIDE">Desempate com justificativa de gestor</option>
         </select>
@@ -71,7 +71,7 @@
     </p>
     <button *ngIf="stageType !== 'AUTO_EVALUATION'" type="button"
       (click)="savePolicy()" [disabled]="!canSave"
-      class="mt-4 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40">
+      class="mt-4 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
       {{ busy ? 'Salvando...' : 'Salvar política de decisão' }}
     </button>
   </ng-container>

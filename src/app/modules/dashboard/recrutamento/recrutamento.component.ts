@@ -44,6 +44,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   process: RecruitmentDraft | null = null;
   selectedStage: RecruitmentStageDefinition | null = null;
   audience: FormAudience = 'candidate';
+  adminSection: 'configuration' | 'stages' | 'reviewers' | 'decisions' = 'configuration';
   newTitle = '';
   newDescription = '';
   newStageInternal = '';
@@ -77,12 +78,16 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     this.context.state$.pipe(takeUntil(this.destroyed$)).subscribe(state => {
       this.canManage = state.activeAccess?.capabilities.includes('RECRUITMENT_MANAGE_PROCESSES') === true;
       this.canPublish = state.activeAccess?.capabilities.includes('RECRUITMENT_PUBLISH_PROCESSES') === true;
-      if (!this.canManage) this.selectedStage = null;
+      if (!this.canManage) {
+        this.selectedStage = null;
+        if (this.adminSection === 'reviewers' || this.adminSection === 'decisions') this.adminSection = 'configuration';
+      }
       const id = state.status === 'ready'
         && this.context.canAccessFeature('recrutamento', state)
         ? state.activeCommunity?.communityId ?? null : null;
       if (id === this.communityId) return;
       this.communityId = id;
+      this.adminSection = 'configuration';
       this.publicationCheck = null;
       this.confirmPublication = false;
       this.termsText = '';
@@ -176,6 +181,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   openProcess(processId: number): void {
     const id = this.communityId;
     if (id === null) return;
+    this.adminSection = 'configuration';
     this.selectedStage = null;
     this.process = null;
     this.publicationCheck = null;
