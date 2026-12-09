@@ -1,11 +1,12 @@
-<section class="mx-auto w-full min-w-0 max-w-6xl px-3 py-5 sm:px-5 md:p-8">
-  <header class="mb-6">
-    <p class="text-sm font-bold uppercase tracking-wide text-braPurple">BraFurries · Área restrita</p>
-    <h1 class="font-amaranth text-2xl font-bold sm:text-3xl text-braDark">Triagem de candidaturas</h1>
-    <p class="mt-2 text-gray-600">
-      Consulte as candidaturas sob sua responsabilidade e registre seu parecer individual.
-      Pareceres, votos individuais e decisões finais são ações separadas.
-    </p>
+<section class="mx-auto w-full min-w-0 max-w-6xl px-3 py-3 sm:px-5 sm:py-5 md:p-8">
+  <header class="mb-3 sm:mb-6">
+    <p class="hidden text-xs font-bold uppercase tracking-wide text-braPurple sm:block">BraFurries · Área restrita</p>
+    <h1 class="font-amaranth text-2xl font-bold leading-tight text-braDark sm:text-3xl">Triagem de candidaturas</h1>
+    <details class="mt-1 text-sm text-gray-600">
+      <summary class="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-braPurple sm:py-2"> Sobre esta página</summary>
+      <p class="mb-2 rounded-lg bg-gray-100 p-3 text-sm leading-relaxed">Consulte as candidaturas sob sua responsabilidade e registre seu parecer individual.
+      Pareceres, votos individuais e decisões finais são ações separadas.</p>
+    </details>
   </header>
 
   <p *ngIf="communityId === null" class="rounded-2xl border bg-white p-5 text-gray-600">
@@ -16,7 +17,7 @@
     <p *ngIf="error" role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{{ error }}</p>
     <p *ngIf="loading" role="status" class="mb-3 text-sm text-gray-500">Consultando candidaturas...</p>
 
-    <div class="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+    <div class="grid gap-3 sm:gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
       <aside class="min-w-0 rounded-2xl border bg-white p-3 shadow-sm sm:p-5"
         [ngClass]="selected ? 'hidden lg:block' : 'block'">
         <div class="flex items-center justify-between">
@@ -44,13 +45,14 @@
         </p>
       </aside>
 
-      <div class="min-w-0 space-y-5">
+      <div class="flex min-w-0 flex-col gap-3 sm:gap-5">
         <section class="min-w-0 rounded-2xl border bg-white p-3 shadow-sm sm:p-5"
           [ngClass]="selected ? 'hidden lg:block' : 'block'">
           <h2 class="font-amaranth text-xl font-bold">Candidaturas recebidas</h2>
-          <p class="mt-1 text-xs text-gray-500">
-            A lista exclui sua própria candidatura. Os dados abaixo são internos à Staff.
-          </p>
+          <details class="mt-1 text-xs text-gray-600">
+            <summary class="min-h-[44px] cursor-pointer py-3 font-semibold text-braPurple">Sobre a lista</summary>
+            <p class="mb-2">A lista exclui sua própria candidatura. Os dados abaixo são internos à Staff.</p>
+          </details>
           <div *ngFor="let item of queue" class="mt-3 flex min-w-0 flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-center">
             <div class="min-w-0 flex-1">
               <strong class="block break-words">Candidatura #{{ item.id }} · Usuário #{{ item.candidateUserId }}</strong>
@@ -84,7 +86,7 @@
             Inscrito em {{ application.application.submittedAt | date:'dd/MM/yyyy HH:mm' }}
           </p>
 
-          <h3 class="mt-5 font-bold">Respostas do formulário de inscrição</h3>
+          <h3 class="mt-4 font-amaranth text-lg font-bold leading-snug sm:text-xl">Respostas da inscrição</h3>
           <div *ngFor="let answer of answerEntries" class="mt-3 rounded-xl bg-gray-50 p-4">
             <p class="text-xs font-bold text-gray-600">{{ answer.question }}</p>
             <p class="mt-2 whitespace-pre-wrap break-words text-sm text-gray-800">{{ answer.answer }}</p>
@@ -93,7 +95,7 @@
             Nenhuma resposta de inscrição disponível.
           </p>
 
-          <h3 class="mt-6 font-bold">Etapas designadas para você</h3>
+          <h3 class="mt-5 font-amaranth text-lg font-bold leading-snug sm:text-xl">Suas etapas de avaliação</h3>
           <div *ngFor="let stage of application.stages" class="mt-3 rounded-xl border p-3">
             <strong>{{ stage.position }}. {{ stage.publicName }}</strong>
             <p class="mt-1 text-sm text-gray-600">{{ stage.internalStatus }}</p>

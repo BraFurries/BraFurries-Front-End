@@ -1,9 +1,10 @@
 <section class="rounded-2xl border border-gray-200 bg-white p-3 sm:p-5 shadow-sm">
   <h2 class="font-amaranth text-xl font-bold">Responsáveis por avaliação</h2>
-  <p class="mt-2 text-sm text-gray-600">
-    Configure quem poderá consultar e avaliar cada etapa. O acesso também exige
-    a permissão de revisão de candidaturas; uma designação sozinha não a concede.
-  </p>
+  <details class="mt-1 text-sm text-gray-600">
+      <summary class="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-braPurple sm:py-2"> Como funcionam as designações</summary>
+      <p class="mb-2 rounded-lg bg-gray-100 p-3 text-sm leading-relaxed">Configure quem poderá consultar e avaliar cada etapa. O acesso também exige
+    a permissão de revisão de candidaturas; uma designação sozinha não a concede.</p>
+    </details>
   <p *ngIf="error" role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>
   <p *ngIf="notice" role="status" class="mt-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ notice }}</p>
   <p *ngIf="loading" class="mt-3 text-sm text-gray-500">Carregando etapas e versões...</p>
@@ -22,7 +23,7 @@
       </button>
     </nav>
     <div *ngIf="selectedStage as selected" class="min-w-0 rounded-xl border p-3 sm:p-4">
-      <h3 class="font-bold">Avaliadores · {{ selected.publicName }}</h3>
+      <h3 class="font-bold font-amaranth text-lg sm:text-xl leading-snug">Avaliadores · {{ selected.publicName }}</h3>
       <p class="mt-1 text-xs text-gray-500">
         Etapa #{{ selected.stageId }} · Versão {{ selected.versionNumber }}
       </p>
@@ -42,7 +43,7 @@
       </div>
 
       <form (ngSubmit)="assign()" class="mt-5 space-y-3 border-t pt-4">
-        <h4 class="font-bold">Nova designação</h4>
+        <h4 class="font-bold font-amaranth text-base leading-snug">Nova designação</h4>
         <div class="flex flex-wrap gap-4 text-sm">
           <label class="flex items-center gap-2">
             <input class="h-5 w-5 shrink-0" type="radio" name="reviewer-mode" value="role" [(ngModel)]="assigneeType">

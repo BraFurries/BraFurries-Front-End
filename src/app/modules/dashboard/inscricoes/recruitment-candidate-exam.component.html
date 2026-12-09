@@ -1,6 +1,6 @@
 <section *ngIf="communityId !== null && applicationId !== null" class="mt-4 rounded-xl border border-braPurple/30 bg-gray-50 p-3 sm:p-4">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h4 class="font-bold text-braDark">Provas e notas</h4>
+    <h4 class="font-bold text-braDark font-amaranth text-base leading-snug">Provas e notas</h4>
     <button type="button" (click)="refresh()" [disabled]="loading || busy || !!session || releasedScoresLoading"
       class="rounded-lg border px-3 py-1 text-xs disabled:opacity-50 min-h-[44px]">
       Atualizar provas e notas
@@ -11,7 +11,7 @@
     {{releasedScoresError}}
   </p>
   <div *ngFor="let stage of releasedScores" class="mt-3 rounded-lg border bg-white p-3">
-    <h5 class="font-semibold">{{stage.publicName}} — Notas divulgadas</h5>
+    <h5 class="font-semibold font-amaranth text-base leading-snug">{{stage.publicName}} — Notas divulgadas</h5>
     <p *ngFor="let score of stage.scores" class="mt-1 text-sm">
       Tentativa #{{score.attemptId}}: {{score.earnedPoints}} / {{score.possiblePoints}}
       pontos ({{score.percentage | number:'1.0-2'}}%)
@@ -26,7 +26,7 @@
   <section *ngIf="incidentNotices.length || incidentLoading || incidentError"
     class="mt-3 rounded-xl border bg-white p-3" aria-label="Avisos de integridade da prova">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h4 class="font-bold">Avisos da minha prova</h4>
+      <h4 class="font-bold font-amaranth text-base leading-snug">Avisos da minha prova</h4>
       <button type="button" (click)="refreshIncidentNotices()"
         [disabled]="incidentLoading" class="rounded-lg border px-3 py-1 text-xs min-h-[44px]">
         Atualizar avisos
