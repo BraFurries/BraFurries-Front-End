@@ -677,6 +677,63 @@ describe('CommerceFinanceComponent', () => {
     expect(links[0].getAttribute('aria-current')).toBe('page');
   });
 
+  it('searches products and variations and keeps the chosen physical batch explicit', async () => {
+    await init(['SALES_MANAGE']);
+    component.batches = [
+      {batchId:1,productId:5,productName:'Caneca',sku:'MUG',suggestedPrice:60,availableUnits:2},
+      {batchId:2,productId:6,productName:'Camiseta Algodão',sku:'CAM',variantLabel:'Preta M',suggestedPrice:80,availableUnits:3},
+      {batchId:3,productId:6,productName:'Camiseta Algodão',sku:'CAM',variantLabel:'Preta M',suggestedPrice:85,availableUnits:1}
+    ];
+    component.openForm('sale');
+    component.saleQuery = 'algodao preta m';
+    expect(component.filteredSaleBatches.map(b => b.batchId)).toEqual([2,3]);
+    component.addBatchToSale(3);
+    component.addBatchToSale(3);
+    component.addBatchToSale(2);
+    expect(component.saleLines).toEqual([
+      {batchId:3,quantity:1,unitPrice:85},{batchId:2,quantity:1,unitPrice:80}
+    ]);
+    component.changeSaleQuantity(component.saleLines[1],1);
+    expect(component.saleItemCount).toBe(3);
+    expect(component.saleGrossEstimate).toBe(245);
+    component.createSale();
+    expect(finance.createSale).toHaveBeenCalledWith(jasmine.objectContaining({
+      items:[{batchId:3,quantity:1,unitPrice:85},{batchId:2,quantity:2,unitPrice:80}]
+    }));
+  });
+
+  it('keeps optional fields collapsed and preserves payment data when expanding them', async () => {
+    await init(['SALES_MANAGE']);
+    component.openForm('sale');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('#sale-additional')).toBeNull();
+    expect(root.querySelector('#sale-fees')).toBeNull();
+    component.chooseSalePayment('CARD_CREDIT');
+    component.saleProcessingFeePercent = 3.5;
+    component.saleDetailsOpen = true;
+    component.buyerLabel = 'Comprador';
+    fixture.detectChanges();
+    expect(root.querySelector('#sale-fees')).not.toBeNull();
+    expect(root.querySelector('#sale-additional')).not.toBeNull();
+    component.saleDetailsOpen = false;
+    component.saleFeesOpen = false;
+    component.addBatchToSale(1);
+    component.createSale();
+    expect(finance.createSale).toHaveBeenCalledWith(jasmine.objectContaining({
+      paymentMethod:'CARD_CREDIT', processingFeePercent:3.5, buyerLabel:'Comprador'
+    }));
+  });
+
+  it('does not allow adding a batch or changing payment without the commercial sales grant', async () => {
+    await init(['FINANCE_VIEW']);
+    component.batches = [{batchId:1,productId:5,productName:'Caneca',sku:'MUG',suggestedPrice:60,availableUnits:10}];
+    component.addBatchToSale(1);
+    component.chooseSalePayment('CASH');
+    expect(component.saleLines).toEqual([]);
+    expect(component.salePaymentMethod).toBe('PIX');
+  });
+
   it('separates the sales form from its listing and goes back after saving', async () => {
     await init(['SALES_MANAGE']);
     expect(fixture.nativeElement.textContent).toContain('Histórico de vendas');
