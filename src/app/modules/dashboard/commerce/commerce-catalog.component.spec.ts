@@ -524,8 +524,8 @@ describe('CommerceCatalogComponent', () => {
   it('renders readable artwork status using the same visual badge pattern as contract models', async () => {
     await create(['ARTWORKS_MANAGE']);
     const root = fixture.nativeElement as HTMLElement;
-    const card = root.querySelector('button[aria-controls="commerce-artwork-details-12"]')
-      ?.closest('div.rounded-xl.border') as HTMLElement;
+    const card = root.querySelector('#commerce-artwork-record-12') as HTMLElement;
+    expect(card?.querySelector('button[aria-controls="commerce-artwork-details-12"]')).toBeTruthy();
 
     expect(card).toBeTruthy();
     const active = card.querySelector('[aria-label="Arte ativa"]') as HTMLElement;

@@ -124,7 +124,7 @@
       <div *ngIf="screen === 'browse'" class="space-y-0 bg-white md:rounded-xl md:border md:overflow-hidden">
         <h2 class="bg-purple-50 px-3 py-2 text-sm font-bold text-braDark md:px-4">Artes cadastradas</h2>
         <p *ngIf="!artworks.length" class="px-3 py-4 text-sm text-gray-500">Nenhuma arte cadastrada.</p>
-        <div *ngFor="let item of filteredArtworks; trackBy: trackArtwork" class="border-t border-gray-200 px-3 py-3 md:px-4">
+        <div *ngFor="let item of filteredArtworks; trackBy: trackArtwork" [id]="'commerce-artwork-record-' + item.id" class="border-t border-gray-200 px-3 py-3 md:px-4">
           <div class="flex flex-col items-start gap-2 min-[420px]:flex-row md:gap-4">
             <app-commerce-artwork-preview [artworkId]="item.id" [fileId]="item.previewFileId" [title]="item.title"></app-commerce-artwork-preview>
             <div class="w-full min-w-0 flex-1">
