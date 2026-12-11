@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { MatMenuModule } from '@angular/material/menu';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
 import { CommerceNavigationComponent } from './commerce-navigation.component';
 import { of, throwError } from 'rxjs';
@@ -96,7 +98,7 @@ describe('CommerceCatalogComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [CommerceCatalogComponent, CommerceNavigationComponent],
-      imports: [CommonModule, FormsModule, RouterTestingModule, CommerceArtworkPreviewComponent],
+      imports: [CommonModule, FormsModule, MatMenuModule, NoopAnimationsModule, RouterTestingModule, CommerceArtworkPreviewComponent],
       providers: [
         { provide: PlatformAccessService, useValue: access },
         { provide: CommerceCatalogService, useValue: catalog },
@@ -801,11 +803,18 @@ describe('CommerceCatalogComponent', () => {
   it('shares the compact section selector and keeps catalog actions permission-filtered', async () => {
     await create(['ARTWORKS_MANAGE','PRODUCTS_MANAGE']);
     const root = fixture.nativeElement as HTMLElement;
-    const picker = root.querySelector('app-commerce-navigation select') as HTMLSelectElement;
-    expect(Array.from(picker.options).map(option => option.value)).toEqual(['artworks','artists','products']);
-    picker.value = 'products';
-    picker.dispatchEvent(new Event('change'));
+    const trigger = root.querySelector('[data-commerce-section-trigger]') as HTMLButtonElement;
+    trigger.click();
     fixture.detectChanges();
+    await fixture.whenStable();
+    const menu = document.querySelector('.commerce-section-menu') as HTMLElement;
+    const options = Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-commerce-section]'));
+    expect(options.map(option => option.getAttribute('data-commerce-section'))).toEqual(['artworks','artists','products']);
+    expect(menu.querySelector('[data-commerce-section="artworks"]')?.getAttribute('aria-current')).toBe('page');
+    menu.querySelector<HTMLButtonElement>('[data-commerce-section="products"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(component.activeTab).toBe('products');
     expect(root.textContent).toContain('Catálogo de produtos');
     expect(root.querySelector('[data-commerce-toolbar]')).toBeTruthy();

@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { MatMenuModule } from '@angular/material/menu';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
 import { CommerceNavigationComponent } from './commerce-navigation.component';
 import { of, throwError } from 'rxjs';
@@ -82,7 +84,7 @@ describe('CommerceFinanceComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations:[CommerceFinanceComponent, CommerceNavigationComponent],
-      imports:[CommonModule,FormsModule,RouterTestingModule],
+      imports:[CommonModule,FormsModule,MatMenuModule,NoopAnimationsModule,RouterTestingModule],
       providers:[
         {provide:PlatformAccessService,useValue:access},
         {provide:CommerceFinanceService,useValue:finance}
@@ -651,11 +653,18 @@ describe('CommerceFinanceComponent', () => {
   it('switches financial sections through the shared compact selector without exposing unauthorized tabs', async () => {
     await init(['SALES_MANAGE']);
     const root = fixture.nativeElement as HTMLElement;
-    const picker = root.querySelector('app-commerce-navigation select') as HTMLSelectElement;
-    expect(Array.from(picker.options).map(option => option.value)).toEqual(['sales','orders']);
-    picker.value = 'orders';
-    picker.dispatchEvent(new Event('change'));
+    const trigger = root.querySelector('[data-commerce-section-trigger]') as HTMLButtonElement;
+    trigger.click();
     fixture.detectChanges();
+    await fixture.whenStable();
+    const menu = document.querySelector('.commerce-section-menu') as HTMLElement;
+    const options = Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-commerce-section]'));
+    expect(options.map(option => option.getAttribute('data-commerce-section'))).toEqual(['sales','orders']);
+    expect(menu.querySelector('[data-commerce-section="sales"]')?.getAttribute('aria-current')).toBe('page');
+    menu.querySelector<HTMLButtonElement>('[data-commerce-section="orders"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(component.activeTab).toBe('orders');
     expect(root.textContent).toContain('Acompanhar encomendas');
     component.selectTab('cash');
