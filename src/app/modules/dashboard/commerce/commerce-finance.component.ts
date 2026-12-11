@@ -39,7 +39,8 @@ function brazilToday(): string {
 @Component({
   selector: 'app-commerce-finance',
   standalone: false,
-  templateUrl: './commerce-finance.component.html'
+  templateUrl: './commerce-finance.component.html',
+  styles: [':host { display: block; height: 100%; min-width: 0; }']
 })
 export class CommerceFinanceComponent implements OnInit, OnDestroy {
   readonly royaltyDetails = contractRoyaltyDetails;
