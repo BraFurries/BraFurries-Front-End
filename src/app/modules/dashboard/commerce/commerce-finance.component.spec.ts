@@ -702,6 +702,50 @@ describe('CommerceFinanceComponent', () => {
     }));
   });
 
+  it('groups variants under the same product and only displays lot identity when ambiguous', async () => {
+    await init(['SALES_MANAGE']);
+    component.batches = [
+      {batchId:1,productId:5,productName:'Camiseta',sku:'CAM',variantLabel:'Tamanho: M · Cor: Preta',suggestedPrice:55,availableUnits:3},
+      {batchId:2,productId:5,productName:'Camiseta',sku:'CAM',variantLabel:'Tamanho: G · Cor: Preta',suggestedPrice:55,availableUnits:2},
+      {batchId:3,productId:5,productName:'Camiseta',sku:'CAM',variantLabel:'Tamanho: M · Cor: Preta',suggestedPrice:60,availableUnits:1},
+      {batchId:4,productId:6,productName:'Caneca',sku:'MUG',suggestedPrice:30,availableUnits:2}
+    ];
+    component.openForm('sale');
+    expect(component.saleProductGroups.map(group => group.batches.length)).toEqual([3,1]);
+    expect(component.saleVariantLabel(component.batches[0])).toBe('M · Preta');
+    expect(component.saleNeedsBatchLabel(component.batches[0])).toBeTrue();
+    expect(component.saleNeedsBatchLabel(component.batches[1])).toBeFalse();
+    component.saleQuery = 'camiseta';
+    component.addBatchToSale(3);
+    expect(component.salePickerOpen).toBeTrue();
+    expect(component.saleQuery).toBe('camiseta');
+    expect(component.saleProductGroups.length).toBe(1);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('#sale-product-picker article').length).toBe(1);
+    expect(root.querySelectorAll('#sale-product-picker button').length).toBe(3);
+  });
+
+  it('reviews the cart before confirming on mobile and keeps draft values when returning to products', async () => {
+    await init(['SALES_MANAGE']);
+    component.openForm('sale');
+    component.addBatchToSale(1);
+    const anchor = document.createElement('div');
+    component.showSaleReview(true,anchor);
+    expect(component.salePickerOpen).toBeFalse();
+    expect(finance.createSale).not.toHaveBeenCalled();
+    component.chooseSalePayment('CASH');
+    component.showSaleReview(false,anchor);
+    expect(component.salePickerOpen).toBeTrue();
+    expect(component.salePaymentMethod).toBe('CASH');
+    expect(component.saleLines.length).toBe(1);
+    component.showSaleReview(true,anchor);
+    component.createSale();
+    expect(finance.createSale).toHaveBeenCalledWith(jasmine.objectContaining({
+      paymentMethod:'CASH',items:[{batchId:1,quantity:1,unitPrice:60}]
+    }));
+  });
+
   it('keeps optional fields collapsed and preserves payment data when expanding them', async () => {
     await init(['SALES_MANAGE']);
     component.openForm('sale');
