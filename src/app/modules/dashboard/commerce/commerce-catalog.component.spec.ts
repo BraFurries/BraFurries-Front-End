@@ -773,6 +773,31 @@ describe('CommerceCatalogComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Gerar PDF para assinatura');
   });
 
+  it('filters visible products by name or SKU without changing the source list or querying the API', async () => {
+    await create(['PRODUCTS_MANAGE']);
+    const root = fixture.nativeElement as HTMLElement;
+    component.catalogQuery = 'sku-3';
+    fixture.detectChanges();
+    expect(component.filteredProducts.map(item => item.id)).toEqual([3]);
+    expect(component.catalogVisibleCount).toBe(1);
+    component.catalogQuery = 'inexistente';
+    fixture.detectChanges();
+    expect(component.products.length).toBe(1);
+    expect(root.textContent).toContain('Nenhum resultado para esta busca.');
+    expect(catalog.products).toHaveBeenCalledTimes(1);
+    component.selectTab('products');
+    fixture.detectChanges();
+    expect(component.catalogQuery).toBe('');
+    expect(component.catalogVisibleCount).toBe(1);
+  });
+
+  it('does not expose search or other catalog tabs to a user without commercial access', async () => {
+    await create([]);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('nav[aria-label="Seções do catálogo"]')).toBeNull();
+    expect(root.querySelector('input[type="search"]')).toBeNull();
+  });
+
   it('separates the catalog refresh action from navigation between sections', async () => {
     await create(['PRODUCTS_MANAGE']);
     const root = fixture.nativeElement as HTMLElement;
