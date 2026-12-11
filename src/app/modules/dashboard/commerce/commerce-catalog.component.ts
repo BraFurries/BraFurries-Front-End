@@ -176,8 +176,9 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
     return this.tabs.filter(tab => tab.permissions.every(code => this.can(code)));
   }
 
-  selectTab(tab: CatalogTab): void {
-    if (!this.visibleTabs().some(item => item.key === tab)) return;
+  selectTab(tabKey: string): void {
+    const tab = this.visibleTabs().find(item => item.key === tabKey)?.key;
+    if (!tab) return;
     this.catalogQuery = '';
     this.activeTab = tab;
     this.screen = 'browse';

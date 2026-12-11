@@ -648,6 +648,20 @@ describe('CommerceFinanceComponent', () => {
     expect(finance.correctArtistPaymentMetadata).not.toHaveBeenCalled();
   });
 
+  it('switches financial sections through the shared compact selector without exposing unauthorized tabs', async () => {
+    await init(['SALES_MANAGE']);
+    const root = fixture.nativeElement as HTMLElement;
+    const picker = root.querySelector('app-commerce-navigation select') as HTMLSelectElement;
+    expect(Array.from(picker.options).map(option => option.value)).toEqual(['sales','orders']);
+    picker.value = 'orders';
+    picker.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(component.activeTab).toBe('orders');
+    expect(root.textContent).toContain('Acompanhar encomendas');
+    component.selectTab('cash');
+    expect(component.activeTab).toBe('orders');
+  });
+
   it('displays refresh as a distinct action outside financial navigation', async () => {
     await init(['SALES_MANAGE']);
     const root = fixture.nativeElement as HTMLElement;

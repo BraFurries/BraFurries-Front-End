@@ -246,9 +246,10 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
     return this.sales.find(s => s.id === this.selectedSaleId);
   }
 
-  selectTab(tab: FinanceTab): void {
+  selectTab(tabKey: string): void {
     if (this.orderAction) this.closeOrderAction();
-    if (!this.visibleTabs().some(item => item.key === tab)) return;
+    const tab = this.visibleTabs().find(item => item.key === tabKey)?.key;
+    if (!tab) return;
     this.backToList();
     this.activeTab = tab;
     this.errorMessage = '';

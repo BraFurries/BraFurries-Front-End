@@ -798,6 +798,21 @@ describe('CommerceCatalogComponent', () => {
     expect(root.querySelector('input[type="search"]')).toBeNull();
   });
 
+  it('shares the compact section selector and keeps catalog actions permission-filtered', async () => {
+    await create(['ARTWORKS_MANAGE','PRODUCTS_MANAGE']);
+    const root = fixture.nativeElement as HTMLElement;
+    const picker = root.querySelector('app-commerce-navigation select') as HTMLSelectElement;
+    expect(Array.from(picker.options).map(option => option.value)).toEqual(['artworks','artists','products']);
+    picker.value = 'products';
+    picker.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(component.activeTab).toBe('products');
+    expect(root.textContent).toContain('Catálogo de produtos');
+    expect(root.querySelector('[data-commerce-toolbar]')).toBeTruthy();
+    component.selectTab('contracts');
+    expect(component.activeTab).toBe('products');
+  });
+
   it('separates the catalog refresh action from navigation between sections', async () => {
     await create(['PRODUCTS_MANAGE']);
     const root = fixture.nativeElement as HTMLElement;
