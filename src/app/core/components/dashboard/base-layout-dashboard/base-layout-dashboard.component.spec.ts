@@ -124,6 +124,26 @@ describe('BaseLayoutDashboardComponent', () => {
     fixture.detectChanges();
   });
 
+  it('uses an overlay sidebar through tablet widths only for commercial finance', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    component.activePath = '/painel/gestao-comercial/financeiro?tab=sales';
+    component.isMobileMenuOpen = false;
+    fixture.detectChanges();
+    expect(component.financeCompactLayout).toBeTrue();
+    expect(root.querySelector('.dashboard-sidebar')?.classList.contains('xl:relative')).toBeTrue();
+    expect(root.querySelector('main > header')?.classList.contains('xl:hidden')).toBeTrue();
+    component.toggleMobileMenu();
+    fixture.detectChanges();
+    expect(root.querySelector('.dashboard-sidebar')?.classList.contains('translate-x-0')).toBeTrue();
+    expect(root.querySelector('.dashboard-shell > div.fixed')?.classList.contains('xl:hidden')).toBeTrue();
+    component.closeMobileMenu();
+    component.activePath = '/painel/perfil';
+    fixture.detectChanges();
+    expect(component.financeCompactLayout).toBeFalse();
+    expect(root.querySelector('.dashboard-sidebar')?.classList.contains('md:relative')).toBeTrue();
+    expect(root.querySelector('main > header')?.classList.contains('md:hidden')).toBeTrue();
+  });
+
   it('redirects an invalidated dashboard session to login, preserving the current deep link', async () => {
     await router.navigateByUrl('/painel/perfil?aba=seguranca#sessoes');
     const navigate = spyOn(router, 'navigate').and.resolveTo(true);
