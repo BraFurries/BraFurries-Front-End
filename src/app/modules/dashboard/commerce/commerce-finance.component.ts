@@ -438,6 +438,40 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
     });
   }
 
+  get saleProductGroups(): {productId:number; name:string; batches:CommerceBatchForSale[]}[] {
+    const groups = new Map<number,{productId:number; name:string; batches:CommerceBatchForSale[]}>();
+    for (const batch of this.filteredSaleBatches) {
+      let group = groups.get(batch.productId);
+      if (!group) {
+        group = {productId:batch.productId, name:batch.productName, batches:[]};
+        groups.set(batch.productId,group);
+      }
+      group.batches.push(batch);
+    }
+    return [...groups.values()];
+  }
+
+  trackSaleProduct(_: number, group: {productId:number}): number { return group.productId; }
+  trackSaleBatch(_: number, batch: CommerceBatchForSale): number { return batch.batchId; }
+
+  saleVariantLabel(batch: CommerceBatchForSale): string {
+    return batch.variantLabel?.replace(/(?:^|·\s*)(?:Tamanho|Cor):\s*/gi, match =>
+      match.startsWith('·') ? '· ' : '') ||
+      (batch.variantRequired ? 'Legado sem classificação' : 'Única');
+  }
+
+  saleNeedsBatchLabel(batch: CommerceBatchForSale): boolean {
+    return this.batches.some(other => other.batchId !== batch.batchId &&
+      other.productId === batch.productId &&
+      this.saleVariantLabel(other) === this.saleVariantLabel(batch));
+  }
+
+  showSaleReview(review: boolean, anchor: HTMLElement): void {
+    if (this.saving || !this.can('SALES_MANAGE')) return;
+    this.salePickerOpen = !review;
+    if (typeof anchor.scrollIntoView === 'function') anchor.scrollIntoView({block:'start'});
+  }
+
   saleBatch(batchId: number | null): CommerceBatchForSale | undefined {
     return this.batches.find(batch => batch.batchId === batchId);
   }
@@ -464,8 +498,6 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
     } else {
       this.saleLines.push({batchId, quantity:1, unitPrice:batch.suggestedPrice});
     }
-    this.saleQuery = '';
-    this.salePickerOpen = false;
   }
 
   changeSaleQuantity(line: SaleDraftLine, delta: number): void {
@@ -474,6 +506,11 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
     const next = line.quantity + delta;
     if (!batch || !Number.isInteger(next) || next < 1 || next > batch.availableUnits) return;
     line.quantity = next;
+  }
+
+  get salePaymentLabel(): string {
+    return this.quickPaymentMethods.find(method => method.value === this.salePaymentMethod)?.label ||
+      ({BANK_TRANSFER:'Transferência',BANK_SLIP:'Boleto',OTHER:'Outro'} as Record<string,string>)[this.salePaymentMethod] || 'Pagamento';
   }
 
   get saleItemCount(): number {
@@ -530,6 +567,7 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
 
   createSale(): void {
     if (this.saving) return;
+    this.salePickerOpen = false;
     if (!this.can('SALES_MANAGE') || this.saleLines.length === 0) {
       this.errorMessage = 'Adicione pelo menos um lote à venda.';
       return;
