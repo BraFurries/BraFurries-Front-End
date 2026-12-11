@@ -1,7 +1,7 @@
 <section class="mx-auto min-w-0 max-w-7xl space-y-3 p-2 sm:space-y-5 sm:p-5 lg:p-8">
   <app-commerce-navigation *ngIf="screen === 'browse'" active="financeiro"></app-commerce-navigation>
 
-  <p *ngIf="errorMessage" role="alert"
+  <p *ngIf="errorMessage && formKind !== 'sale'" role="alert"
      class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
     {{ errorMessage }}
   </p>
@@ -50,7 +50,7 @@
       </div>
       <button *ngIf="screen === 'browse' && addAction as action" type="button"
         (click)="openForm(action.kind)"
-        class="rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white">
+        class="min-h-11 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white">
         {{ action.kind === 'sale' && successMessage.startsWith('Venda registrada') ? 'Registrar outra venda' : '+ ' + action.label }}
       </button>
       <button *ngIf="screen === 'form'" type="button" (click)="backToList()" [disabled]="saving"
@@ -67,11 +67,10 @@
           Apenas encomendas abertas e sem qualquer histórico de recebimentos podem ser editadas.
           Pagamentos e entregas existentes não serão reescritos.
         </p>
-        <p class="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-          Encomendas são registros operacionais. Pagamentos anotados aqui NÃO lançam
-          receita no caixa, nem movimentam estoque ou royalties. Confirme as vendas
-          financeiras separadamente, evitando contagem duplicada.
-        </p>
+        <details class="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+          <summary class="cursor-pointer font-semibold">Encomendas não movimentam o caixa ou estoque.</summary>
+          <p class="mt-2">Recebimentos anotados aqui também não geram royalties. Confirme a venda financeira separadamente, evitando contagem duplicada.</p>
+        </details>
         <label class="block text-sm font-semibold">Nome / identificação do comprador
           <input [(ngModel)]="orderBuyer" maxlength="160" required
             class="mt-1 w-full rounded-lg border px-3 py-2"
@@ -85,20 +84,6 @@
             <option value="OTHER">Outros</option>
           </select>
         </label>
-        <label class="block text-sm font-semibold">Referência externa (opcional)
-          <input [(ngModel)]="orderReference" maxlength="120"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
-        </label>
-        <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
-          <label class="block text-sm font-semibold">Data do pedido
-            <input type="date" [(ngModel)]="orderDate"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
-          </label>
-          <label class="block text-sm font-semibold">Previsão de entrega
-            <input type="date" [(ngModel)]="orderDueDate"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
-          </label>
-        </div>
         <div class="space-y-3 rounded-xl bg-gray-50 p-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-braDark">Itens da encomenda</h3>
@@ -155,13 +140,30 @@
             </div>
           </div>
         </div>
+        <details [open]="editingOrderId != null" class="space-y-3 rounded-lg border p-3">
+          <summary class="cursor-pointer text-sm font-bold text-braDark">Datas, referência e observações</summary>
+        <label class="block text-sm font-semibold">Referência externa (opcional)
+          <input [(ngModel)]="orderReference" maxlength="120"
+            class="mt-1 w-full rounded-lg border px-3 py-2">
+        </label>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="block text-sm font-semibold">Data do pedido
+            <input type="date" [(ngModel)]="orderDate"
+              class="mt-1 w-full rounded-lg border px-3 py-2">
+          </label>
+          <label class="block text-sm font-semibold">Previsão de entrega
+            <input type="date" [(ngModel)]="orderDueDate"
+              class="mt-1 w-full rounded-lg border px-3 py-2">
+          </label>
+        </div>
         <label class="block text-sm font-semibold">Observações
           <textarea [(ngModel)]="orderNotes" rows="2" maxlength="5000"
             class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
         </label>
+        </details>
         <button type="button" (click)="createOrder()"
           [disabled]="saving || !orderBuyer.trim() || orderDraftLines.length === 0"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50 sm:w-auto">
           {{ editingOrderId == null ? 'Cadastrar encomenda' : 'Salvar correção' }}
         </button>
         <button *ngIf="editingOrderId != null" type="button" (click)="backToList()"
@@ -356,6 +358,7 @@
                 </label>
               </div>
               <p class="text-xs text-gray-600">Taxas sobre o total da venda; o líquido e os royalties são apurados pela API.</p>
+              <p *ngIf="saleHasFees && salePaymentMethod !== 'CARD_DEBIT' && salePaymentMethod !== 'CARD_CREDIT'" class="text-xs text-amber-800">Confira as taxas informadas para esta forma de pagamento.</p>
             </div>
             <label class="block text-sm font-semibold">Canal da venda
               <select [(ngModel)]="saleChannel" class="mt-1 min-h-11 w-full rounded-lg border px-3 text-base">
