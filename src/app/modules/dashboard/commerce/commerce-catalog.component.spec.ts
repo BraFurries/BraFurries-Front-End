@@ -671,7 +671,7 @@ describe('CommerceCatalogComponent', () => {
     expect(component.expandedProductId).toBeNull();
     expect(toggle).toBeTruthy();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(toggle.textContent).toContain('Ver artes utilizadas neste produto');
+    expect(toggle.textContent).toContain('Artes vinculadas');
     expect(root.querySelector('#commerce-product-artworks-3')).toBeNull();
 
     toggle.click();
@@ -798,6 +798,29 @@ describe('CommerceCatalogComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('nav[aria-label="Seções do catálogo"]')).toBeNull();
     expect(root.querySelector('input[type="search"]')).toBeNull();
+  });
+
+  it('shows a private product thumbnail only when preview metadata and artwork permission are present', async () => {
+    await create(['PRODUCTS_MANAGE','ARTWORKS_MANAGE']);
+    catalog.artworkPreview.and.returnValue(of(new Blob(['preview'],{type:'image/png'})));
+    component.products[0] = {...component.products[0],primaryArtworkId:12,primaryArtworkTitle:'Arte A',primaryArtworkPreviewFileId:51};
+    component.products.push({...component.products[0],id:4,primaryArtworkId:null,primaryArtworkPreviewFileId:null});
+    component.selectTab('products');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('#commerce-product-record-3 [data-product-preview]')).toBeTruthy();
+    expect(root.querySelector('#commerce-product-record-4 [data-product-preview-placeholder]')).toBeTruthy();
+    expect(root.querySelector('#commerce-product-record-3 [aria-controls="commerce-product-variants-3"]')).toBeTruthy();
+    expect(root.querySelector('#commerce-product-record-3 [aria-controls="commerce-product-artworks-3"]')).toBeTruthy();
+  });
+
+  it('keeps product previews unavailable without artwork permission even if metadata is present', async () => {
+    await create(['PRODUCTS_MANAGE']);
+    component.products[0] = {...component.products[0],primaryArtworkId:12,primaryArtworkPreviewFileId:51};
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-product-preview]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-product-preview-placeholder]')).toBeTruthy();
+    expect(catalog.artworkPreview).not.toHaveBeenCalled();
   });
 
   it('shares the compact section selector and keeps catalog actions permission-filtered', async () => {

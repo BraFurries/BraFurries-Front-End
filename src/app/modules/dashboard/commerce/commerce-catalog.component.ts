@@ -26,7 +26,16 @@ type CatalogTab = 'artworks' | 'artists' | 'files' | 'templates' | 'contracts' |
 @Component({
   selector: 'app-commerce-catalog',
   standalone: false,
-  templateUrl: './commerce-catalog.component.html'
+  templateUrl: './commerce-catalog.component.html',
+  styles: [`
+    .product-card { container-type: inline-size; }
+    .product-overview { display: grid; grid-template-columns: 4rem minmax(0,1fr); gap: .625rem; align-items: start; }
+    .product-values { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+    @container (min-width: 420px) {
+      .product-overview { grid-template-columns: 5rem minmax(0,1fr) auto; }
+      .product-values { grid-column: auto; flex-direction: column; align-items: flex-end; gap: .125rem; text-align: right; }
+    }
+  `]
 })
 export class CommerceCatalogComponent implements OnInit, OnDestroy {
   readonly contractModalities = CONTRACT_MODALITIES;

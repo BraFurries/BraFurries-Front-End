@@ -47,6 +47,9 @@ export interface CommerceProduct {
   estimatedUnitCost: number; suggestedPrice: number; active: boolean;
   preferredSupplierId: number | null; preferredSupplierName: string | null;
   variantRequired?: boolean; variants?: CommerceVariantChoice[];
+  primaryArtworkId?: number | null;
+  primaryArtworkTitle?: string | null;
+  primaryArtworkPreviewFileId?: number | null;
 }
 export interface CommerceBatch {
   lotGroupId?: number | null;

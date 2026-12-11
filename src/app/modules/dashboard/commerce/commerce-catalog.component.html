@@ -98,10 +98,10 @@
         <button *ngIf="editingArtworkId != null" type="button" (click)="cancelEditArtwork(); backToList()"
           class="ml-2 rounded-lg border px-4 py-2 font-bold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-0 bg-white md:rounded-xl md:border md:overflow-hidden">
-        <h2 class="bg-purple-50 px-3 py-2 text-sm font-bold text-braDark md:px-4">Artes cadastradas</h2>
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Artes cadastradas</h2>
         <p *ngIf="!artworks.length" class="px-3 py-4 text-sm text-gray-500">Nenhuma arte cadastrada.</p>
-        <div *ngFor="let item of filteredArtworks; trackBy: trackArtwork" [id]="'commerce-artwork-record-' + item.id" class="border-t border-gray-200 px-3 py-3 md:px-4">
+        <div *ngFor="let item of filteredArtworks; trackBy: trackArtwork" [id]="'commerce-artwork-record-' + item.id" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex flex-col items-start gap-2 min-[420px]:flex-row md:gap-3">
             <app-commerce-artwork-preview [artworkId]="item.id" [fileId]="item.previewFileId" [title]="item.title"></app-commerce-artwork-preview>
             <div class="w-full min-w-0 flex-1">
@@ -233,7 +233,7 @@
         Nenhuma artista externa cadastrada.
       </p>
       <div *ngFor="let artist of filteredArtists"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm">
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-3 text-sm shadow-sm md:p-4">
         <div class="space-y-1">
           <p class="font-semibold">{{ artist.artistName }}</p>
           <p *ngIf="artist.telegramHandle" class="text-gray-600">Telegram: {{ artist.telegramHandle }}</p>
@@ -385,10 +385,10 @@
         <button *ngIf="editingTemplateId != null" type="button" (click)="cancelEditTemplate(); backToList()"
           class="ml-2 rounded-lg border px-4 py-2 text-sm font-semibold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-0 bg-white md:rounded-xl md:border md:overflow-hidden">
-        <h2 class="bg-purple-50 px-3 py-2 text-sm font-bold text-braDark md:px-4">Modelos cadastrados</h2>
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Modelos cadastrados</h2>
         <p *ngIf="!templates.length" class="px-3 py-4 text-sm text-gray-500">Nenhum modelo cadastrado.</p>
-        <article *ngFor="let model of filteredTemplates" class="border-t border-gray-200 px-3 py-3 md:px-4">
+        <article *ngFor="let model of filteredTemplates" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <h3 class="min-w-0 break-words font-archivo text-sm font-bold leading-snug text-braDark md:text-base">{{ model.name }}</h3>
             <span [attr.aria-label]="model.active ? 'Modelo ativo' : 'Modelo desativado'"
@@ -587,7 +587,7 @@
           <p *ngIf="!preparations.length" class="text-sm text-gray-500">
             Nenhuma minuta gerada para esta arte.
           </p>
-          <article *ngFor="let item of preparations" class="border-t border-gray-200 px-3 py-3 md:px-4">
+          <article *ngFor="let item of preparations" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <strong>Minuta #{{ item.id }} · {{ item.templateName }}</strong>
               <span class="text-xs font-bold">
@@ -625,7 +625,7 @@
       <p *ngIf="selectedArtworkId != null && !contracts.length" class="text-sm text-gray-500">
         Esta arte ainda não tem contratos registrados.
       </p>
-      <article *ngFor="let contract of contracts" class="border-t border-gray-200 px-3 py-3 md:px-4">
+      <article *ngFor="let contract of contracts" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="font-archivo text-sm font-semibold leading-snug md:text-base">Contrato #{{ contract.id }}</h3>
           <span class="rounded-full px-3 py-1 text-xs font-semibold"
@@ -724,10 +724,10 @@
         <button *ngIf="editingSupplierId != null" type="button" (click)="cancelEditSupplier(); backToList()"
           class="ml-2 rounded-lg border px-4 py-2 text-sm font-semibold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-0 bg-white md:rounded-xl md:border md:overflow-hidden">
-        <h2 class="bg-purple-50 px-3 py-2 text-sm font-bold text-braDark md:px-4">Fornecedores</h2>
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Fornecedores</h2>
         <p *ngIf="!suppliers.length" class="px-3 py-4 text-sm text-gray-500">Nenhum fornecedor cadastrado.</p>
-        <article *ngFor="let supplier of filteredSuppliers" class="border-t border-gray-200 px-3 py-3 md:px-4">
+        <article *ngFor="let supplier of filteredSuppliers" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <h3 class="break-words text-sm font-bold text-braDark md:text-base">{{ supplier.name }}</h3>
@@ -800,40 +800,64 @@
         <button *ngIf="editingProductId != null" type="button" (click)="cancelEditProduct(); backToList()"
           class="ml-2 rounded-lg border px-4 py-2 text-sm font-semibold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-0 bg-white md:rounded-xl md:border md:overflow-hidden">
-        <h2 class="bg-purple-50 px-3 py-2 text-sm font-bold text-braDark md:px-4">Catálogo de produtos</h2>
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Catálogo de produtos</h2>
         <p *ngIf="!products.length" class="px-3 py-4 text-sm text-gray-500">Nenhum produto cadastrado.</p>
-        <article *ngFor="let product of filteredProducts" class="border-t border-gray-200 px-3 py-3 md:px-4">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0 flex-1">
-              <h3 class="break-words text-sm font-bold text-braDark md:text-base">{{ product.name }}</h3>
-              <p class="mt-1 break-words text-xs text-gray-600">{{ product.sku }} · {{ product.preferredSupplierName || 'Sem fornecedor' }}</p>
-              <span class="mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold" [ngClass]="product.active ? 'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-600'">{{ product.active ? 'Ativo' : 'Desativado' }}</span>
+        <article *ngFor="let product of filteredProducts" class="product-card overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm" [id]="'commerce-product-record-' + product.id">
+          <div class="space-y-3 p-3 md:p-4">
+            <div class="product-overview">
+              <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
+                <app-commerce-artwork-preview *ngIf="can('ARTWORKS_MANAGE') && product.primaryArtworkId != null && product.primaryArtworkPreviewFileId != null; else productPlaceholder"
+                  [artworkId]="product.primaryArtworkId!" [fileId]="product.primaryArtworkPreviewFileId" [title]="product.primaryArtworkTitle || product.name"
+                  class="block h-full w-full [&>div]:!h-full [&>div]:!w-full" data-product-preview></app-commerce-artwork-preview>
+                <ng-template #productPlaceholder>
+                  <div class="flex h-full w-full items-center justify-center text-braPurple/50" data-product-preview-placeholder role="img" aria-label="Produto sem prévia disponível">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" class="h-7 w-7"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4M12 11v10"/></svg>
+                  </div>
+                </ng-template>
+              </div>
+              <div class="min-w-0">
+                <h3 class="break-words font-archivo text-sm font-bold leading-snug text-braDark md:text-base">{{ product.name }}</h3>
+                <p class="mt-1 break-words text-xs text-gray-500">{{ product.sku }}</p>
+                <p *ngIf="product.preferredSupplierName" class="break-words text-xs text-gray-600">{{ product.preferredSupplierName }}</p>
+                <span class="mt-1 inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold" [ngClass]="product.active ? 'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-600'">{{ product.active ? 'Ativo' : 'Desativado' }}</span>
+              </div>
+              <div class="product-values rounded-lg bg-gray-50 px-2 py-2">
+                <div><span class="block text-[11px] text-gray-500">Venda sugerida</span><strong class="break-words text-base tabular-nums text-braPurple">{{ product.suggestedPrice | currency:'BRL' }}</strong></div>
+                <div><span class="text-[11px] text-gray-500">Custo </span><span class="text-xs font-semibold tabular-nums text-gray-700">{{ product.estimatedUnitCost | currency:'BRL' }}</span></div>
+              </div>
             </div>
-            <div class="shrink-0 text-right">
-              <p class="text-[11px] text-gray-500">Venda sugerida</p>
-              <strong class="block text-base tabular-nums text-braPurple md:text-lg">{{ product.suggestedPrice | currency:'BRL' }}</strong>
-              <p class="text-xs text-gray-600">Custo: {{ product.estimatedUnitCost | currency:'BRL' }}</p>
+            <div class="flex flex-wrap items-center gap-1.5" aria-label="Ações do produto">
+              <button type="button" [disabled]="saving" (click)="startEditProduct(product)" class="flex min-h-11 items-center gap-1.5 rounded-lg bg-purple-50 px-3 text-xs font-bold text-braPurple disabled:opacity-50">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path d="m15 5 4 4M4 20l4-1L20 7l-4-4L4 15z"/></svg>Editar
+              </button>
+              <button type="button" [disabled]="saving" (click)="toggleProduct(product)" class="min-h-11 rounded-lg bg-gray-100 px-3 text-xs font-semibold text-gray-700 disabled:opacity-50">{{ product.active ? 'Desativar' : 'Reativar' }}</button>
+              <button type="button" [disabled]="saving" (click)="deleteProduct(product)" title="Excluir se não utilizado" aria-label="Excluir produto se não utilizado"
+                class="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 disabled:opacity-50">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="h-4 w-4"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>
+              </button>
             </div>
           </div>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button type="button" [disabled]="saving" (click)="startEditProduct(product)"
-              class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">Editar</button>
-            <button type="button" [disabled]="saving" (click)="toggleProduct(product)"
-              class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">
-              {{ product.active ? 'Desativar' : 'Reativar' }}</button>
-            <button type="button" [disabled]="saving" (click)="deleteProduct(product)"
-              class="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 md:text-sm">
-              Excluir se não utilizado</button>
-          </div>
-          <div class="mt-3 border-t border-purple-100 pt-3">
-            <button type="button" (click)="toggleVariants(product.id)"
-              [attr.aria-expanded]="expandedVariantProductId === product.id"
-              class="text-sm font-bold text-braPurple hover:underline">
-              {{ expandedVariantProductId === product.id ? 'Ocultar variações' : 'Gerenciar variações' }}
-              ({{ product.variants?.length || 0 }})
+          <div class="grid grid-cols-2 gap-1 border-t border-gray-200 bg-gray-50 p-1.5" role="group" aria-label="Detalhes do produto">
+            <button type="button" (click)="toggleVariants(product.id)" [attr.aria-expanded]="expandedVariantProductId === product.id"
+              [attr.aria-controls]="'commerce-product-variants-' + product.id"
+              [ngClass]="expandedVariantProductId === product.id ? 'bg-purple-100 text-braPurple' : 'text-gray-700 hover:bg-white'"
+              class="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0"><path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-8 1v4"/></svg>
+              <span>Variações ({{ product.variants?.length || 0 }})</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.rotate-180]="expandedVariantProductId === product.id" class="h-3 w-3 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
             </button>
-            <div *ngIf="expandedVariantProductId === product.id" class="mt-2 space-y-3 rounded-lg bg-purple-50/50 p-2 md:p-4">
+            <button type="button" (click)="selectProduct(product.id)" [attr.aria-expanded]="expandedProductId === product.id"
+              [attr.aria-controls]="'commerce-product-artworks-' + product.id"
+              [ngClass]="expandedProductId === product.id ? 'bg-purple-100 text-braPurple' : 'text-gray-700 hover:bg-white'"
+              class="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg>
+              <span>Artes vinculadas</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.rotate-180]="expandedProductId === product.id" class="h-3 w-3 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+          <div *ngIf="expandedVariantProductId === product.id || expandedProductId === product.id" class="space-y-2 border-t border-gray-200 p-2 md:p-3">
+            <div *ngIf="expandedVariantProductId === product.id" [id]="'commerce-product-variants-' + product.id" class="space-y-3 rounded-lg bg-purple-50/50 p-2 md:p-4">
               <p *ngIf="variantsLoading" class="text-sm text-gray-600">Carregando variações...</p>
               <ng-container *ngIf="!variantsLoading">
                 <details class="text-xs text-gray-600"><summary class="cursor-pointer font-semibold text-braPurple">Como cadastrar variações</summary><p class="mt-2">Cadastre somente as combinações comercializadas. As características da primeira variação serão usadas nas demais. Desativar preserva o histórico.</p></details>
@@ -913,16 +937,8 @@
                 </div>
               </ng-container>
             </div>
-          </div>
-          <div class="mt-3 border-t border-purple-100 pt-3">
-            <button type="button" (click)="selectProduct(product.id)"
-              [attr.aria-expanded]="expandedProductId === product.id"
-              [attr.aria-controls]="'commerce-product-artworks-' + product.id"
-              class="text-sm font-bold text-braPurple hover:underline">
-              {{ expandedProductId === product.id ? 'Ocultar artes utilizadas' : 'Ver artes utilizadas neste produto' }}
-            </button>
             <div *ngIf="expandedProductId === product.id" [id]="'commerce-product-artworks-' + product.id"
-              class="mt-2 space-y-3 rounded-lg bg-purple-50/50 p-2 md:p-4">
+              class="space-y-3 rounded-lg bg-purple-50/50 p-2 md:p-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="font-bold text-braDark">Artes utilizadas no produto</h4>
                 <button *ngIf="can('CONTRACTS_MANAGE')" type="button" (click)="openCreate('links', product.id)"
@@ -1071,10 +1087,10 @@
             class="rounded-lg border px-4 py-2 font-semibold">Cancelar edição</button>
         </div>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-0 bg-white md:rounded-xl md:border md:overflow-hidden">
-        <h2 class="bg-purple-50 px-3 py-2 text-sm font-bold text-braDark md:px-4">Lotes registrados</h2>
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Lotes registrados</h2>
         <p *ngIf="!batches.length" class="px-3 py-4 text-sm text-gray-500">Nenhum lote produzido.</p>
-        <article *ngFor="let group of filteredProductionGroups; trackBy: trackProductionGroup" class="space-y-3 border-t border-gray-200 px-3 py-3 md:px-4">
+        <article *ngFor="let group of filteredProductionGroups; trackBy: trackProductionGroup" class="space-y-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <h3 class="break-words font-archivo text-sm font-semibold leading-snug md:text-base">{{ group.rows[0].productName }} · {{ group.quantity }} unidades</h3>
           <p class="text-xs text-gray-600">{{ group.groupId != null ? 'Lote agrupado #' + group.groupId : 'Lote #' + group.rows[0].id }} · {{ group.sold }} vendidas · {{ group.quantity - group.sold }} disponíveis</p>
           <p class="text-sm text-gray-600">Fornecedor: {{ group.rows[0].supplierName }} · {{ group.rows[0].producedOn }}</p>
