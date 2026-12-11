@@ -124,12 +124,12 @@ describe('BaseLayoutDashboardComponent', () => {
     fixture.detectChanges();
   });
 
-  it('uses an overlay sidebar through tablet widths only for commercial finance', () => {
+  it('uses an overlay sidebar through tablet widths throughout commercial management', () => {
     const root = fixture.nativeElement as HTMLElement;
     component.activePath = '/painel/gestao-comercial/financeiro?tab=sales';
     component.isMobileMenuOpen = false;
     fixture.detectChanges();
-    expect(component.financeCompactLayout).toBeTrue();
+    expect(component.commerceCompactLayout).toBeTrue();
     expect(root.querySelector('.dashboard-sidebar')?.classList.contains('xl:relative')).toBeTrue();
     expect(root.querySelector('main > header')?.classList.contains('xl:hidden')).toBeTrue();
     component.toggleMobileMenu();
@@ -137,9 +137,19 @@ describe('BaseLayoutDashboardComponent', () => {
     expect(root.querySelector('.dashboard-sidebar')?.classList.contains('translate-x-0')).toBeTrue();
     expect(root.querySelector('.dashboard-shell > div.fixed')?.classList.contains('xl:hidden')).toBeTrue();
     component.closeMobileMenu();
+    for (const path of ['/painel/gestao-comercial', '/painel/gestao-comercial/catalogo?tab=artworks',
+      '/painel/gestao-comercial/catalogo/', '/painel/gestao-comercial#cadastros']) {
+      component.activePath = path;
+      fixture.detectChanges();
+      expect(component.commerceCompactLayout).withContext(path).toBeTrue();
+      expect(root.querySelector('.dashboard-sidebar')?.classList.contains('xl:relative')).toBeTrue();
+      expect(root.querySelector('main > header')?.classList.contains('xl:hidden')).toBeTrue();
+    }
+    component.activePath = '/painel/gestao-comercial-extra';
+    expect(component.commerceCompactLayout).toBeFalse();
     component.activePath = '/painel/perfil';
     fixture.detectChanges();
-    expect(component.financeCompactLayout).toBeFalse();
+    expect(component.commerceCompactLayout).toBeFalse();
     expect(root.querySelector('.dashboard-sidebar')?.classList.contains('md:relative')).toBeTrue();
     expect(root.querySelector('main > header')?.classList.contains('md:hidden')).toBeTrue();
   });

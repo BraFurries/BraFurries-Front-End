@@ -15,7 +15,7 @@
   </div>
   <ng-container *ngIf="!loading && visibleTabs().length">
     <div *ngIf="screen === 'browse'" class="bg-braDark px-2 py-2 md:rounded-xl md:px-3">
-      <nav class="flex min-w-0 gap-1.5 overflow-x-auto pb-1 md:flex-wrap" aria-label="Seções do catálogo">
+      <nav class="flex min-w-0 gap-1.5 overflow-x-auto pb-1 xl:flex-wrap" aria-label="Seções do catálogo">
         <button *ngFor="let tab of visibleTabs()" type="button" (click)="selectTab(tab.key)"
           [attr.aria-current]="activeTab === tab.key ? 'page' : null"
           [ngClass]="activeTab === tab.key ? 'bg-white text-braPurple' : 'text-gray-200 hover:bg-white/10'"
@@ -125,11 +125,11 @@
         <h2 class="bg-purple-50 px-3 py-2 text-sm font-bold text-braDark md:px-4">Artes cadastradas</h2>
         <p *ngIf="!artworks.length" class="px-3 py-4 text-sm text-gray-500">Nenhuma arte cadastrada.</p>
         <div *ngFor="let item of filteredArtworks; trackBy: trackArtwork" [id]="'commerce-artwork-record-' + item.id" class="border-t border-gray-200 px-3 py-3 md:px-4">
-          <div class="flex flex-col items-start gap-2 min-[420px]:flex-row md:gap-4">
+          <div class="flex flex-col items-start gap-2 min-[420px]:flex-row md:gap-3">
             <app-commerce-artwork-preview [artworkId]="item.id" [fileId]="item.previewFileId" [title]="item.title"></app-commerce-artwork-preview>
             <div class="w-full min-w-0 flex-1">
           <div class="flex flex-wrap items-start justify-between gap-3">
-            <h3 class="font-bold text-braDark">{{ item.title }}</h3>
+            <h3 class="min-w-0 break-words font-archivo text-sm font-bold leading-snug text-braDark md:text-base">{{ item.title }}</h3>
             <span [attr.aria-label]="item.status === 'ACTIVE' ? 'Arte ativa' : 'Arte arquivada'"
               [ngClass]="item.status === 'ACTIVE'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -413,7 +413,7 @@
         <p *ngIf="!templates.length" class="px-3 py-4 text-sm text-gray-500">Nenhum modelo cadastrado.</p>
         <article *ngFor="let model of filteredTemplates" class="border-t border-gray-200 px-3 py-3 md:px-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
-            <h3 class="font-bold text-braDark">{{ model.name }}</h3>
+            <h3 class="min-w-0 break-words font-archivo text-sm font-bold leading-snug text-braDark md:text-base">{{ model.name }}</h3>
             <span [attr.aria-label]="model.active ? 'Modelo ativo' : 'Modelo desativado'"
               [ngClass]="model.active
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -650,7 +650,7 @@
       </p>
       <article *ngFor="let contract of contracts" class="border-t border-gray-200 px-3 py-3 md:px-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-semibold">Contrato #{{ contract.id }}</h3>
+          <h3 class="font-archivo text-sm font-semibold leading-snug md:text-base">Contrato #{{ contract.id }}</h3>
           <span class="rounded-full px-3 py-1 text-xs font-semibold"
             [ngClass]="contract.status === 'ACTIVE' ?
               'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-700'">
@@ -1098,7 +1098,7 @@
         <h2 class="bg-purple-50 px-3 py-2 text-sm font-bold text-braDark md:px-4">Lotes registrados</h2>
         <p *ngIf="!batches.length" class="px-3 py-4 text-sm text-gray-500">Nenhum lote produzido.</p>
         <article *ngFor="let group of filteredProductionGroups; trackBy: trackProductionGroup" class="space-y-3 border-t border-gray-200 px-3 py-3 md:px-4">
-          <h3 class="font-semibold">{{ group.rows[0].productName }} · {{ group.quantity }} unidades</h3>
+          <h3 class="break-words font-archivo text-sm font-semibold leading-snug md:text-base">{{ group.rows[0].productName }} · {{ group.quantity }} unidades</h3>
           <p class="text-xs text-gray-600">{{ group.groupId != null ? 'Lote agrupado #' + group.groupId : 'Lote #' + group.rows[0].id }} · {{ group.sold }} vendidas · {{ group.quantity - group.sold }} disponíveis</p>
           <p class="text-sm text-gray-600">Fornecedor: {{ group.rows[0].supplierName }} · {{ group.rows[0].producedOn }}</p>
           <p class="text-sm font-bold">Custo total: {{ group.total | currency:'BRL' }}</p>
