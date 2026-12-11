@@ -820,6 +820,43 @@ describe('CommerceCatalogComponent', () => {
     expect(root.querySelector('input[type="search"]')).toBeNull();
   });
 
+  it('collapses management actions in narrow product cards and keeps them available in wider cards', async () => {
+    await create(['PRODUCTS_MANAGE']);
+    component.products.push({...component.products[0],id:4,name:'Outro produto'});
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const first = root.querySelector<HTMLElement>('#commerce-product-record-3')!;
+    const second = root.querySelector<HTMLElement>('#commerce-product-record-4')!;
+    first.style.width='320px';
+    second.style.width='320px';
+    const firstToggle = first.querySelector<HTMLButtonElement>('[aria-controls="commerce-product-options-3"]')!;
+    const secondToggle = second.querySelector<HTMLButtonElement>('[aria-controls="commerce-product-options-4"]')!;
+    const firstPanel = first.querySelector<HTMLElement>('#commerce-product-options-3')!;
+    const secondPanel = second.querySelector<HTMLElement>('#commerce-product-options-4')!;
+    expect(firstToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(getComputedStyle(firstPanel).display).toBe('none');
+    expect(getComputedStyle(firstToggle).display).not.toBe('none');
+    firstToggle.click();
+    fixture.detectChanges();
+    expect(firstToggle.getAttribute('aria-expanded')).toBe('true');
+    expect(getComputedStyle(firstPanel).display).toBe('block');
+    expect(firstPanel.textContent).toContain('Editar');
+    expect(firstPanel.textContent).toContain('Artes vinculadas');
+    expect(firstPanel.querySelector('[aria-controls="commerce-product-variants-3"]')).toBeTruthy();
+    expect(firstPanel.querySelector('[aria-label="Excluir produto se não utilizado"]')).toBeTruthy();
+    secondToggle.click();
+    fixture.detectChanges();
+    expect(firstToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(getComputedStyle(firstPanel).display).toBe('none');
+    expect(getComputedStyle(secondPanel).display).toBe('block');
+    secondToggle.click();
+    fixture.detectChanges();
+    expect(getComputedStyle(secondPanel).display).toBe('none');
+    first.style.width='560px';
+    expect(getComputedStyle(firstToggle).display).toBe('none');
+    expect(getComputedStyle(firstPanel).display).toBe('block');
+  });
+
   it('shows a private product thumbnail only when preview metadata and artwork permission are present', async () => {
     await create(['PRODUCTS_MANAGE','ARTWORKS_MANAGE']);
     catalog.artworkPreview.and.returnValue(of(new Blob(['preview'],{type:'image/png'})));
