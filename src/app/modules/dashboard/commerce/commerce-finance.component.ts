@@ -128,6 +128,14 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
   saleProcessingFeePercent = 0;
   saleProcessingFeeFixed = 0;
   saleLines: SaleDraftLine[] = [];
+  saleQuery = '';
+  salePickerOpen = true;
+  saleDetailsOpen = false;
+  saleFeesOpen = false;
+  readonly quickPaymentMethods = [
+    {value:'PIX',label:'Pix'}, {value:'CASH',label:'Dinheiro'},
+    {value:'CARD_DEBIT',label:'Débito'}, {value:'CARD_CREDIT',label:'Crédito'}
+  ];
 
   cashRequestKey = '';
   contributorMode: 'search' | 'manual' = 'manual';
@@ -270,6 +278,13 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
     if (kind === 'payment' && !['APPROVED', 'PARTIALLY_PAID'].includes(this.selectedStatement!.status)) return;
     if (kind === 'cash-metadata' && this.editingCashMetadataId == null) return;
     if (kind === 'payment-metadata' && this.editingPaymentMetadataId == null) return;
+    if (kind === 'sale' && this.formKind !== 'sale') {
+      this.saleDate = brazilToday();
+      this.saleQuery = '';
+      this.salePickerOpen = true;
+      this.saleDetailsOpen = false;
+      this.saleFeesOpen = false;
+    }
     if (kind === 'order') this.cancelEditOrder();
     if (kind === 'cash') this.setContributorMode(this.cashForm.movementType === 'CONTRIBUTION' ? 'search' : 'manual');
     this.activeTab = tab;
@@ -280,6 +295,7 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
   }
 
   backToList(): void {
+    if (this.saving) return;
     // Explicitly leaving a form abandons its draft. An in-flight failed request
     // stays on the form with its idempotency key so retry is still safe.
     if (this.formKind === 'sale') {
@@ -412,6 +428,84 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
     }));
   }
 
+  get filteredSaleBatches(): CommerceBatchForSale[] {
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const terms = normalize(this.saleQuery.trim()).split(/\s+/).filter(Boolean);
+    return this.batches.filter(batch => {
+      const text = normalize([batch.productName, batch.sku, batch.variantLabel || '',
+        String(batch.batchId), String(batch.lotGroupId ?? '')].join(' '));
+      return batch.availableUnits > 0 && terms.every(term => text.includes(term));
+    });
+  }
+
+  saleBatch(batchId: number | null): CommerceBatchForSale | undefined {
+    return this.batches.find(batch => batch.batchId === batchId);
+  }
+
+  saleBatchLabel(batch: CommerceBatchForSale): string {
+    const variant = batch.variantLabel || (batch.variantRequired ? 'Legado sem classificação' : '');
+    return [variant, batch.lotGroupId != null ? 'Grupo #' + batch.lotGroupId : '',
+      'Lote #' + batch.batchId].filter(Boolean).join(' · ');
+  }
+
+  saleRemaining(batch: CommerceBatchForSale): number {
+    const quantity = this.saleLines.find(line => line.batchId === batch.batchId)?.quantity ?? 0;
+    return Math.max(0, batch.availableUnits - (Number.isInteger(quantity) && quantity > 0 ? quantity : 0));
+  }
+
+  addBatchToSale(batchId: number): void {
+    if (this.saving || !this.can('SALES_MANAGE')) return;
+    const batch = this.saleBatch(batchId);
+    if (!batch || this.saleRemaining(batch) < 1) return;
+    const existing = this.saleLines.find(line => line.batchId === batchId);
+    if (existing) {
+      if (!Number.isInteger(existing.quantity) || existing.quantity < 1) return;
+      existing.quantity++;
+    } else {
+      this.saleLines.push({batchId, quantity:1, unitPrice:batch.suggestedPrice});
+    }
+    this.saleQuery = '';
+    this.salePickerOpen = false;
+  }
+
+  changeSaleQuantity(line: SaleDraftLine, delta: number): void {
+    if (this.saving || !this.can('SALES_MANAGE')) return;
+    const batch = this.saleBatch(line.batchId);
+    const next = line.quantity + delta;
+    if (!batch || !Number.isInteger(next) || next < 1 || next > batch.availableUnits) return;
+    line.quantity = next;
+  }
+
+  get saleItemCount(): number {
+    return this.saleLines.reduce((count,line) =>
+      count + (Number.isInteger(line.quantity) && line.quantity > 0 ? line.quantity : 0), 0);
+  }
+
+  saleLineEstimate(line: SaleDraftLine): number {
+    return Number.isInteger(line.quantity) && line.quantity > 0 &&
+      Number.isFinite(line.unitPrice) && line.unitPrice >= 0
+      ? Math.round(line.unitPrice * 100) * line.quantity / 100 : 0;
+  }
+
+  get saleGrossEstimate(): number {
+    return this.saleLines.reduce((sum,line) => sum + Math.round(this.saleLineEstimate(line) * 100), 0) / 100;
+  }
+
+  get saleHasFees(): boolean {
+    return this.saleProcessingFeePercent > 0 || this.saleProcessingFeeFixed > 0 ||
+      !!this.saleProcessingProvider.trim();
+  }
+
+  get saleQuickPayment(): boolean {
+    return this.quickPaymentMethods.some(method => method.value === this.salePaymentMethod);
+  }
+
+  chooseSalePayment(method: string): void {
+    if (this.saving || !this.can('SALES_MANAGE')) return;
+    this.salePaymentMethod = method;
+    if (method === 'CARD_DEBIT' || method === 'CARD_CREDIT' || this.saleHasFees) this.saleFeesOpen = true;
+  }
+
   addSaleLine(): void {
     if (!this.can('SALES_MANAGE')) return;
     const first = this.batches.find(b =>
@@ -435,6 +529,7 @@ export class CommerceFinanceComponent implements OnInit, OnDestroy {
   }
 
   createSale(): void {
+    if (this.saving) return;
     if (!this.can('SALES_MANAGE') || this.saleLines.length === 0) {
       this.errorMessage = 'Adicione pelo menos um lote à venda.';
       return;
