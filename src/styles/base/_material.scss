@@ -34,3 +34,39 @@ html {
     border: 1px solid rgba(0,0,0,0.05);
   }
 }
+
+/* Commercial section picker: overlay is outside the dashboard header. */
+.commerce-section-menu.mat-mdc-menu-panel {
+  min-width: min(16rem, calc(100vw - 32px));
+  max-width: min(20rem, calc(100vw - 32px));
+  max-height: min(70vh, 28rem);
+  border: 1px solid #eee6f1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(38, 38, 38, 0.14);
+}
+
+.commerce-section-menu .mat-mdc-menu-content {
+  padding: 6px;
+}
+
+.commerce-section-menu .mat-mdc-menu-item {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #262626;
+}
+
+.commerce-section-menu .mat-mdc-menu-item:hover,
+.commerce-section-menu .mat-mdc-menu-item.cdk-keyboard-focused {
+  background: #f5eff7;
+}
+
+.commerce-section-menu .mat-mdc-menu-item.commerce-section-selected {
+  background: #f2e7f4;
+  color: #8a3594;
+}
+
+.commerce-section-menu .mat-mdc-menu-item .mat-mdc-menu-item-text {
+  width: 100%;
+}

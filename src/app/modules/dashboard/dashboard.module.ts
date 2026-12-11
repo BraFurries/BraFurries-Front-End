@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatMenuModule } from '@angular/material/menu';
 
 import { BaseLayoutDashboardComponent } from '../../core/components/dashboard/base-layout-dashboard/base-layout-dashboard.component';
 import { DashboardRoutingModule } from './dashboard-routing.module';
@@ -98,6 +99,7 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     CommerceArtworkPreviewComponent,
     CommonModule,
     FormsModule,
+    MatMenuModule,
     DragDropModule,
     CreatorCalendarComponent,
     DashboardRoutingModule

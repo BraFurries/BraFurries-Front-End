@@ -1,5 +1,26 @@
-<section class="mx-auto max-w-7xl space-y-6 p-5 md:p-10">
-  <app-commerce-navigation active="catalogo"></app-commerce-navigation>
+<section class="mx-auto min-w-0 max-w-7xl space-y-2 pb-4 md:space-y-3 md:p-4 xl:p-6">
+  <app-commerce-navigation *ngIf="screen === 'browse'" active="catalogo"
+    [tabs]="visibleTabs()" [selectedTab]="activeTab" [showSections]="!loading && !!access?.enabled"
+    sectionAriaLabel="Seções do catálogo" refreshLabel="Atualizar dados do catálogo"
+    (sectionChange)="selectTab($event)" (refresh)="reload()">
+    <ng-container commerce-primary-action>
+      <button *ngIf="!loading && access?.enabled && visibleTabs().length && activeTab !== 'contracts'" type="button" (click)="openCreate(activeTab)"
+        class="min-h-11 shrink-0 rounded-lg bg-braPurple px-3 text-xs font-bold text-white md:text-sm">+ {{ newLabel() }}</button>
+    </ng-container>
+    <ng-container commerce-search>
+      <div *ngIf="!loading && access?.enabled && visibleTabs().length && activeTab !== 'contracts'" class="mt-2 flex items-center gap-2">
+        <label class="relative min-w-0 flex-1">
+          <span class="sr-only">Buscar nos cadastros</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-gray-500"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5" stroke-linecap="round"/></svg>
+          <input type="search" [(ngModel)]="catalogQuery" placeholder="Buscar em {{ catalogSectionLabel.toLowerCase() }}"
+            class="min-h-11 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-2 text-base md:text-sm">
+        </label>
+        <span class="shrink-0 text-xs font-semibold tabular-nums text-gray-500">{{ catalogVisibleCount }} {{ catalogVisibleCount === 1 ? 'registro' : 'registros' }}</span>
+      </div>
+      <p *ngIf="!loading && access?.enabled && visibleTabs().length && activeTab !== 'contracts' && catalogQuery.trim() && !catalogVisibleCount"
+        class="mt-2 rounded-lg bg-purple-50 px-3 py-2 text-xs text-braDark">Nenhum resultado para esta busca.</p>
+    </ng-container>
+  </app-commerce-navigation>
 
   <p *ngIf="loading" role="status" class="rounded-xl bg-white p-4 text-gray-600">Carregando cadastros...</p>
   <p *ngIf="loadErrorMessage" role="alert"
@@ -14,64 +35,28 @@
     Você não tem permissão para acessar os cadastros comerciais.
   </div>
   <ng-container *ngIf="!loading && visibleTabs().length">
-    <div *ngIf="screen === 'browse'" class="flex flex-wrap items-center gap-3">
-      <nav class="flex min-w-0 flex-1 flex-wrap gap-2" aria-label="Seções do catálogo">
-        <button *ngFor="let tab of visibleTabs()" type="button" (click)="selectTab(tab.key)"
-          [attr.aria-current]="activeTab === tab.key ? 'page' : null"
-          [ngClass]="activeTab === tab.key ? 'bg-braPurple text-white' : 'bg-white text-gray-700 hover:bg-purple-50'"
-          class="rounded-full border border-purple-100 px-4 py-2 text-sm font-bold shadow-sm transition">
-          {{ tab.label }}
-        </button>
-      </nav>
-      <button type="button" (click)="reload()" aria-label="Atualizar dados do catálogo"
-        title="Recarregar os registros exibidos"
-        class="ml-auto inline-flex shrink-0 items-center gap-2 rounded-lg border border-braCyan bg-cyan-50 px-4 py-2 text-sm font-bold text-braDark shadow-sm transition-colors hover:bg-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braCyan focus-visible:ring-offset-2">
-        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
-          <path d="M21 3v5h-5"></path>
-          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
-          <path d="M3 16v5h5"></path>
-        </svg>
-        Atualizar dados
-      </button>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-purple-50 p-4">
-      <div>
-        <p class="text-xs font-bold uppercase tracking-wide text-braPurple">
-          {{ screen === 'browse' ? 'Visualização de registros' : 'Cadastro e edição' }}
-        </p>
-        <h2 class="font-amaranth text-xl font-bold text-braDark">{{ screen === 'browse' ? 'Catálogo e relacionamentos' : newLabel() }}</h2>
-        <p class="text-xs text-gray-600">{{ screen === 'browse'
-          ? 'Expanda o registro para consultar seus vínculos e documentos.'
-          : 'Salve os dados para retornar à visualização.' }}</p>
-      </div>
-      <button *ngIf="screen === 'browse' && activeTab !== 'contracts'" type="button"
-        (click)="openCreate(activeTab)"
-        class="rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white">
-        + {{ newLabel() }}
-      </button>
-      <button *ngIf="screen === 'form'" type="button" (click)="backToList()"
-        class="rounded-lg border border-purple-200 bg-white px-4 py-2 text-sm font-bold text-braPurple">
-        {{ returnToArtworkForm && activeTab === 'artists' ? 'Voltar ao cadastro da arte' : 'Voltar à visualização' }}
+    <div *ngIf="screen === 'form'" class="flex flex-wrap items-center justify-between gap-2 bg-white px-2 py-1 sm:px-4">
+      <h2 class="font-amaranth text-base font-bold text-braDark">{{ catalogSectionLabel }}</h2>
+      <button type="button" (click)="backToList()" [disabled]="saving"
+        class="min-h-11 rounded-lg border border-purple-200 bg-white px-3 py-2 text-sm font-bold text-braPurple disabled:opacity-50">
+        {{ returnToArtworkForm && activeTab === 'artists' ? 'Voltar à arte' : 'Voltar' }}
       </button>
     </div>
 
     <section *ngIf="activeTab === 'artworks' && can('ARTWORKS_MANAGE')"
-      class="space-y-6">
-      <div *ngIf="screen === 'form'" class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">{{ editingArtworkId == null ? 'Cadastrar arte' : 'Editar obra #' + editingArtworkId }}</h2>
+      class="space-y-3 sm:space-y-6">
+      <div *ngIf="screen === 'form'" class="space-y-3 bg-white px-3 py-4 md:rounded-xl md:border md:p-5">
+        <h2 class="font-amaranth text-lg font-bold">{{ editingArtworkId == null ? 'Cadastrar arte' : 'Editar obra #' + editingArtworkId }}</h2>
         <p *ngIf="editingArtworkId != null" class="text-xs text-amber-800">
           Se houver contrato ou royalties, somente título e descrição poderão ser corrigidos.
         </p>
         <label class="block text-sm font-semibold">Título
           <input [(ngModel)]="artworkForm.title" maxlength="180" required
-            class="mt-1 w-full rounded-lg border px-3 py-2" placeholder="Ex.: Arte do mascote">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm" placeholder="Ex.: Arte do mascote">
         </label>
         <label class="block text-sm font-semibold">Descrição
           <textarea [(ngModel)]="artworkForm.description" rows="2" maxlength="5000"
-            class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
         </label>
         <div class="space-y-2">
           <label class="block text-sm font-semibold" for="commerce-artist-search">Pesquisar artista (comunidade ou cadastro externo)</label>
@@ -99,29 +84,29 @@
             class="rounded-lg border border-purple-200 px-3 py-2 text-sm font-bold text-braPurple">
             + Cadastrar artista externo
           </button>
-          <p class="text-xs text-gray-500">O cadastro de artistas é separado das obras.</p>
+          
         </div>
         <label class="block text-sm font-semibold">Valor da criação (R$)
           <input type="number" min="0" step=".01" [(ngModel)]="artworkForm.creationCost"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <button type="button" [disabled]="saving || !artworkForm.title || artworkForm.artistUserId == null"
           (click)="createArtwork()"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
           {{ editingArtworkId == null ? 'Cadastrar arte' : 'Salvar alterações' }}
         </button>
         <button *ngIf="editingArtworkId != null" type="button" (click)="cancelEditArtwork(); backToList()"
           class="ml-2 rounded-lg border px-4 py-2 font-bold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-3 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Artes cadastradas</h2>
-        <p *ngIf="!artworks.length" class="text-sm text-gray-500">Nenhuma arte cadastrada.</p>
-        <div *ngFor="let item of artworks; trackBy: trackArtwork" class="rounded-xl border p-4">
-          <div class="flex flex-col items-start gap-4 sm:flex-row">
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Artes cadastradas</h2>
+        <p *ngIf="!artworks.length" class="px-3 py-4 text-sm text-gray-500">Nenhuma arte cadastrada.</p>
+        <div *ngFor="let item of filteredArtworks; trackBy: trackArtwork" [id]="'commerce-artwork-record-' + item.id" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+          <div class="flex flex-col items-start gap-2 min-[420px]:flex-row md:gap-3">
             <app-commerce-artwork-preview [artworkId]="item.id" [fileId]="item.previewFileId" [title]="item.title"></app-commerce-artwork-preview>
             <div class="w-full min-w-0 flex-1">
           <div class="flex flex-wrap items-start justify-between gap-3">
-            <h3 class="font-bold text-braDark">{{ item.title }}</h3>
+            <h3 class="min-w-0 break-words font-archivo text-sm font-bold leading-snug text-braDark md:text-base">{{ item.title }}</h3>
             <span [attr.aria-label]="item.status === 'ACTIVE' ? 'Arte ativa' : 'Arte arquivada'"
               [ngClass]="item.status === 'ACTIVE'
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -136,13 +121,13 @@
           <p *ngIf="item.description" class="mt-1 text-sm text-gray-500">{{ item.description }}</p>
           <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" [disabled]="saving" (click)="startEditArtwork(item)"
-              class="rounded-lg border px-3 py-2 text-sm font-semibold">Editar</button>
+              class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">Editar</button>
             <button type="button" [disabled]="saving" (click)="toggleArtwork(item)"
-              class="rounded-lg border px-3 py-2 text-sm font-semibold">
+              class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">
               {{ item.status === 'ARCHIVED' ? 'Reativar' : 'Arquivar' }}
             </button>
             <button type="button" [disabled]="saving" (click)="deleteArtwork(item)"
-              class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700">
+              class="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 md:text-sm">
               Excluir se não utilizada
             </button>
           </div>
@@ -156,7 +141,7 @@
               {{ expandedArtworkId === item.id ? 'Ocultar arquivos e vínculos' : 'Ver arquivos e vínculos da arte' }}
             </button>
             <div *ngIf="expandedArtworkId === item.id" [id]="'commerce-artwork-details-' + item.id"
-              class="mt-3 space-y-3 rounded-xl bg-purple-50/50 p-4">
+              class="mt-2 space-y-3 rounded-lg bg-purple-50/50 p-2 md:p-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="font-bold text-braDark">Arquivos desta arte</h4>
                 <button type="button" (click)="openCreate('files', item.id)"
@@ -203,7 +188,7 @@
     </section>
 
     <section *ngIf="activeTab === 'artists' && screen === 'form' && can('ARTWORKS_MANAGE')"
-      class="max-w-3xl rounded-2xl border bg-white p-5 shadow-sm">
+      class="max-w-3xl rounded-xl border bg-white p-3 shadow-sm sm:p-5">
           <div class="space-y-3 rounded-xl border border-purple-100 bg-purple-50/40 p-4">
             <h3 class="font-semibold text-braDark">{{ editingArtistId == null ? 'Nova artista externa' : 'Editar artista externa' }}</h3>
             <p class="text-xs text-gray-600">
@@ -212,27 +197,27 @@
             </p>
             <label class="block text-sm font-semibold">Nome artístico *
               <input [(ngModel)]="externalArtistForm.artistName" maxlength="120"
-                class="mt-1 w-full rounded-lg border px-3 py-2" placeholder="Nome ou pseudônimo">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm" placeholder="Nome ou pseudônimo">
             </label>
             <label class="block text-sm font-semibold">Telegram (opcional)
               <input [(ngModel)]="externalArtistForm.telegramHandle" maxlength="100"
-                class="mt-1 w-full rounded-lg border px-3 py-2" placeholder="@usuario">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm" placeholder="@usuario">
             </label>
             <label class="block text-sm font-semibold">Instagram (opcional)
               <input [(ngModel)]="externalArtistForm.instagramHandle" maxlength="100"
-                class="mt-1 w-full rounded-lg border px-3 py-2" placeholder="@usuario">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm" placeholder="@usuario">
             </label>
             <label class="block text-sm font-semibold">E-mail de contato (opcional)
               <input type="email" [(ngModel)]="externalArtistForm.contactEmail" maxlength="255"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             </label>
             <label class="block text-sm font-semibold">Observações internas (opcional)
               <textarea rows="2" [(ngModel)]="externalArtistForm.internalNotes" maxlength="5000"
-                class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
             </label>
             <button type="button" [disabled]="saving || !externalArtistForm.artistName.trim()"
               (click)="createExternalArtist()"
-              class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+              class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
               {{ editingArtistId == null ? 'Salvar artista externa e selecionar' : 'Salvar alterações' }}
             </button>
             <button *ngIf="editingArtistId != null" type="button" (click)="cancelEditArtist(); backToList()"
@@ -241,18 +226,14 @@
     </section>
 
     <section *ngIf="activeTab === 'artists' && screen === 'browse' && can('ARTWORKS_MANAGE')"
-      class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-      <h2 class="font-amaranth text-xl font-bold">Artistas externas</h2>
-      <p class="text-sm text-gray-600">
-        Cadastre a artista antes de criar a obra. Quando quiser conceder acesso
-        ao histórico comercial, o proprietário envia um convite individual.
-        A artista não precisa conhecer IDs internos nem estar no Discord.
-      </p>
+      class="space-y-4 rounded-xl border bg-white p-3 shadow-sm sm:p-5">
+      <h2 class="font-amaranth text-lg font-bold">Artistas externas</h2>
+      <details class="text-xs text-gray-600"><summary class="cursor-pointer font-semibold text-braPurple">Como funciona o cadastro externo</summary><p class="mt-2">Cadastre a artista antes da obra. O proprietário pode enviar um convite individual para acesso ao histórico comercial, sem exigir conta Discord.</p></details>
       <p *ngIf="!externalArtists.length" class="text-sm text-gray-500">
         Nenhuma artista externa cadastrada.
       </p>
-      <div *ngFor="let artist of externalArtists"
-        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm">
+      <div *ngFor="let artist of filteredArtists"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-3 text-sm shadow-sm md:p-4">
         <div class="space-y-1">
           <p class="font-semibold">{{ artist.artistName }}</p>
           <p *ngIf="artist.telegramHandle" class="text-gray-600">Telegram: {{ artist.telegramHandle }}</p>
@@ -266,7 +247,7 @@
         </div>
         <button *ngIf="access?.owner && artist.canInvite" type="button"
           [disabled]="issuingInvitation" (click)="issueInvitation(artist)"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
           {{ issuingInvitation ? 'Gerando...' : 'Gerar convite de ativação' }}
         </button>
       </div>
@@ -274,7 +255,7 @@
 
     <section *ngIf="activeTab === 'artists' && screen === 'browse' && access?.owner && issuedInvitation as invite"
       class="space-y-4 rounded-2xl border border-purple-200 bg-white p-5 shadow-sm">
-      <h2 class="font-amaranth text-xl font-bold">Convite criado para {{ issuedArtistName }}</h2>
+      <h2 class="font-amaranth text-lg font-bold">Convite criado para {{ issuedArtistName }}</h2>
       <p class="text-sm text-red-700 font-semibold">
         Atenção: o link e o código aparecem apenas uma vez. Envie por canais
         diferentes e confirme o destinatário por um contato já conhecido.
@@ -305,21 +286,21 @@
 
     <section *ngIf="activeTab === 'files' && screen === 'form' && can('ARTWORKS_MANAGE')"
       class="max-w-3xl">
-      <div class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Arquivos privados da arte</h2>
+      <div class="space-y-4 rounded-xl border bg-white p-3 shadow-sm sm:p-5">
+        <h2 class="font-amaranth text-lg font-bold">Arquivos privados da arte</h2>
         <p class="text-sm text-gray-600">
           Guarde arquivos originais e versões de impressão sem publicar no site ou no Discord.
           O download exige permissão comercial e preserva o nome do arquivo.
         </p>
         <label class="block text-sm font-semibold">Arte
           <select [(ngModel)]="selectedArtworkId" (ngModelChange)="reloadFiles()"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             <option [ngValue]="null">Selecione a arte</option>
             <option *ngFor="let art of artworks" [ngValue]="art.id">{{ art.title }} — {{ art.artistName }}</option>
           </select>
         </label>
         <label class="block text-sm font-semibold">Tipo de arquivo
-          <select [(ngModel)]="artworkFileKind" class="mt-1 w-full rounded-lg border px-3 py-2">
+          <select [(ngModel)]="artworkFileKind" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             <option value="SOURCE">Arquivo original / editável</option>
             <option value="PRINT_READY">Pronto para impressão</option>
             <option value="EXPORT">Exportação</option>
@@ -329,7 +310,7 @@
         <label class="block text-sm font-semibold">Descrição (opcional)
           <input type="text" maxlength="500" [(ngModel)]="artworkFileDescription"
             placeholder="Ex.: impressão 300 DPI, versão revisada"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <label class="block text-sm font-semibold">Arquivo
           <input type="file" (change)="onArtworkFile($event)"
@@ -342,21 +323,21 @@
         </p>
         <button type="button" [disabled]="saving || selectedArtworkId == null || !artworkUpload"
           (click)="uploadArtworkFile()"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
           Enviar arquivo privado
         </button>
       </div>
     </section>
 
-    <section *ngIf="activeTab === 'templates' && can('CONTRACTS_MANAGE')" class="space-y-6">
-      <div *ngIf="screen === 'form'" class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">{{ editingTemplateId == null ? 'Novo modelo de contrato' : 'Editar modelo #' + editingTemplateId }}</h2>
+    <section *ngIf="activeTab === 'templates' && can('CONTRACTS_MANAGE')" class="space-y-3 sm:space-y-6">
+      <div *ngIf="screen === 'form'" class="space-y-3 bg-white px-3 py-4 md:rounded-xl md:border md:p-5">
+        <h2 class="font-amaranth text-lg font-bold">{{ editingTemplateId == null ? 'Novo modelo de contrato' : 'Editar modelo #' + editingTemplateId }}</h2>
         <label class="block text-sm font-semibold">Nome do modelo
           <input [(ngModel)]="templateForm.name" maxlength="160"
-            class="mt-1 w-full rounded-lg border px-3 py-2" placeholder="Ex.: Licença com royalties">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm" placeholder="Ex.: Licença com royalties">
         </label>
         <label class="block text-sm font-semibold">Modalidade
-          <select [(ngModel)]="templateForm.modality" class="mt-1 w-full rounded-lg border px-3 py-2">
+          <select [(ngModel)]="templateForm.modality" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             <option *ngFor="let option of contractModalities" [value]="option.value">{{ option.label }}</option>
           </select>
           <span class="mt-1 block text-xs font-normal text-gray-600">
@@ -364,7 +345,7 @@
           </span>
         </label>
         <label class="block text-sm font-semibold">Regra de repasse
-          <select [(ngModel)]="templateForm.royaltyMethod" class="mt-1 w-full rounded-lg border px-3 py-2">
+          <select [(ngModel)]="templateForm.royaltyMethod" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             <option *ngFor="let option of contractRoyaltyMethods" [value]="option.value">{{ option.label }}</option>
           </select>
           <span class="mt-1 block text-xs font-normal text-gray-600">
@@ -374,16 +355,16 @@
         <label *ngIf="templateForm.royaltyMethod.startsWith('PERCENT_')" class="block text-sm font-semibold">
           Percentual de repasse (%)
           <input type="number" min="0" max="100" step=".0001"
-            [(ngModel)]="templateForm.royaltyPercent" class="mt-1 w-full rounded-lg border px-3 py-2">
+            [(ngModel)]="templateForm.royaltyPercent" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <label *ngIf="templateForm.royaltyMethod.startsWith('FIXED_')" class="block text-sm font-semibold">
           Valor fixo do repasse (R$)
           <input type="number" min="0" step=".01"
-            [(ngModel)]="templateForm.royaltyFixedAmount" class="mt-1 w-full rounded-lg border px-3 py-2">
+            [(ngModel)]="templateForm.royaltyFixedAmount" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <label class="block text-sm font-semibold">Descrição do modelo
           <textarea [(ngModel)]="templateForm.description" rows="3" maxlength="5000"
-            class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
         </label>
         <label class="block text-sm font-semibold">
           Texto integral do contrato: cláusulas, termos e concessões
@@ -398,18 +379,18 @@
           Limite: 60.000 caracteres; texto simples, sem HTML ou scripts.
         </p>
         <button type="button" [disabled]="saving || !templateForm.name || !templateForm.fullText.trim()" (click)="createTemplate()"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
           {{ editingTemplateId == null ? 'Cadastrar modelo' : 'Salvar alterações' }}
         </button>
         <button *ngIf="editingTemplateId != null" type="button" (click)="cancelEditTemplate(); backToList()"
           class="ml-2 rounded-lg border px-4 py-2 text-sm font-semibold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-3 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Modelos cadastrados</h2>
-        <p *ngIf="!templates.length" class="text-sm text-gray-500">Nenhum modelo cadastrado.</p>
-        <article *ngFor="let model of templates" class="rounded-xl border p-4">
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Modelos cadastrados</h2>
+        <p *ngIf="!templates.length" class="px-3 py-4 text-sm text-gray-500">Nenhum modelo cadastrado.</p>
+        <article *ngFor="let model of filteredTemplates" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
-            <h3 class="font-bold text-braDark">{{ model.name }}</h3>
+            <h3 class="min-w-0 break-words font-archivo text-sm font-bold leading-snug text-braDark md:text-base">{{ model.name }}</h3>
             <span [attr.aria-label]="model.active ? 'Modelo ativo' : 'Modelo desativado'"
               [ngClass]="model.active
                 ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
@@ -452,12 +433,12 @@
           </ng-template>
           <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" [disabled]="saving" (click)="startEditTemplate(model)"
-              class="rounded-lg border px-3 py-2 text-sm font-semibold">Editar</button>
+              class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">Editar</button>
             <button type="button" [disabled]="saving" (click)="toggleTemplate(model)"
-              class="rounded-lg border px-3 py-2 text-sm font-semibold">
+              class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">
               {{ model.active ? 'Desativar' : 'Reativar' }}</button>
             <button type="button" [disabled]="saving" (click)="deleteTemplate(model)"
-              class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700">
+              class="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 md:text-sm">
               Excluir se não utilizado</button>
           </div>
         </article>
@@ -465,8 +446,8 @@
     </section>
 
     <section *ngIf="activeTab === 'contracts' && can('CONTRACTS_MANAGE')"
-      class="space-y-5 rounded-2xl border bg-white p-5 shadow-sm">
-      <h2 class="font-amaranth text-xl font-bold">Contratos, minutas e assinaturas</h2>
+      class="space-y-5 rounded-xl border bg-white p-3 shadow-sm sm:p-5">
+      <h2 class="font-amaranth text-lg font-bold">Contratos, minutas e assinaturas</h2>
       <p class="text-sm text-gray-600">
         Primeiro gere o documento pronto, baixe-o e recolha as assinaturas fora da plataforma.
         Depois envie o PDF assinado e confira-o. Minutas não ativam direitos nem royalties.
@@ -475,7 +456,7 @@
       <label class="block max-w-xl text-sm font-semibold">Arte contratada
         <select [(ngModel)]="selectedArtworkId" (ngModelChange)="reloadContracts()"
           [disabled]="screen === 'form'"
-          class="mt-1 w-full rounded-lg border px-3 py-2">
+          class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
           <option *ngFor="let art of artworks" [ngValue]="art.id">
             {{ art.title }} — {{ art.artistName }}
           </option>
@@ -501,7 +482,7 @@
         </p>
         <div class="grid gap-4 md:grid-cols-2">
           <label class="text-sm font-semibold">Modelo com cláusulas completas
-            <select [(ngModel)]="contractForm.templateId" class="mt-1 w-full rounded-lg border px-3 py-2">
+            <select [(ngModel)]="contractForm.templateId" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
               <option [ngValue]="null">Selecione o modelo</option>
               <option *ngFor="let model of templates" [ngValue]="model.id"
                 [disabled]="!model.active || !model.fullText">
@@ -511,15 +492,15 @@
           </label>
           <label class="text-sm font-semibold">Pagamento único previsto (R$)
             <input type="number" min="0" step=".01" [(ngModel)]="contractForm.oneTimeAmount"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
+              class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
           </label>
           <label class="text-sm font-semibold">Vigência a partir de
             <input type="date" [(ngModel)]="contractForm.effectiveFrom"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
+              class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
           </label>
           <label class="text-sm font-semibold">Término (opcional)
             <input type="date" [(ngModel)]="contractForm.effectiveUntil"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
+              class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
           </label>
         </div>
         <div class="grid gap-4 lg:grid-cols-2">
@@ -527,38 +508,38 @@
             <h4 class="font-bold text-braPurple">Contratante · responsável pela BraFurries</h4>
             <label class="block text-sm font-semibold">Nome legal / razão social
               <input [(ngModel)]="contractorParty.legalName" maxlength="180"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             </label>
             <label class="block text-sm font-semibold">Documento (CPF/CNPJ ou equivalente)
               <input [(ngModel)]="contractorParty.document" maxlength="32"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             </label>
             <label class="block text-sm font-semibold">Endereço completo
               <textarea [(ngModel)]="contractorParty.address" rows="2" maxlength="500"
-                class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
             </label>
             <label class="block text-sm font-semibold">Representante legal (se aplicável)
               <input [(ngModel)]="contractorParty.representative" maxlength="180"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             </label>
           </div>
           <div class="space-y-3 rounded-lg border bg-white p-4">
             <h4 class="font-bold text-braPurple">Contratado(a) · titular da obra</h4>
             <label class="block text-sm font-semibold">Nome legal / razão social
               <input [(ngModel)]="artistParty.legalName" maxlength="180"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             </label>
             <label class="block text-sm font-semibold">Documento (CPF/CNPJ ou equivalente)
               <input [(ngModel)]="artistParty.document" maxlength="32"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             </label>
             <label class="block text-sm font-semibold">Endereço completo
               <textarea [(ngModel)]="artistParty.address" rows="2" maxlength="500"
-                class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
             </label>
             <label class="block text-sm font-semibold">Representante legal (se aplicável)
               <input [(ngModel)]="artistParty.representative" maxlength="180"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
+                class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             </label>
           </div>
         </div>
@@ -571,7 +552,7 @@
           !contractorParty.address.trim() || !artistParty.legalName.trim() ||
           !artistParty.document.trim() || !artistParty.address.trim()"
           (click)="prepareContract()"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
           Gerar PDF para assinatura
         </button>
       </div>
@@ -595,7 +576,7 @@
         </label>
         <button type="button" [disabled]="saving || !contractFile || !signedFileReviewed"
           (click)="uploadSignedPreparation()"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
           Registrar PDF assinado
         </button>
       </div>
@@ -606,7 +587,7 @@
           <p *ngIf="!preparations.length" class="text-sm text-gray-500">
             Nenhuma minuta gerada para esta arte.
           </p>
-          <article *ngFor="let item of preparations" class="rounded-xl border p-4">
+          <article *ngFor="let item of preparations" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <strong>Minuta #{{ item.id }} · {{ item.templateName }}</strong>
               <span class="text-xs font-bold">
@@ -619,7 +600,7 @@
             </p>
             <div class="mt-3 flex flex-wrap gap-2">
               <button type="button" (click)="downloadPreparation(item)"
-                class="rounded-lg border px-3 py-2 text-sm font-semibold">
+                class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">
                 Baixar PDF gerado
               </button>
               <button *ngIf="item.status === 'PENDING'" type="button"
@@ -629,7 +610,7 @@
               </button>
               <button *ngIf="item.status === 'PENDING'" type="button" [disabled]="saving"
                 (click)="cancelPreparation(item)"
-                class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700">
+                class="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 md:text-sm">
                 Cancelar minuta
               </button>
               <button *ngIf="access?.owner && item.status !== 'SIGNED'" type="button" [disabled]="saving"
@@ -644,9 +625,9 @@
       <p *ngIf="selectedArtworkId != null && !contracts.length" class="text-sm text-gray-500">
         Esta arte ainda não tem contratos registrados.
       </p>
-      <article *ngFor="let contract of contracts" class="rounded-xl border p-4">
+      <article *ngFor="let contract of contracts" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-semibold">Contrato #{{ contract.id }}</h3>
+          <h3 class="font-archivo text-sm font-semibold leading-snug md:text-base">Contrato #{{ contract.id }}</h3>
           <span class="rounded-full px-3 py-1 text-xs font-semibold"
             [ngClass]="contract.status === 'ACTIVE' ?
               'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-700'">
@@ -703,130 +684,183 @@
       </ng-container>
     </section>
 
-    <section *ngIf="activeTab === 'suppliers' && can('SUPPLIERS_MANAGE')" class="space-y-6">
-      <div *ngIf="screen === 'form'" class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5">
-        <h2 class="font-amaranth text-xl font-bold">{{ editingSupplierId == null ? 'Cadastrar fornecedor' : 'Editar fornecedor #' + editingSupplierId }}</h2>
+    <section *ngIf="activeTab === 'suppliers' && can('SUPPLIERS_MANAGE')" class="space-y-3 sm:space-y-6">
+      <div *ngIf="screen === 'form'" class="space-y-3 bg-white px-3 py-4 md:rounded-xl md:border md:p-5">
+        <h2 class="font-amaranth text-lg font-bold">{{ editingSupplierId == null ? 'Cadastrar fornecedor' : 'Editar fornecedor #' + editingSupplierId }}</h2>
         <label class="block text-sm font-semibold">Nome
           <input [(ngModel)]="supplierForm.name" maxlength="180"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
+        <div class="rounded-lg bg-gray-50 p-3">
+          <h3 class="mb-2 text-sm font-bold text-braDark">Contato</h3>
+          <div class="grid gap-3 md:grid-cols-2">
         <label class="block text-sm font-semibold">Contato
           <input [(ngModel)]="supplierForm.contactName" maxlength="140"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <label class="block text-sm font-semibold">E-mail
           <input type="email" [(ngModel)]="supplierForm.email" maxlength="255"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <label class="block text-sm font-semibold">Telefone
           <input [(ngModel)]="supplierForm.phone" maxlength="64"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
+          </div>
+        </div>
+        <details class="rounded-lg border border-gray-200 p-3">
+          <summary class="cursor-pointer text-sm font-semibold text-braPurple">Observações internas</summary>
+          <div class="mt-2">
         <label class="block text-sm font-semibold">Observações internas
           <textarea [(ngModel)]="supplierForm.notes" maxlength="5000" rows="2"
-            class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
         </label>
+          </div>
+        </details>
         <button type="button" [disabled]="saving || !supplierForm.name" (click)="createSupplier()"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
           {{ editingSupplierId == null ? 'Cadastrar fornecedor' : 'Salvar alterações' }}
         </button>
         <button *ngIf="editingSupplierId != null" type="button" (click)="cancelEditSupplier(); backToList()"
           class="ml-2 rounded-lg border px-4 py-2 text-sm font-semibold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-3 rounded-2xl border bg-white p-5">
-        <h2 class="font-amaranth text-xl font-bold">Fornecedores</h2>
-        <p *ngIf="!suppliers.length" class="text-sm text-gray-500">Nenhum fornecedor cadastrado.</p>
-        <article *ngFor="let supplier of suppliers" class="rounded-xl border p-4">
-          <h3 class="font-semibold">{{ supplier.name }}</h3>
-          <p class="mt-1 text-sm text-gray-600">
-            {{ supplier.contactName || 'Sem contato' }} · {{ supplier.email || 'Sem e-mail' }}
-          </p>
-          <p *ngIf="supplier.phone" class="mt-1 text-xs text-gray-500">{{ supplier.phone }}</p>
-          <p class="mt-1 text-xs text-gray-500">{{ supplier.active ? 'Ativo' : 'Desativado' }}</p>
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Fornecedores</h2>
+        <p *ngIf="!suppliers.length" class="px-3 py-4 text-sm text-gray-500">Nenhum fornecedor cadastrado.</p>
+        <article *ngFor="let supplier of filteredSuppliers" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="break-words text-sm font-bold text-braDark md:text-base">{{ supplier.name }}</h3>
+              <p *ngIf="supplier.contactName" class="mt-1 text-xs text-gray-600">{{ supplier.contactName }}</p>
+              <p *ngIf="supplier.email" class="break-all text-xs text-gray-600">{{ supplier.email }}</p>
+              <p *ngIf="supplier.phone" class="text-xs text-gray-600">{{ supplier.phone }}</p>
+            </div>
+            <span class="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold" [ngClass]="supplier.active ? 'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-600'">{{ supplier.active ? 'Ativo' : 'Desativado' }}</span>
+          </div>
           <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" [disabled]="saving" (click)="startEditSupplier(supplier)"
-              class="rounded-lg border px-3 py-2 text-sm font-semibold">Editar</button>
+              class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">Editar</button>
             <button type="button" [disabled]="saving" (click)="toggleSupplier(supplier)"
-              class="rounded-lg border px-3 py-2 text-sm font-semibold">
+              class="min-h-11 rounded-lg bg-gray-100 px-3 py-2 text-xs font-semibold md:text-sm">
               {{ supplier.active ? 'Desativar' : 'Reativar' }}</button>
             <button type="button" [disabled]="saving" (click)="deleteSupplier(supplier)"
-              class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700">
+              class="min-h-11 rounded-lg px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 md:text-sm">
               Excluir se não utilizado</button>
           </div>
         </article>
       </div>
     </section>
 
-    <section *ngIf="activeTab === 'products' && can('PRODUCTS_MANAGE')" class="space-y-6">
-      <div *ngIf="screen === 'form'" class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5">
-        <h2 class="font-amaranth text-xl font-bold">{{ editingProductId == null ? 'Cadastrar produto' : 'Editar produto #' + editingProductId }}</h2>
-        <label class="block text-sm font-semibold">Código SKU
-          <input [(ngModel)]="productForm.sku" maxlength="80" class="mt-1 w-full rounded-lg border px-3 py-2">
-        </label>
+    <section *ngIf="activeTab === 'products' && can('PRODUCTS_MANAGE')" class="space-y-3 sm:space-y-6">
+      <div *ngIf="screen === 'form'" class="space-y-3 bg-white px-3 py-4 md:rounded-xl md:border md:p-5">
+        <h2 class="font-amaranth text-lg font-bold">{{ editingProductId == null ? 'Cadastrar produto' : 'Editar produto #' + editingProductId }}</h2>
+        <div class="grid gap-3 md:grid-cols-2">
         <label class="block text-sm font-semibold">Nome do produto
-          <input [(ngModel)]="productForm.name" maxlength="180" class="mt-1 w-full rounded-lg border px-3 py-2">
+          <input [(ngModel)]="productForm.name" maxlength="180" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
+        <label class="block text-sm font-semibold">Código SKU
+          <input [(ngModel)]="productForm.sku" maxlength="80" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
+        </label>
+        </div>
+        <div class="rounded-lg bg-purple-50 p-3">
+          <h3 class="mb-2 text-sm font-bold text-braDark">Valores do produto</h3>
+          <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+        <label class="block text-sm font-semibold">Custo unitário estimado (R$)
+          <input type="number" min="0" step=".01" [(ngModel)]="productForm.estimatedUnitCost"
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
+        </label>
+        <label class="block text-sm font-semibold">Preço sugerido de venda (R$)
+          <input type="number" min="0" step=".01" [(ngModel)]="productForm.suggestedPrice"
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
+        </label>
+          </div>
+        </div>
+        <details class="rounded-lg border border-gray-200 p-3">
+          <summary class="cursor-pointer text-sm font-semibold text-braPurple">Descrição e fornecedor (opcional)</summary>
+          <div class="mt-2 space-y-3">
         <label class="block text-sm font-semibold">Descrição
           <textarea [(ngModel)]="productForm.description" maxlength="5000" rows="2"
-            class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
         </label>
         <label class="block text-sm font-semibold">Fornecedor principal (opcional)
           <select [(ngModel)]="productForm.preferredSupplierId"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             <option [ngValue]="null">Selecione um fornecedor</option>
             <option *ngFor="let supplier of supplierChoices" [ngValue]="supplier.id">
               {{ supplier.name }}
             </option>
           </select>
         </label>
-        <label class="block text-sm font-semibold">Custo unitário estimado (R$)
-          <input type="number" min="0" step=".01" [(ngModel)]="productForm.estimatedUnitCost"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
-        </label>
-        <label class="block text-sm font-semibold">Preço sugerido de venda (R$)
-          <input type="number" min="0" step=".01" [(ngModel)]="productForm.suggestedPrice"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
-        </label>
+          </div>
+        </details>
         <button type="button" [disabled]="saving || !productForm.sku || !productForm.name"
-          (click)="createProduct()" class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          (click)="createProduct()" class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
           {{ editingProductId == null ? 'Cadastrar produto' : 'Salvar alterações' }}
         </button>
         <button *ngIf="editingProductId != null" type="button" (click)="cancelEditProduct(); backToList()"
           class="ml-2 rounded-lg border px-4 py-2 text-sm font-semibold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-3 rounded-2xl border bg-white p-5">
-        <h2 class="font-amaranth text-xl font-bold">Catálogo de produtos</h2>
-        <p *ngIf="!products.length" class="text-sm text-gray-500">Nenhum produto cadastrado.</p>
-        <article *ngFor="let product of products" class="rounded-xl border p-4">
-          <h3 class="font-semibold">{{ product.name }} <span class="text-xs text-gray-500">{{ product.sku }}</span></h3>
-          <p class="mt-1 text-sm text-gray-600">
-            Fornecedor principal: {{ product.preferredSupplierName || 'Não definido' }}
-          </p>
-          <p class="mt-2 text-sm">Estimado: {{ product.estimatedUnitCost | currency:'BRL' }}</p>
-          <p class="text-sm">Venda sugerida: <strong>{{ product.suggestedPrice | currency:'BRL' }}</strong></p>
-          <p class="mt-1 text-xs text-gray-500">{{ product.active ? 'Ativo' : 'Desativado' }}</p>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button type="button" [disabled]="saving" (click)="startEditProduct(product)"
-              class="rounded-lg border px-3 py-2 text-sm font-semibold">Editar</button>
-            <button type="button" [disabled]="saving" (click)="toggleProduct(product)"
-              class="rounded-lg border px-3 py-2 text-sm font-semibold">
-              {{ product.active ? 'Desativar' : 'Reativar' }}</button>
-            <button type="button" [disabled]="saving" (click)="deleteProduct(product)"
-              class="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700">
-              Excluir se não utilizado</button>
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Catálogo de produtos</h2>
+        <p *ngIf="!products.length" class="px-3 py-4 text-sm text-gray-500">Nenhum produto cadastrado.</p>
+        <article *ngFor="let product of filteredProducts" class="product-card overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm" [id]="'commerce-product-record-' + product.id">
+          <div class="space-y-3 p-3 md:p-4">
+            <div class="product-overview">
+              <div class="aspect-square w-full overflow-hidden rounded-lg bg-gray-100">
+                <app-commerce-artwork-preview *ngIf="can('ARTWORKS_MANAGE') && product.primaryArtworkId != null && product.primaryArtworkPreviewFileId != null; else productPlaceholder"
+                  [artworkId]="product.primaryArtworkId!" [fileId]="product.primaryArtworkPreviewFileId" [title]="product.primaryArtworkTitle || product.name"
+                  class="block h-full w-full [&>div]:!h-full [&>div]:!w-full" data-product-preview></app-commerce-artwork-preview>
+                <ng-template #productPlaceholder>
+                  <div class="flex h-full w-full items-center justify-center text-braPurple/50" data-product-preview-placeholder role="img" aria-label="Produto sem prévia disponível">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" class="h-7 w-7"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4M12 11v10"/></svg>
+                  </div>
+                </ng-template>
+              </div>
+              <div class="min-w-0">
+                <h3 class="break-words font-archivo text-sm font-bold leading-snug text-braDark md:text-base">{{ product.name }}</h3>
+                <p class="mt-1 break-words text-xs text-gray-500">{{ product.sku }}</p>
+                <p *ngIf="product.preferredSupplierName" class="break-words text-xs text-gray-600">{{ product.preferredSupplierName }}</p>
+                <span class="mt-1 inline-block rounded-md px-1.5 py-0.5 text-[11px] font-semibold" [ngClass]="product.active ? 'bg-emerald-50 text-emerald-800' : 'bg-gray-100 text-gray-600'">{{ product.active ? 'Ativo' : 'Desativado' }}</span>
+              </div>
+              <div class="product-values rounded-lg bg-gray-50 px-2 py-2">
+                <div><span class="block text-[11px] text-gray-500">Venda sugerida</span><strong class="break-words text-base tabular-nums text-braPurple">{{ product.suggestedPrice | currency:'BRL' }}</strong></div>
+                <div><span class="text-[11px] text-gray-500">Custo </span><span class="text-xs font-semibold tabular-nums text-gray-700">{{ product.estimatedUnitCost | currency:'BRL' }}</span></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5" aria-label="Ações do produto">
+              <button type="button" [disabled]="saving" (click)="startEditProduct(product)" class="flex min-h-11 items-center gap-1.5 rounded-lg bg-purple-50 px-3 text-xs font-bold text-braPurple disabled:opacity-50">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path d="m15 5 4 4M4 20l4-1L20 7l-4-4L4 15z"/></svg>Editar
+              </button>
+              <button type="button" [disabled]="saving" (click)="toggleProduct(product)" class="min-h-11 rounded-lg bg-gray-100 px-3 text-xs font-semibold text-gray-700 disabled:opacity-50">{{ product.active ? 'Desativar' : 'Reativar' }}</button>
+              <button type="button" [disabled]="saving" (click)="deleteProduct(product)" title="Excluir se não utilizado" aria-label="Excluir produto se não utilizado"
+                class="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 disabled:opacity-50">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" class="h-4 w-4"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/></svg>
+              </button>
+            </div>
           </div>
-          <div class="mt-3 border-t border-purple-100 pt-3">
-            <button type="button" (click)="toggleVariants(product.id)"
-              [attr.aria-expanded]="expandedVariantProductId === product.id"
-              class="text-sm font-bold text-braPurple hover:underline">
-              {{ expandedVariantProductId === product.id ? 'Ocultar variações' : 'Gerenciar variações' }}
-              ({{ product.variants?.length || 0 }})
+          <div class="grid grid-cols-2 gap-1 border-t border-gray-200 bg-gray-50 p-1.5" role="group" aria-label="Detalhes do produto">
+            <button type="button" (click)="toggleVariants(product.id)" [attr.aria-expanded]="expandedVariantProductId === product.id"
+              [attr.aria-controls]="'commerce-product-variants-' + product.id"
+              [ngClass]="expandedVariantProductId === product.id ? 'bg-purple-100 text-braPurple' : 'text-gray-700 hover:bg-white'"
+              class="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0"><path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-8 1v4"/></svg>
+              <span>Variações ({{ product.variants?.length || 0 }})</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.rotate-180]="expandedVariantProductId === product.id" class="h-3 w-3 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
             </button>
-            <div *ngIf="expandedVariantProductId === product.id" class="mt-3 space-y-4 rounded-xl bg-purple-50/50 p-4">
+            <button type="button" (click)="selectProduct(product.id)" [attr.aria-expanded]="expandedProductId === product.id"
+              [attr.aria-controls]="'commerce-product-artworks-' + product.id"
+              [ngClass]="expandedProductId === product.id ? 'bg-purple-100 text-braPurple' : 'text-gray-700 hover:bg-white'"
+              class="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4 shrink-0"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg>
+              <span>Artes vinculadas</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.rotate-180]="expandedProductId === product.id" class="h-3 w-3 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          </div>
+          <div *ngIf="expandedVariantProductId === product.id || expandedProductId === product.id" class="space-y-2 border-t border-gray-200 p-2 md:p-3">
+            <div *ngIf="expandedVariantProductId === product.id" [id]="'commerce-product-variants-' + product.id" class="space-y-3 rounded-lg bg-purple-50/50 p-2 md:p-4">
               <p *ngIf="variantsLoading" class="text-sm text-gray-600">Carregando variações...</p>
               <ng-container *ngIf="!variantsLoading">
-                <p class="text-xs text-gray-600">Cadastre somente as combinações que realmente existem.
-                  As características da primeira variação serão usadas nas demais. Informe várias opções e escolha as combinações comercializadas. Variações antigas podem ser desativadas, sem perder o histórico.</p>
+                <details class="text-xs text-gray-600"><summary class="cursor-pointer font-semibold text-braPurple">Como cadastrar variações</summary><p class="mt-2">Cadastre somente as combinações comercializadas. As características da primeira variação serão usadas nas demais. Desativar preserva o histórico.</p></details>
                 <p *ngIf="!productVariants.length" class="text-sm text-gray-500">Produto sem variações cadastradas.</p>
                 <article *ngFor="let variant of productVariants" class="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-white p-3 text-sm">
                   <div>
@@ -850,11 +884,11 @@
                       <label class="block text-xs font-semibold">Característica
                         <input [(ngModel)]="attribute.name" (ngModelChange)="invalidateVariantCombinations()" maxlength="60"
                           [readonly]="productVariants.length > 0" [disabled]="saving"
-                          placeholder="Ex.: Tamanho" class="mt-1 w-full rounded-lg border px-3 py-2">
+                          placeholder="Ex.: Tamanho" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
                       </label>
                       <label class="block text-xs font-semibold">Opções (uma por linha)
                         <textarea [(ngModel)]="attribute.value" (ngModelChange)="invalidateVariantCombinations()" rows="3" maxlength="6100"
-                          [disabled]="saving" placeholder="Ex.: P&#10;M&#10;G" class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+                          [disabled]="saving" placeholder="Ex.: P&#10;M&#10;G" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
                       </label>
                       <div *ngIf="knownVariantValues(attribute.name).length" class="flex flex-wrap items-center gap-2">
                         <span class="text-xs text-gray-600">Reutilizar opções:</span>
@@ -890,11 +924,11 @@
                   <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <label class="text-xs font-semibold">Preço sugerido (opcional)
                       <input type="number" min="0" step=".01" [(ngModel)]="variantSuggestedPrice" placeholder="Herdar do produto"
-                        class="mt-1 w-full rounded-lg border px-3 py-2">
+                        class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
                     </label>
                     <label class="text-xs font-semibold">Custo estimado (opcional)
                       <input type="number" min="0" step=".01" [(ngModel)]="variantEstimatedCost" placeholder="Herdar do produto"
-                        class="mt-1 w-full rounded-lg border px-3 py-2">
+                        class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
                     </label>
                   </div>
                   <button type="button" (click)="saveVariant(product)" [disabled]="saving || (editingVariantId == null && (!product.active || !selectedVariantCount))"
@@ -903,16 +937,8 @@
                 </div>
               </ng-container>
             </div>
-          </div>
-          <div class="mt-3 border-t border-purple-100 pt-3">
-            <button type="button" (click)="selectProduct(product.id)"
-              [attr.aria-expanded]="expandedProductId === product.id"
-              [attr.aria-controls]="'commerce-product-artworks-' + product.id"
-              class="text-sm font-bold text-braPurple hover:underline">
-              {{ expandedProductId === product.id ? 'Ocultar artes utilizadas' : 'Ver artes utilizadas neste produto' }}
-            </button>
             <div *ngIf="expandedProductId === product.id" [id]="'commerce-product-artworks-' + product.id"
-              class="mt-3 space-y-3 rounded-xl bg-purple-50/50 p-4">
+              class="space-y-3 rounded-lg bg-purple-50/50 p-2 md:p-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="font-bold text-braDark">Artes utilizadas no produto</h4>
                 <button *ngIf="can('CONTRACTS_MANAGE')" type="button" (click)="openCreate('links', product.id)"
@@ -936,51 +962,51 @@
 
     <section *ngIf="activeTab === 'links' && screen === 'form' && can('PRODUCTS_MANAGE') && can('CONTRACTS_MANAGE')"
       class="max-w-4xl space-y-4 rounded-2xl border bg-white p-5">
-      <h2 class="font-amaranth text-xl font-bold">Artes vinculadas aos produtos</h2>
+      <h2 class="font-amaranth text-lg font-bold">Artes vinculadas aos produtos</h2>
       <label class="block text-sm font-semibold">Produto
         <select [(ngModel)]="selectedProductId" (ngModelChange)="reloadLinks()"
-          class="mt-1 w-full rounded-lg border px-3 py-2">
+          class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
           <option *ngFor="let product of products" [ngValue]="product.id">
             {{ product.sku }} — {{ product.name }}
           </option>
         </select>
       </label>
       <label class="block text-sm font-semibold">Arte
-        <select [(ngModel)]="linkedArtworkId" class="mt-1 w-full rounded-lg border px-3 py-2">
+        <select [(ngModel)]="linkedArtworkId" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
           <option [ngValue]="null">Selecione uma arte</option>
           <option *ngFor="let art of artworks" [ngValue]="art.id">{{ art.title }} — {{ art.artistName }}</option>
         </select>
       </label>
       <label class="block text-sm font-semibold">Participação da arte no rateio de royalties (%)
         <input type="number" min="0" max="100" step=".0001" [(ngModel)]="allocation"
-          class="mt-1 w-full rounded-lg border px-3 py-2" placeholder="Preencha apenas quando definida em contrato">
+          class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm" placeholder="Preencha apenas quando definida em contrato">
       </label>
       <p class="text-xs text-gray-500">
         Deixe em branco quando o rateio ainda não estiver acordado. A soma dos percentuais
         definidos em um produto não poderá ultrapassar 100%.
       </p>
       <button type="button" [disabled]="saving || selectedProductId == null || linkedArtworkId == null"
-        (click)="linkArtwork()" class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+        (click)="linkArtwork()" class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
         Vincular arte ao produto
       </button>
     </section>
 
-    <section *ngIf="activeTab === 'production' && can('PRODUCTS_MANAGE') && can('SUPPLIERS_MANAGE')" class="space-y-6">
-      <div *ngIf="screen === 'form'" class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5">
-        <h2 class="font-amaranth text-xl font-bold">
+    <section *ngIf="activeTab === 'production' && can('PRODUCTS_MANAGE') && can('SUPPLIERS_MANAGE')" class="space-y-3 sm:space-y-6">
+      <div *ngIf="screen === 'form'" class="space-y-3 bg-white px-3 py-4 md:rounded-xl md:border md:p-5">
+        <h2 class="font-amaranth text-lg font-bold">
           {{ editingBatchId == null ? 'Registrar lote de produção' : editingLotGroupId != null ? 'Corrigir variação do lote #' + editingLotGroupId : 'Corrigir lote #' + editingBatchId }}
         </h2>
         <p *ngIf="editingBatchId != null" class="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
           A API preserva os custos e quantidades de itens com histórico de venda. Nos lotes agrupados, os dados comuns e a identidade da variação são fixos.
         </p>
         <label class="block text-sm font-semibold">Produto
-          <select [(ngModel)]="productionForm.productId" [disabled]="editingLotGroupId != null" (ngModelChange)="onProductionProductSelected()" class="mt-1 w-full rounded-lg border px-3 py-2">
+          <select [(ngModel)]="productionForm.productId" [disabled]="editingLotGroupId != null" (ngModelChange)="onProductionProductSelected()" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             <option [ngValue]="null">Selecione</option>
             <option *ngFor="let product of products" [ngValue]="product.id">{{ product.name }}</option>
           </select>
         </label>
         <label *ngIf="editingBatchId != null && productionProduct?.variantRequired" class="block text-sm font-semibold">Variação do produto
-          <select [(ngModel)]="productionForm.variantId" [disabled]="editingLotGroupId != null" (ngModelChange)="onProductionVariantSelected()" class="mt-1 w-full rounded-lg border px-3 py-2">
+          <select [(ngModel)]="productionForm.variantId" [disabled]="editingLotGroupId != null" (ngModelChange)="onProductionVariantSelected()" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             <option [ngValue]="null">{{ editingBatchId != null ? 'Sem classificação (lote legado)' : 'Selecione a variação' }}</option>
             <ng-container *ngFor="let variant of productionProduct?.variants || []">
               <option *ngIf="variant.active || variant.id === productionForm.variantId" [ngValue]="variant.id">{{ variant.label }}{{ variant.active ? '' : ' (inativa)' }}</option>
@@ -989,18 +1015,18 @@
           <span class="mt-1 block text-xs text-gray-600">A variação identifica o estoque desta linha.</span>
         </label>
         <label class="block text-sm font-semibold">Fornecedor
-          <select [(ngModel)]="productionForm.supplierId" [disabled]="editingLotGroupId != null" class="mt-1 w-full rounded-lg border px-3 py-2">
+          <select [(ngModel)]="productionForm.supplierId" [disabled]="editingLotGroupId != null" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
             <option [ngValue]="null">Selecione</option>
             <option *ngFor="let supplier of suppliers" [ngValue]="supplier.id">{{ supplier.name }}</option>
           </select>
         </label>
         <label *ngIf="!mixedProduction" class="block text-sm font-semibold">Quantidade produzida
           <input type="number" min="1" max="10000000" step="1" [(ngModel)]="productionForm.quantity"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <label *ngIf="!mixedProduction" class="block text-sm font-semibold">Custo por unidade (R$)
           <input type="number" min="0" step=".01" [(ngModel)]="productionForm.unitCost"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <div *ngIf="mixedProduction" class="space-y-3 rounded-xl border p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1011,7 +1037,7 @@
           <p *ngIf="!productionLines.length" class="text-sm text-gray-600">Nenhuma variação ativa disponível. Cadastre ou reative uma variação do produto.</p>
           <div *ngFor="let line of productionLines; let i=index" class="space-y-2 rounded-lg bg-gray-50 p-3">
             <label class="block text-sm font-semibold">Variação
-              <select [(ngModel)]="line.variantId" (ngModelChange)="selectProductionLineVariant(i)" class="mt-1 w-full rounded-lg border px-3 py-2">
+              <select [(ngModel)]="line.variantId" (ngModelChange)="selectProductionLineVariant(i)" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
                 <option [ngValue]="null">Selecione</option>
                 <ng-container *ngFor="let variant of productionProduct?.variants || []">
                   <option *ngIf="variant.active" [ngValue]="variant.id">{{ variant.label }}</option>
@@ -1020,10 +1046,10 @@
             </label>
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <label class="text-sm font-semibold">Quantidade
-                <input type="number" min="1" max="10000000" step="1" [(ngModel)]="line.quantity" class="mt-1 w-full rounded-lg border px-3 py-2">
+                <input type="number" min="1" max="10000000" step="1" [(ngModel)]="line.quantity" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
               </label>
               <label class="text-sm font-semibold">Custo unitário (R$)
-                <input type="number" min="0" step=".01" [(ngModel)]="line.unitCost" class="mt-1 w-full rounded-lg border px-3 py-2">
+                <input type="number" min="0" step=".01" [(ngModel)]="line.unitCost" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
               </label>
             </div>
             <button *ngIf="productionLines.length > 1" type="button" (click)="removeProductionLine(i)" class="text-xs font-semibold text-red-700">Remover variação</button>
@@ -1032,15 +1058,15 @@
         </div>
         <label class="block text-sm font-semibold">{{ editingLotGroupId != null ? 'Custos adicionais desta variação (R$)' : 'Custos adicionais do lote (R$)' }}
           <input type="number" min="0" step=".01" [(ngModel)]="productionForm.additionalCost"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <label class="block text-sm font-semibold">Data da produção
           <input type="date" [(ngModel)]="productionForm.producedOn" [disabled]="editingLotGroupId != null"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <label class="block text-sm font-semibold">Referência do pedido / nota
           <input [(ngModel)]="productionForm.reference" [disabled]="editingLotGroupId != null" maxlength="160"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm">
         </label>
         <p class="text-sm font-semibold text-gray-700">
           <ng-container *ngIf="mixedProduction; else singleCost">Total estimado: {{ productionPreviewTotal | currency:'BRL' }}. Os custos adicionais são distribuídos proporcionalmente à quantidade de cada variação.</ng-container>
@@ -1049,23 +1075,23 @@
         <label *ngIf="editingBatchId != null" class="block text-sm font-semibold">
           Motivo obrigatório da correção
           <textarea [(ngModel)]="batchCorrectionReason" rows="2" minlength="3" maxlength="500"
-            class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
+            class="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base md:text-sm"></textarea>
         </label>
         <div class="flex flex-wrap gap-2">
           <button type="button" [disabled]="saving || productionForm.productId == null
               || productionForm.supplierId == null || (mixedProduction && !productionLines.length) || (editingBatchId != null && batchCorrectionReason.trim().length < 3)"
-            (click)="createProduction()" class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+            (click)="createProduction()" class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:w-auto">
             {{ editingBatchId == null ? 'Registrar lote' : 'Salvar correção' }}
           </button>
           <button *ngIf="editingBatchId != null" type="button" (click)="cancelEditBatch(); backToList()"
             class="rounded-lg border px-4 py-2 font-semibold">Cancelar edição</button>
         </div>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-3 rounded-2xl border bg-white p-5">
-        <h2 class="font-amaranth text-xl font-bold">Lotes registrados</h2>
-        <p *ngIf="!batches.length" class="text-sm text-gray-500">Nenhum lote produzido.</p>
-        <article *ngFor="let group of productionGroups; trackBy: trackProductionGroup" class="rounded-xl border p-4 space-y-3">
-          <h3 class="font-semibold">{{ group.rows[0].productName }} · {{ group.quantity }} unidades</h3>
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Lotes registrados</h2>
+        <p *ngIf="!batches.length" class="px-3 py-4 text-sm text-gray-500">Nenhum lote produzido.</p>
+        <article *ngFor="let group of filteredProductionGroups; trackBy: trackProductionGroup" class="space-y-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+          <h3 class="break-words font-archivo text-sm font-semibold leading-snug md:text-base">{{ group.rows[0].productName }} · {{ group.quantity }} unidades</h3>
           <p class="text-xs text-gray-600">{{ group.groupId != null ? 'Lote agrupado #' + group.groupId : 'Lote #' + group.rows[0].id }} · {{ group.sold }} vendidas · {{ group.quantity - group.sold }} disponíveis</p>
           <p class="text-sm text-gray-600">Fornecedor: {{ group.rows[0].supplierName }} · {{ group.rows[0].producedOn }}</p>
           <p class="text-sm font-bold">Custo total: {{ group.total | currency:'BRL' }}</p>

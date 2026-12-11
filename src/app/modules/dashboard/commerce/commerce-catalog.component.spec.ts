@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { MatMenuModule } from '@angular/material/menu';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
 import { CommerceNavigationComponent } from './commerce-navigation.component';
 import { of, throwError } from 'rxjs';
@@ -96,7 +98,7 @@ describe('CommerceCatalogComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations: [CommerceCatalogComponent, CommerceNavigationComponent],
-      imports: [CommonModule, FormsModule, RouterTestingModule, CommerceArtworkPreviewComponent],
+      imports: [CommonModule, FormsModule, MatMenuModule, NoopAnimationsModule, RouterTestingModule, CommerceArtworkPreviewComponent],
       providers: [
         { provide: PlatformAccessService, useValue: access },
         { provide: CommerceCatalogService, useValue: catalog },
@@ -524,8 +526,8 @@ describe('CommerceCatalogComponent', () => {
   it('renders readable artwork status using the same visual badge pattern as contract models', async () => {
     await create(['ARTWORKS_MANAGE']);
     const root = fixture.nativeElement as HTMLElement;
-    const card = root.querySelector('button[aria-controls="commerce-artwork-details-12"]')
-      ?.closest('div.rounded-xl.border') as HTMLElement;
+    const card = root.querySelector('#commerce-artwork-record-12') as HTMLElement;
+    expect(card?.querySelector('button[aria-controls="commerce-artwork-details-12"]')).toBeTruthy();
 
     expect(card).toBeTruthy();
     const active = card.querySelector('[aria-label="Arte ativa"]') as HTMLElement;
@@ -669,7 +671,7 @@ describe('CommerceCatalogComponent', () => {
     expect(component.expandedProductId).toBeNull();
     expect(toggle).toBeTruthy();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(toggle.textContent).toContain('Ver artes utilizadas neste produto');
+    expect(toggle.textContent).toContain('Artes vinculadas');
     expect(root.querySelector('#commerce-product-artworks-3')).toBeNull();
 
     toggle.click();
@@ -771,6 +773,76 @@ describe('CommerceCatalogComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('Assinado #21');
     expect(fixture.nativeElement.textContent).toContain('Gerar PDF para assinatura');
+  });
+
+  it('filters visible products by name or SKU without changing the source list or querying the API', async () => {
+    await create(['PRODUCTS_MANAGE']);
+    const root = fixture.nativeElement as HTMLElement;
+    component.catalogQuery = 'sku-3';
+    fixture.detectChanges();
+    expect(component.filteredProducts.map(item => item.id)).toEqual([3]);
+    expect(component.catalogVisibleCount).toBe(1);
+    component.catalogQuery = 'inexistente';
+    fixture.detectChanges();
+    expect(component.products.length).toBe(1);
+    expect(root.textContent).toContain('Nenhum resultado para esta busca.');
+    expect(catalog.products).toHaveBeenCalledTimes(1);
+    component.selectTab('products');
+    fixture.detectChanges();
+    expect(component.catalogQuery).toBe('');
+    expect(component.catalogVisibleCount).toBe(1);
+  });
+
+  it('does not expose search or other catalog tabs to a user without commercial access', async () => {
+    await create([]);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('nav[aria-label="Seções do catálogo"]')).toBeNull();
+    expect(root.querySelector('input[type="search"]')).toBeNull();
+  });
+
+  it('shows a private product thumbnail only when preview metadata and artwork permission are present', async () => {
+    await create(['PRODUCTS_MANAGE','ARTWORKS_MANAGE']);
+    catalog.artworkPreview.and.returnValue(of(new Blob(['preview'],{type:'image/png'})));
+    component.products[0] = {...component.products[0],primaryArtworkId:12,primaryArtworkTitle:'Arte A',primaryArtworkPreviewFileId:51};
+    component.products.push({...component.products[0],id:4,primaryArtworkId:null,primaryArtworkPreviewFileId:null});
+    component.selectTab('products');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('#commerce-product-record-3 [data-product-preview]')).toBeTruthy();
+    expect(root.querySelector('#commerce-product-record-4 [data-product-preview-placeholder]')).toBeTruthy();
+    expect(root.querySelector('#commerce-product-record-3 [aria-controls="commerce-product-variants-3"]')).toBeTruthy();
+    expect(root.querySelector('#commerce-product-record-3 [aria-controls="commerce-product-artworks-3"]')).toBeTruthy();
+  });
+
+  it('keeps product previews unavailable without artwork permission even if metadata is present', async () => {
+    await create(['PRODUCTS_MANAGE']);
+    component.products[0] = {...component.products[0],primaryArtworkId:12,primaryArtworkPreviewFileId:51};
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-product-preview]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-product-preview-placeholder]')).toBeTruthy();
+    expect(catalog.artworkPreview).not.toHaveBeenCalled();
+  });
+
+  it('shares the compact section selector and keeps catalog actions permission-filtered', async () => {
+    await create(['ARTWORKS_MANAGE','PRODUCTS_MANAGE']);
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('[data-commerce-section-trigger]') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const menu = document.querySelector('.commerce-section-menu') as HTMLElement;
+    const options = Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-commerce-section]'));
+    expect(options.map(option => option.getAttribute('data-commerce-section'))).toEqual(['artworks','artists','products']);
+    expect(menu.querySelector('[data-commerce-section="artworks"]')?.getAttribute('aria-current')).toBe('page');
+    menu.querySelector<HTMLButtonElement>('[data-commerce-section="products"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(component.activeTab).toBe('products');
+    expect(root.textContent).toContain('Catálogo de produtos');
+    expect(root.querySelector('[data-commerce-toolbar]')).toBeTruthy();
+    component.selectTab('contracts');
+    expect(component.activeTab).toBe('products');
   });
 
   it('separates the catalog refresh action from navigation between sections', async () => {

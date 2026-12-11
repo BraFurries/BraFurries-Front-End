@@ -26,7 +26,16 @@ type CatalogTab = 'artworks' | 'artists' | 'files' | 'templates' | 'contracts' |
 @Component({
   selector: 'app-commerce-catalog',
   standalone: false,
-  templateUrl: './commerce-catalog.component.html'
+  templateUrl: './commerce-catalog.component.html',
+  styles: [`
+    .product-card { container-type: inline-size; }
+    .product-overview { display: grid; grid-template-columns: 4rem minmax(0,1fr); gap: .625rem; align-items: start; }
+    .product-values { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+    @container (min-width: 420px) {
+      .product-overview { grid-template-columns: 5rem minmax(0,1fr) auto; }
+      .product-values { grid-column: auto; flex-direction: column; align-items: flex-end; gap: .125rem; text-align: right; }
+    }
+  `]
 })
 export class CommerceCatalogComponent implements OnInit, OnDestroy {
   readonly contractModalities = CONTRACT_MODALITIES;
@@ -45,6 +54,7 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
   access: PlatformAccess | null = null;
   activeTab: CatalogTab = 'artworks';
   screen: 'browse' | 'form' = 'browse';
+  catalogQuery = '';
   returnToArtworkForm = false;
   loading = true;
   saving = false;
@@ -175,8 +185,10 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
     return this.tabs.filter(tab => tab.permissions.every(code => this.can(code)));
   }
 
-  selectTab(tab: CatalogTab): void {
-    if (!this.visibleTabs().some(item => item.key === tab)) return;
+  selectTab(tabKey: string): void {
+    const tab = this.visibleTabs().find(item => item.key === tabKey)?.key;
+    if (!tab) return;
+    this.catalogQuery = '';
     this.activeTab = tab;
     this.screen = 'browse';
     this.returnToArtworkForm = false;
@@ -258,6 +270,50 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
     if (this.activeTab === 'files') this.activeTab = 'artworks';
     if (this.activeTab === 'links') this.activeTab = 'products';
     this.errorMessage = '';
+  }
+
+  get catalogSectionLabel(): string {
+    return this.tabs.find(tab => tab.key === this.activeTab)?.label || 'Cadastros';
+  }
+
+  private catalogMatches(...values: (string | number | null | undefined)[]): boolean {
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const terms = normalize(this.catalogQuery.trim()).split(/\s+/).filter(Boolean);
+    const text = normalize(values.filter(value => value != null).join(' '));
+    return terms.every(term => text.includes(term));
+  }
+
+  get filteredArtworks() {
+    return this.artworks.filter(item => this.catalogMatches(item.title,item.artistName,item.id,item.description));
+  }
+  get filteredArtists() {
+    return this.externalArtists.filter(item => this.catalogMatches(item.artistName,item.telegramHandle,item.instagramHandle,item.contactEmail));
+  }
+  get filteredTemplates() {
+    return this.templates.filter(item => this.catalogMatches(item.name,item.description,item.id));
+  }
+  get filteredSuppliers() {
+    return this.suppliers.filter(item => this.catalogMatches(item.name,item.contactName,item.email,item.phone));
+  }
+  get filteredProducts() {
+    return this.products.filter(item => this.catalogMatches(item.name,item.sku,item.preferredSupplierName,
+      ...(item.variants || []).map(variant => variant.label)));
+  }
+  get filteredProductionGroups() {
+    return this.productionGroups.filter(group => this.catalogMatches(group.groupId,group.rows[0]?.productName,
+      group.rows[0]?.supplierName,group.rows[0]?.reference,...group.rows.flatMap(row => [row.id,row.variantLabel])));
+  }
+
+  get catalogVisibleCount(): number {
+    switch(this.activeTab) {
+      case 'artworks': return this.filteredArtworks.length;
+      case 'artists': return this.filteredArtists.length;
+      case 'templates': return this.filteredTemplates.length;
+      case 'suppliers': return this.filteredSuppliers.length;
+      case 'products': return this.filteredProducts.length;
+      case 'production': return this.filteredProductionGroups.length;
+      default: return 0;
+    }
   }
 
   newLabel(): string {
@@ -1334,6 +1390,7 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
   }
 
   private backToListAfterSave(): void {
+    this.catalogQuery = '';
     this.screen = 'browse';
     if (this.activeTab === 'files') this.activeTab = 'artworks';
     if (this.activeTab === 'links') this.activeTab = 'products';
