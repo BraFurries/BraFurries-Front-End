@@ -352,6 +352,10 @@ export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
+  get financeCompactLayout(): boolean {
+    return /^\/painel\/gestao-comercial\/financeiro\/?(?:[?#]|$)/.test(this.activePath);
+  }
+
   toggleMobileMenu(): void {
     this.isMobileMenuOpen = !this.isMobileMenuOpen;
   }
