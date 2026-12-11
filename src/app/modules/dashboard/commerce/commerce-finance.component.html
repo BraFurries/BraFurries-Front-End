@@ -1,4 +1,4 @@
-<section class="mx-auto min-w-0 max-w-7xl" [ngClass]="formKind === 'sale' ? 'space-y-0' : 'space-y-3 p-2 sm:space-y-5 sm:p-5 lg:p-8'">
+<section class="mx-auto min-w-0 max-w-7xl" [ngClass]="formKind === 'sale' ? 'flex min-h-full flex-col' : 'space-y-3 p-2 sm:space-y-5 sm:p-5 lg:p-8'">
   <app-commerce-navigation *ngIf="screen === 'browse'" active="financeiro"></app-commerce-navigation>
 
   <p *ngIf="errorMessage && formKind !== 'sale'" role="alert"
@@ -42,7 +42,7 @@
       </button>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-2" [ngClass]="formKind === 'sale' ? 'bg-white px-2 py-1 sm:px-4' : 'rounded-xl bg-purple-50 p-3'">
+    <div class="flex flex-wrap items-center justify-between gap-2" [ngClass]="formKind === 'sale' ? 'shrink-0 bg-white px-2 py-1 sm:px-4' : 'rounded-xl bg-purple-50 p-3'">
       <div>
         <h2 class="font-amaranth font-bold text-braDark" [ngClass]="formKind === 'sale' ? 'text-base' : 'text-xl'">
           {{ screen === 'browse' ? 'Registros financeiros' : formTitle }}
@@ -241,10 +241,11 @@
       </div>
     </section>
 
-    <section *ngIf="activeTab === 'sales' && can('SALES_MANAGE')" class="space-y-3 sm:space-y-6">
-      <div *ngIf="screen === 'form' && formKind === 'sale'" #saleTop class="min-w-0 bg-gray-100">
+    <section *ngIf="activeTab === 'sales' && can('SALES_MANAGE')"
+      [ngClass]="formKind === 'sale' ? 'flex flex-1 flex-col' : 'space-y-3 sm:space-y-6'">
+      <div *ngIf="screen === 'form' && formKind === 'sale'" #saleTop class="flex min-w-0 flex-1 flex-col bg-gray-100">
         <h2 class="sr-only">Registrar venda física</h2>
-        <div class="grid grid-cols-2 gap-1 bg-braDark px-2 py-2 lg:hidden" role="group" aria-label="Etapa da venda">
+        <div class="grid grid-cols-2 gap-1 bg-braDark px-2 py-2 md:hidden" role="group" aria-label="Etapa da venda">
           <button type="button" (click)="showSaleReview(false,saleTop)" [disabled]="saving"
             [attr.aria-pressed]="salePickerOpen"
             [ngClass]="salePickerOpen ? 'bg-white text-braDark' : 'text-gray-300'"
@@ -260,8 +261,8 @@
             Carrinho <span class="rounded-md bg-braPurple px-1.5 py-0.5 text-xs text-white">{{ saleItemCount }}</span>
           </button>
         </div>
-        <fieldset [disabled]="saving" class="grid min-w-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:divide-x lg:divide-gray-200">
-          <div [ngClass]="salePickerOpen ? 'block' : 'hidden'" class="min-w-0 lg:block">
+        <fieldset [disabled]="saving" class="grid min-w-0 flex-1 content-start md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-start md:divide-x md:divide-gray-200">
+          <div [ngClass]="salePickerOpen ? 'block' : 'hidden'" class="min-w-0 md:block">
             <div class="bg-white px-2 py-2 sm:px-4">
               <label class="relative block">
                 <span class="sr-only">Buscar produto ou variação</span>
@@ -298,7 +299,7 @@
               </article>
             </div>
           </div>
-          <div [ngClass]="salePickerOpen ? 'hidden' : 'block'" class="min-w-0 space-y-2 pb-2 lg:block">
+          <div [ngClass]="salePickerOpen ? 'hidden' : 'block'" class="min-w-0 space-y-2 pb-2 md:block">
             <div class="flex min-h-11 items-center justify-between bg-purple-50 px-3 py-2">
               <h3 class="text-sm font-bold text-braDark">Itens do carrinho</h3>
               <span class="text-xs font-semibold text-braPurple">{{ saleItemCount }} un.</span>
@@ -417,7 +418,7 @@
             </div>
           </div>
         </fieldset>
-        <footer class="sticky bottom-0 z-10 border-t border-gray-700 bg-braDark px-2 py-2 text-white shadow-lg sm:px-4">
+        <footer class="sticky bottom-0 z-10 mt-auto shrink-0 border-t border-gray-700 bg-braDark px-2 py-2 text-white shadow-lg sm:px-4">
           <div class="flex items-center gap-2">
             <div class="min-w-0 flex-1">
               <p class="text-[11px] text-gray-300">{{ saleItemCount }} un. · {{ salePaymentLabel }}</p>
@@ -425,9 +426,9 @@
               <span *ngIf="saleHasFees" class="block text-[11px] text-gray-300">Total bruto · taxas informadas</span>
             </div>
             <button *ngIf="salePickerOpen" type="button" (click)="showSaleReview(true,saleTop)" [disabled]="saving || !saleLines.length"
-              class="min-h-11 shrink-0 rounded-lg bg-braPurple px-3 text-sm font-bold text-white disabled:opacity-50 lg:hidden">Ver carrinho →</button>
+              class="min-h-11 shrink-0 rounded-lg bg-braPurple px-3 text-sm font-bold text-white disabled:opacity-50 md:hidden">Ver carrinho →</button>
             <button type="button" [disabled]="saving || !saleLines.length" (click)="createSale()"
-              [ngClass]="salePickerOpen ? 'hidden lg:inline-flex' : 'inline-flex'"
+              [ngClass]="salePickerOpen ? 'hidden md:inline-flex' : 'inline-flex'"
               class="min-h-11 shrink-0 items-center justify-center rounded-lg bg-braPurple px-3 text-sm font-bold text-white disabled:opacity-50">
               {{ saving ? 'Salvando...' : 'Confirmar venda' }}
             </button>
