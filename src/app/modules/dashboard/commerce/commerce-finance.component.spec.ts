@@ -726,6 +726,24 @@ describe('CommerceFinanceComponent', () => {
     expect(root.querySelectorAll('#sale-product-picker button').length).toBe(3);
   });
 
+  it('uses one set of product controls for compact lists and tablet tiles and replaces the empty cart state', async () => {
+    await init(['SALES_MANAGE']);
+    component.openForm('sale');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const picker = root.querySelector('#sale-product-picker')!;
+    const buttons = picker.querySelectorAll('button');
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].classList.contains('md:flex-col')).toBeTrue();
+    expect(root.textContent).toContain('Seu carrinho está vazio.');
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(component.saleItemCount).toBe(1);
+    expect(root.textContent).not.toContain('Seu carrinho está vazio.');
+    expect(picker.querySelector('button')?.classList.contains('md:border-braPurple')).toBeTrue();
+    expect(component.saleGrossEstimate).toBe(60);
+  });
+
   it('reviews the cart before confirming on mobile and keeps draft values when returning to products', async () => {
     await init(['SALES_MANAGE']);
     component.openForm('sale');
