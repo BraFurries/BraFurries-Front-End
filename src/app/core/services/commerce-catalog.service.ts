@@ -53,7 +53,7 @@ export interface CommerceProduct {
 }
 export interface CommerceBatch {
   lotGroupId?: number | null;
-  id: number; productId: number; productName: string; supplierId: number; supplierName: string;
+  id: number; productId: number; productName: string; supplierId: number | null; supplierName: string | null;
   variantId?: number | null; variantLabel?: string | null; soldQuantity?: number;
   quantity: number; unitCost: number; additionalCost: number; totalCost: number;
   producedOn: string; reference: string | null;
@@ -102,12 +102,12 @@ export interface CommerceBatchRevision {
   actorUserId: number; createdAt: string;
 }
 export interface CreateBatchInput {
-  variantId?: number | null; productId: number; supplierId: number; quantity: number; unitCost: number;
+  variantId?: number | null; productId: number; supplierId: number | null; quantity: number; unitCost: number;
   additionalCost: number; producedOn: string; reference: string | null;
 }
 
 export interface CreateProductionLotInput {
-  productId: number; supplierId: number; producedOn: string; reference: string | null;
+  productId: number; supplierId: number | null; producedOn: string; reference: string | null;
   additionalCost: number; lines: {variantId: number; quantity: number; unitCost: number}[];
 }
 

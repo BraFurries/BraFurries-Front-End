@@ -1031,11 +1031,11 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
   describeBatchSnapshot(json: string): string {
     try {
       const snapshot=JSON.parse(json) as {
-        productId:number;supplierId:number;quantity:number;variantLabel?:string;
+        productId:number;supplierId:number|null;quantity:number;variantLabel?:string;
         unitCost:number;additionalCost:number;producedOn:string;reference:string|null;
       };
       return `${snapshot.quantity} un. · produto #${snapshot.productId} · ` +
-        `${snapshot.variantLabel ? snapshot.variantLabel + " · " : ""}fornecedor #${snapshot.supplierId} · ` +
+        `${snapshot.variantLabel ? snapshot.variantLabel + " · " : ""}${snapshot.supplierId == null ? "fornecedor não informado" : "fornecedor #" + snapshot.supplierId} · ` +
         `custo R$ ${Number(snapshot.unitCost).toFixed(2)} + R$ ${Number(snapshot.additionalCost).toFixed(2)} · ` +
         `${snapshot.producedOn} · ref.: ${snapshot.reference || 'sem referência'}`;
     } catch {
@@ -1045,8 +1045,8 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
 
   createProduction(): void {
     if (!this.can('PRODUCTS_MANAGE') || !this.can('SUPPLIERS_MANAGE')
-      || this.productionForm.productId == null || this.productionForm.supplierId == null) {
-      this.errorMessage='Selecione o produto e o fornecedor do lote.';
+      || this.productionForm.productId == null) {
+      this.errorMessage='Selecione o produto do lote.';
       return;
     }
     if(this.mixedProduction) {
