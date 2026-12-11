@@ -459,7 +459,7 @@ describe('CommerceCatalogComponent', () => {
       {id:23,productId:3,label:'Tamanho: GG',active:false,suggestedPrice:70,estimatedUnitCost:30}
     ]}];
     component.productionForm.productId=3;
-    component.productionForm.supplierId=8;
+    component.productionForm.supplierId=null;
     component.productionForm.producedOn='2026-11-03';
     component.productionForm.reference='NF-1';
     component.productionForm.additionalCost=10;
@@ -473,10 +473,30 @@ describe('CommerceCatalogComponent', () => {
     expect(component.productionPreviewTotal).toBe(245);
     component.createProduction();
     expect(catalog.createProductionLot).toHaveBeenCalledWith({
-      productId:3,supplierId:8,producedOn:'2026-11-03',reference:'NF-1',additionalCost:10,
+      productId:3,supplierId:null,producedOn:'2026-11-03',reference:'NF-1',additionalCost:10,
       lines:[{variantId:21,quantity:3,unitCost:20},{variantId:22,quantity:7,unitCost:25}]
     });
     expect(catalog.createProductionBatch).not.toHaveBeenCalled();
+  });
+
+  it('creates a single stock batch without a supplier and keeps it visible', async () => {
+    await create(['PRODUCTS_MANAGE','SUPPLIERS_MANAGE']);
+    catalog.createProductionBatch.and.returnValue(of({id:45}));
+    component.openCreate('production');
+    component.productionForm.productId=3;
+    component.productionForm.supplierId=null;
+    component.productionForm.quantity=2;
+    component.productionForm.unitCost=10;
+    component.productionForm.producedOn='2026-11-03';
+    component.createProduction();
+    expect(catalog.createProductionBatch).toHaveBeenCalledWith(jasmine.objectContaining({
+      productId:3,supplierId:null,quantity:2,unitCost:10
+    }));
+    component.batches=[{id:45,productId:3,productName:'Caneca',supplierId:null,supplierName:null,
+      quantity:2,unitCost:10,additionalCost:0,totalCost:20,producedOn:'2026-11-03',reference:null}];
+    component.selectTab('production');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Fornecedor: Não informado');
   });
 
   it('groups variant stock without merging unrelated legacy lots with identical numeric IDs', async () => {
