@@ -34,7 +34,7 @@ export interface DashboardNavigationTab {
           {{ tab.label }}
         </button>
       </nav>
-      <div *ngIf="(mode === 'sections' && tabs.length) || showToolbar" [class.lg:hidden]="mode === 'sections' && !showRefresh && !showToolbar" class="flex flex-wrap items-center gap-2 border-t border-gray-100 px-3 py-2 md:px-4">
+      <div *ngIf="(mode === 'sections' && tabs.length) || showToolbar" [ngClass]="mode === 'sections' && !showRefresh && !showToolbar ? 'lg:hidden' : ''" class="flex flex-wrap items-center gap-2 border-t border-gray-100 px-3 py-2 md:px-4">
         <div *ngIf="mode === 'sections' && tabs.length" class="min-w-0 flex-1 lg:hidden">
           <button type="button" [matMenuTriggerFor]="sectionMenu" #sectionTrigger="matMenuTrigger" [disabled]="disabled"
             [attr.aria-label]="navigationLabel + ': ' + activeLabel"
