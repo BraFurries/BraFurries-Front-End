@@ -379,6 +379,11 @@
             <p class="mt-1 text-xs">{{form.count}} pergunta(s). Remova o formulário ou volte ao tipo anterior. A remoção só será gravada ao salvar.</p>
             <button type="button" (click)="removeIncompatibleForm(form.audience)" [disabled]="!canEdit" class="mt-2 min-h-11 rounded-lg border border-amber-300 bg-white px-3 font-semibold">Remover formulário incompatível</button>
           </div>
+          <div *ngIf="candidateHasExamScoring" role="alert" class="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <strong>A inscrição ainda possui dados de prova</strong>
+            <p class="mt-1 text-xs">Remova apenas a pontuação e o gabarito para usar estas perguntas na inscrição, ou volte ao tipo anterior. As perguntas e alternativas serão preservadas. A alteração só será gravada ao salvar.</p>
+            <button type="button" (click)="clearCandidateExamScoring()" [disabled]="!canEdit" class="mt-2 min-h-11 rounded-lg border border-amber-300 bg-white px-3 font-semibold">Remover pontuação e gabarito</button>
+          </div>
           <div [hidden]="editorTab!=='general'">
           <div class="grid gap-3 sm:grid-cols-2">
             <label class="block text-sm font-bold">Nome interno

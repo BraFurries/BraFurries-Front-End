@@ -409,6 +409,32 @@ describe('RecrutamentoComponent', () => {
     expect(component.expandedQuestion).toBeNull();
   });
 
+  it('preserves questions when explicitly clearing exam scoring for enrollment', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    component.addQuestion();
+    const question = component.activeQuestions[0];
+    question.label = 'Pergunta de inscrição';
+    const options = JSON.parse(JSON.stringify(question.options));
+    component.changeStageType('APPLICATION');
+    expect(component.candidateHasExamScoring).toBeTrue();
+    expect(component.canSaveStage).toBeFalse();
+    expect(question.correctAnswers).toEqual(['a']);
+    component.changeStageType('AUTO_EVALUATION');
+    expect(component.candidateHasExamScoring).toBeFalse();
+    expect(question.correctAnswers).toEqual(['a']);
+    component.changeStageType('APPLICATION');
+    component.clearCandidateExamScoring();
+    expect(component.candidateHasExamScoring).toBeFalse();
+    expect(component.canSaveStage).toBeTrue();
+    expect(component.hasUnsavedStageChanges).toBeTrue();
+    expect(component.activeQuestions[0]).toBe(question);
+    expect(question.label).toBe('Pergunta de inscrição');
+    expect(question.options).toEqual(options);
+    expect(question.points).toBeNull();
+    expect(question.correctAnswers).toEqual([]);
+  });
+
   it('treats removal of an incompatible empty legacy form as a saveable change', () => {
     component.openProcess(7);
     service.definition.and.returnValue(of({...definition,staffForm:{questions:[]}}));

@@ -186,6 +186,20 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     if (!this.supportsStaffForm && stage.staffForm) result.push({audience:'staff',label:'Formulário da Staff',count:stage.staffForm.questions.length});
     return result;
   }
+  get candidateHasExamScoring(): boolean {
+    return this.selectedStage?.stageType === 'APPLICATION' &&
+      (this.selectedStage.candidateForm?.questions ?? []).some(question =>
+        question.points != null || (question.correctAnswers?.length ?? 0) > 0);
+  }
+
+  clearCandidateExamScoring(): void {
+    if (!this.canEdit || !this.candidateHasExamScoring || !this.selectedStage?.candidateForm) return;
+    for (const question of this.selectedStage.candidateForm.questions) {
+      question.points = null;
+      question.correctAnswers = [];
+    }
+  }
+
   get editorTabs(): {key:'general'|'policy'|FormAudience;label:string}[] {
     const tabs: {key:'general'|'policy'|FormAudience;label:string}[]=[{key:'general',label:'Dados da etapa'}];
     if (this.canManage) tabs.push({key:'policy',label:this.isAutomatic?'Regras da prova':'Avaliação e decisão'});
@@ -761,7 +775,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
 
   get canSaveStage(): boolean {
-    if (!this.canEdit || this.revisionConflict || this.stageNavigationLocked || !this.selectedStage || this.incompatibleForms.length) return false;
+    if (!this.canEdit || this.revisionConflict || this.stageNavigationLocked || !this.selectedStage || this.incompatibleForms.length || this.candidateHasExamScoring) return false;
     if (this.isAutomatic) return !this.examPolicy || this.examPolicy.canSaveCombined;
     return !this.stagePolicy || this.stagePolicy.canSave;
   }
