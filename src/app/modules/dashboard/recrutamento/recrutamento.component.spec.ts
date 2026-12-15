@@ -409,6 +409,17 @@ describe('RecrutamentoComponent', () => {
     expect(component.expandedQuestion).toBeNull();
   });
 
+  it('treats removal of an incompatible empty legacy form as a saveable change', () => {
+    component.openProcess(7);
+    service.definition.and.returnValue(of({...definition,staffForm:{questions:[]}}));
+    component.openStage(stage);
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+    expect(component.incompatibleForms[0].count).toBe(0);
+    component.removeIncompatibleForm('staff');
+    expect(component.hasUnsavedStageChanges).toBeTrue();
+    expect(component.incompatibleForms.length).toBe(0);
+  });
+
   it('preserves unsaved form and only reloads stale editor after explicit action', () => {
     component.openProcess(7);
     component.openStage(stage);

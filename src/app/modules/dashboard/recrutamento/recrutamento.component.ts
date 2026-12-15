@@ -105,7 +105,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
 
   private stageSnapshot(stage: RecruitmentStageDefinition): string {
     return JSON.stringify([stage.internalName, stage.publicName, stage.stageType,
-      stage.candidateForm?.questions ?? [], stage.staffForm?.questions ?? []]);
+      stage.candidateForm?.questions ?? null, stage.staffForm?.questions ?? null]);
   }
 
   get hasUnsavedStageChanges(): boolean {
@@ -685,6 +685,10 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     if (!this.canEdit) return;
     if(this.expandedQuestion===this.activeQuestions[index])this.expandedQuestion=null;
     this.activeQuestions.splice(index, 1);
+    if (!this.activeQuestions.length && this.selectedStage) {
+      if(this.audience==='candidate')this.selectedStage.candidateForm=null;
+      else this.selectedStage.staffForm=null;
+    }
   }
 
   moveQuestion(index: number, delta: number): void {
