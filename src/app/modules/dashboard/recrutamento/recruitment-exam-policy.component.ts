@@ -32,14 +32,24 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   busy = false;
   error = '';
   notice = '';
+  private initialPoliciesPending = false;
   private attemptBaseline = this.attemptSnapshot();
   private gradeBaseline = this.gradeSnapshot();
 
   private attemptSnapshot(): string { return JSON.stringify([this.attempt, this.deadlineLocal]); }
   private gradeSnapshot(): string { return JSON.stringify([this.grade, this.scoreReleaseLocal]); }
 
+  get needsInitialPolicies(): boolean {
+    return this.consolidated && !this.readOnly && this.editable && !this.loading && !this.gradeLoading && !this.error
+      && (!this.attemptConfigured || !this.gradeConfigured);
+  }
+
+  useDefaultPolicies(): void {
+    if (this.needsInitialPolicies && this.canSaveCombined) this.initialPoliciesPending = true;
+  }
+
   get hasUnsavedChanges(): boolean {
-    return this.attemptSnapshot() !== this.attemptBaseline || this.gradeSnapshot() !== this.gradeBaseline;
+    return this.initialPoliciesPending || this.attemptSnapshot() !== this.attemptBaseline || this.gradeSnapshot() !== this.gradeBaseline;
   }
 
   private identity = '';
@@ -57,6 +67,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
     this.grade=this.defaultGrade();
     this.attemptConfigured=false;
     this.gradeConfigured=false;
+    this.initialPoliciesPending=false;
     this.deadlineLocal='';
     this.scoreReleaseLocal='';
     this.attemptBaseline=this.attemptSnapshot();
@@ -156,6 +167,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   }
 
   markCombinedSaved(attemptSaved: boolean, gradeSaved: boolean): void {
+    if (attemptSaved || gradeSaved) this.initialPoliciesPending = false;
     if (attemptSaved) { this.attemptConfigured = true; this.attemptBaseline = this.attemptSnapshot(); }
     if (gradeSaved) { this.gradeConfigured = true; this.gradeBaseline = this.gradeSnapshot(); }
   }

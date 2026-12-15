@@ -472,6 +472,33 @@ describe('RecrutamentoComponent', () => {
     expect(component.process?.process.draftRevision).toBe(1);
   });
 
+  it('keeps an untouched configuration clean and explicitly stages missing defaults', () => {
+    service.previewPublication.and.returnValue(of({processId:7,processVersionId:30,draftRevision:0,ready:false,
+      stageCount:1,blockers:[],configuredEligibility:null,configuredTermsText:null}));
+    component.openProcess(7);
+    expect(component.hasUnsavedConfiguration).toBeFalse();
+    expect(component.needsInitialEligibility).toBeTrue();
+    expect(component.canSaveConfiguration).toBeFalse();
+    component.useDefaultEligibility();
+    expect(component.hasUnsavedConfiguration).toBeTrue();
+    expect(component.canSaveConfiguration).toBeTrue();
+    component.discardConfigurationChanges();
+    expect(component.hasUnsavedConfiguration).toBeFalse();
+    expect(component.canSaveConfiguration).toBeFalse();
+  });
+
+  it('discards stage edits without leaving the stage editor', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    component.selectedStage!.internalName='Alterado';
+    expect(component.hasUnsavedStageChanges).toBeTrue();
+    component.discardStageChanges();
+    expect(component.activeStageId).toBe(stage.id);
+    expect(component.selectedStage?.internalName).toBe(definition.internalName);
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+    expect(service.definition).toHaveBeenCalledTimes(2);
+  });
+
   it('preserves both configuration edits after failure and blocks switching or publishing', () => {
     component.openProcess(7);
     component.eligibility.minMembershipDays = 45;

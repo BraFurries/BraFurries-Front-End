@@ -7,6 +7,10 @@
   <p *ngIf="error" role="alert" class="mt-2 text-sm text-red-700">{{error}}</p>
   <p *ngIf="notice" role="status" class="mt-2 text-sm text-green-700">{{notice}}</p>
 
+  <div *ngIf="needsInitialPolicies && !hasUnsavedChanges" class="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+    <span>As políticas padrão ainda não foram registradas para esta etapa.</span>
+    <button type="button" (click)="useDefaultPolicies()" [disabled]="!canSaveCombined" class="min-h-11 rounded-lg border border-purple-200 px-3 font-semibold text-braPurple disabled:opacity-40">Usar políticas padrão</button>
+  </div>
   <p *ngIf="readOnly && !loading && !attemptConfigured && !error" class="mt-3 text-sm text-gray-500">Política de tentativas não registrada nesta versão.</p>
   <ng-container *ngIf="!readOnly || (!loading && attemptConfigured)">
   <div class="mt-4 grid gap-4 sm:grid-cols-2">

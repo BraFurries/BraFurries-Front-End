@@ -162,9 +162,10 @@
     @if (error) { <p class="error-message">{{ error }}</p> }
     @if (saveMessage) { <p class="save-status success">{{ saveMessage }}</p> }
 
+    @if (dirty || saving) {
     <footer class="sticky-save">
       <div>
-        <strong>{{ dirty ? 'Alterações não salvas' : 'Configuração sincronizada' }}</strong>
+        <strong>{{ saving ? 'Salvando alterações…' : 'Alterações não salvas' }}</strong>
         <p class="help">Prefixo é apresentação; o vínculo do cargo personalizado é mantido pelo runtime.</p>
       </div>
       <div class="flex gap-2">
@@ -174,5 +175,6 @@
         </button>
       </div>
     </footer>
+    }
   }
 </section>

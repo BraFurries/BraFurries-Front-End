@@ -209,17 +209,10 @@
             </fieldset>
           </div>
 
-          <div *ngIf="canManage" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-100 bg-purple-50 p-3">
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-braDark">{{ hasUnsavedConfiguration ? 'Alterações não salvas' : 'Configurações do rascunho' }}</p>
-              <p class="text-xs text-gray-600">Termos e requisitos são salvos juntos, sem publicar a seleção.</p>
-              <p *ngIf="hasUnsavedConfiguration" class="mt-1 text-xs text-amber-800">Salve ou descarte as alterações para mudar de tela.</p>
-              <p *ngIf="hasUnsavedConfiguration && termsText.trim().length < 20 && termsDirty" class="mt-1 text-xs text-amber-800">Os termos alterados precisam ter pelo menos 20 caracteres.</p>
-            </div>
-            <div class="flex w-full flex-wrap gap-2 sm:w-auto">
-              <button *ngIf="hasUnsavedConfiguration" type="button" (click)="discardConfigurationChanges()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-3 text-sm font-semibold">Descartar</button>
-              <button type="button" (click)="saveConfiguration()" [disabled]="!canSaveConfiguration" class="min-h-11 flex-1 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40 sm:flex-none"> {{ busy ? 'Salvando...' : 'Salvar configurações' }} </button>
-            </div>
+          <div *ngIf="needsInitialEligibility && !hasUnsavedConfiguration" class="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+            <span>Os requisitos padrão ainda não foram registrados neste rascunho.</span>
+            <button type="button" (click)="useDefaultEligibility()" [disabled]="!canEdit || !eligibilityValid"
+              class="min-h-11 rounded-lg border border-purple-200 px-3 font-semibold text-braPurple disabled:opacity-40">Usar requisitos padrão</button>
           </div>
           <div *ngIf="publicationCheck as check" class="mt-4 rounded-xl border p-3 sm:p-4">
             <p class="font-bold" [class.text-green-700]="check.ready"
@@ -268,6 +261,20 @@
             Abrir inscrições publicamente
           </button>
         </section>
+        <footer *ngIf="canManage && selected.process.status === 'DRAFT' && hasUnsavedConfiguration"
+          class="recruitment-sticky-save sticky bottom-4 z-30 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white/95 p-4 shadow-lg backdrop-blur"
+          aria-label="Salvar configurações da seleção">
+          <div class="min-w-0 flex-[1_1_14rem]">
+            <strong>{{ busy ? 'Salvando alterações…' : 'Alterações não salvas' }}</strong>
+            <p class="mt-1 text-xs text-gray-600">Salve ou descarte as alterações antes de mudar de tela.</p>
+            <p *ngIf="termsText.trim().length < 20 && termsDirty" class="mt-1 text-xs text-amber-800">Os termos alterados precisam ter pelo menos 20 caracteres.</p>
+            <p *ngIf="error" role="alert" class="mt-1 text-xs text-red-700">{{ error }}</p>
+          </div>
+          <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+            <button type="button" (click)="discardConfigurationChanges()" [disabled]="busy" class="min-h-11 flex-1 rounded-lg border bg-white px-3 text-sm font-semibold disabled:opacity-40 sm:flex-none">Descartar</button>
+            <button type="button" (click)="saveConfiguration()" [disabled]="!canSaveConfiguration" class="min-h-11 flex-1 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40 sm:flex-none">{{ busy ? 'Salvando…' : 'Salvar alterações' }}</button>
+          </div>
+        </footer>
         </div>
         <div class="space-y-2 rounded-xl bg-gray-100 px-2 pb-2 md:px-3 md:pb-3" [class.hidden]="adminSection !== 'stages'">
           <div class="flex flex-wrap items-center justify-between gap-2 px-1 py-2">
@@ -514,16 +521,23 @@
             class="mt-4 rounded-xl border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40">
             + Adicionar pergunta
           </button>
-          <div class="mt-6 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <span class="text-xs text-gray-500">Até 60 perguntas por formulário · alterações salvas somente ao confirmar</span>
-            <button type="button" (click)="saveStage()" [disabled]="!canSaveStage"
-              class="rounded-xl bg-braPurple px-5 py-3 font-bold text-white disabled:opacity-40 min-h-[44px] w-full sm:w-auto">
-              {{ busy ? 'Salvando...' : 'Salvar configurações da etapa' }}
-            </button>
-          </div>
+          <p class="mt-3 text-xs text-gray-500">Até 60 perguntas por formulário.</p>
           </ng-container>
           </div>
         </section>
+        <footer *ngIf="canManage && stageScreen === 'edit' && selected.process.status === 'DRAFT' && hasUnsavedStageChanges"
+          class="recruitment-sticky-save sticky bottom-4 z-30 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white/95 p-4 shadow-lg backdrop-blur"
+          aria-label="Salvar configurações da etapa">
+          <div class="min-w-0 flex-[1_1_14rem]">
+            <strong>{{ busy ? 'Salvando alterações…' : 'Alterações não salvas' }}</strong>
+            <p class="mt-1 text-xs text-gray-600">Formulários e políticas da etapa são salvos juntos.</p>
+            <p *ngIf="error" role="alert" class="mt-1 text-xs text-red-700">{{ error }}</p>
+          </div>
+          <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+            <button type="button" (click)="discardStageChanges()" [disabled]="stageNavigationLocked" class="min-h-11 flex-1 rounded-lg border bg-white px-3 text-sm font-semibold disabled:opacity-40 sm:flex-none">Descartar</button>
+            <button type="button" (click)="saveStage()" [disabled]="!canSaveStage" class="min-h-11 flex-1 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40 sm:flex-none">{{ busy ? 'Salvando…' : 'Salvar alterações' }}</button>
+          </div>
+        </footer>
         </div>
       </div>
 

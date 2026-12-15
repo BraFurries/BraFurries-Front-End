@@ -231,6 +231,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.punishmentPeriodOpen = false;
     this.eligibility = this.defaultEligibility();
     this.eligibilityBaseline = JSON.stringify(this.eligibility);
+    this.initialEligibilityPending = false;
     this.termsBaseline = '';
   }
 
@@ -318,8 +319,19 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       && e.networkRequirements.every(item => days(item.minDays,3650) &&
         this.eligibilityOptions?.networks.some(network => network.verifiable && network.id === item.networkId && network.networkType === item.networkType));
   }
+  private initialEligibilityPending = false;
+
+  get needsInitialEligibility(): boolean {
+    return this.canManage && this.process?.process.status === 'DRAFT' && this.eligibilityLoaded
+      && !!this.publicationCheck && !this.publicationCheck.configuredEligibility;
+  }
+
+  useDefaultEligibility(): void {
+    if (this.canEdit && this.needsInitialEligibility && this.eligibilityValid) this.initialEligibilityPending = true;
+  }
+
   private get eligibilityChanged(): boolean {
-    return JSON.stringify(this.eligibility) !== this.eligibilityBaseline || (this.roleRequirementsOpen && !this.eligibility.requiredRoleIds.length);
+    return this.initialEligibilityPending || JSON.stringify(this.eligibility) !== this.eligibilityBaseline || (this.roleRequirementsOpen && !this.eligibility.requiredRoleIds.length);
   }
 
   get hasUnsavedConfiguration(): boolean {
@@ -332,7 +344,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     const changedTerms = terms !== this.termsBaseline;
     return this.canEdit && !this.revisionConflict && !!this.publicationCheck && this.eligibilityValid
       && (!changedTerms || (terms.length >= 20 && terms.length <= 12000))
-      && (this.hasUnsavedConfiguration || !this.publicationCheck?.configuredEligibility);
+      && this.hasUnsavedConfiguration;
   }
 
   private applyConfiguration(check: RecruitmentPublicationCheck, preserveEdits: boolean): void {
@@ -342,6 +354,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.eligibilityBaseline = JSON.stringify(rules);
     this.termsBaseline = (check.configuredTermsText ?? '').trim();
     if (!keepEligibility) {
+      this.initialEligibilityPending = false;
       this.eligibility = rules;
       this.roleRequirementsOpen = !!rules.requiredRoleIds.length;
       this.punishmentPeriodOpen = rules.punishmentFreeMonths > 0;
@@ -352,6 +365,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
 
   discardConfigurationChanges(): void {
     if (this.busy || !this.eligibilityLoaded) return;
+    this.initialEligibilityPending = false;
     this.eligibility = JSON.parse(this.eligibilityBaseline) as RecruitmentEligibility;
     this.roleRequirementsOpen = !!this.eligibility.requiredRoleIds.length;
     this.punishmentPeriodOpen = this.eligibility.punishmentFreeMonths > 0;
@@ -689,6 +703,15 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.confirmPublication = false;
     this.publicationCheck = null;
     this.notice = 'Política desta etapa salva. Revalide antes de publicar.';
+  }
+
+  discardStageChanges(): void {
+    if (this.stageNavigationLocked || !this.hasUnsavedStageChanges || !this.process || !this.selectedStage) return;
+    const stage = this.process.stages.find(item => item.id === this.selectedStage?.id);
+    if (!stage) return;
+    // Re-read the persisted definition and child policies instead of reconstructing confidential forms.
+    this.activeStageId = null;
+    this.openStage(stage, true);
   }
 
   get canSaveStage(): boolean {

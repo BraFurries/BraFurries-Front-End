@@ -19,6 +19,17 @@ describe('RecruitmentExamPolicyComponent',()=>{
   });
   afterEach(()=>component.ngOnDestroy());
 
+  it('only stages missing default policies after explicit selection',()=>{
+    component.consolidated=true;
+    expect(component.needsInitialPolicies).toBeTrue();
+    expect(component.hasUnsavedChanges).toBeFalse();
+    component.useDefaultPolicies();
+    expect(component.hasUnsavedChanges).toBeTrue();
+    component.markCombinedSaved(true,true);
+    expect(component.hasUnsavedChanges).toBeFalse();
+    expect(component.needsInitialPolicies).toBeFalse();
+  });
+
   it('keeps independent unsaved-change indicators for attempt and grade policies',()=>{
     expect(component.hasUnsavedChanges).toBeFalse();
     component.attempt.maxAttempts=2;
