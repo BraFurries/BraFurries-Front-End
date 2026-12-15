@@ -37,12 +37,28 @@ export interface ReviewStage {
   completedAt: string | null;
 }
 
+export interface ReviewStageProgress {
+  stageId: number;
+  position: number;
+  publicName: string;
+  internalStatus: string | null;
+}
+
+export interface ReviewAnswerQuestion {
+  id: string;
+  label: string;
+  type: string;
+  options: {id: string; label: string}[];
+}
+
 /** Staff-only response: never pass it to candidate UI. */
 export interface ReviewApplication {
   application: ReviewQueueItem;
   stages: ReviewStage[];
   submittedStageId: number | null;
   candidateAnswers: Record<string, unknown> | null;
+  candidateQuestions?: ReviewAnswerQuestion[];
+  stageProgress?: ReviewStageProgress[];
 }
 
 export interface StaffReviewQuestion {

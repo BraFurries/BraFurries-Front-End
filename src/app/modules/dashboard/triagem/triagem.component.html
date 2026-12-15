@@ -31,7 +31,7 @@
             <div class="min-w-0 flex-1">
               <strong class="block break-words font-archivo text-sm font-bold text-braDark md:text-base">Candidatura #{{ item.id }} · Usuário #{{ item.candidateUserId }}</strong>
               <p class="mt-1 text-xs text-gray-500">
-                {{ item.internalStatus }} · {{ item.submittedAt | date:'dd/MM/yyyy HH:mm' }}
+                {{ applicationStatusLabel(item.internalStatus) }} · {{ item.submittedAt | date:'dd/MM/yyyy HH:mm' }}
               </p>
             </div>
             <button type="button" (click)="detail(item)" [disabled]="busy"
@@ -57,7 +57,7 @@
           </div>
           <p class="mt-2 text-sm text-gray-600">
             Candidato #{{ application.application.candidateUserId }} ·
-            Inscrito em {{ application.application.submittedAt | date:'dd/MM/yyyy HH:mm' }}
+            Inscrito em {{ application.application.submittedAt | date:'dd/MM/yyyy HH:mm' }} · {{ applicationStatusLabel(application.application.internalStatus) }}
           </p>
 
           <h3 class="mt-4 font-archivo text-sm font-bold leading-snug text-braDark md:text-base">Respostas da inscrição</h3>
@@ -69,15 +69,18 @@
             Nenhuma resposta de inscrição disponível.
           </p>
 
-          <h3 class="mt-5 font-archivo text-sm font-bold leading-snug text-braDark md:text-base">Suas etapas de avaliação</h3>
-          <div *ngFor="let stage of application.stages" class="mt-3 rounded-xl border p-3">
-            <strong>{{ stage.position }}. {{ stage.publicName }}</strong>
-            <p class="mt-1 text-sm text-gray-600">{{ stage.internalStatus }}</p>
+          <h3 class="mt-5 font-archivo text-sm font-bold leading-snug text-braDark md:text-base">Andamento da seleção</h3>
+          <p *ngIf="!application.stageProgress" class="mt-2 text-xs text-gray-500">O andamento completo ainda não está disponível. Exibindo etapas autorizadas.</p>
+          <div *ngFor="let entry of progressEntries" class="mt-3 rounded-xl border p-3">
+            <strong>{{ entry.progress.position }}. {{ entry.progress.publicName }}</strong>
+            <p class="mt-1 text-sm" [ngClass]="entry.progress.internalStatus === 'COMPLETED' ? 'text-green-700' : 'text-gray-600'">{{ stageStatusLabel(entry.progress.internalStatus) }}</p>
+            <ng-container *ngIf="entry.assessment as stage">
             <button *ngIf="canAssess(stage)" type="button" (click)="openAssessment(stage)"
               [disabled]="assessmentBusy"
               class="mt-3 min-h-[44px] w-full rounded-lg border border-braPurple px-3 py-2 text-sm text-braPurple disabled:opacity-50 sm:w-auto">
               Meu parecer nesta etapa
             </button>
+            </ng-container>
           </div>
           <section *ngIf="assessmentStage as stage" class="mt-6 min-w-0 rounded-xl border border-braPurple p-3 sm:p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -134,7 +137,7 @@
                       class="mt-2 w-full min-w-0 rounded-lg border p-2 text-base">
                       <option [ngValue]="null">Selecione...</option>
                       <option *ngFor="let option of question.options" [ngValue]="option.id">
-                        <span class="min-w-0 break-words">{{ option.label }}</span>
+                        {{ option.label }}
                       </option>
                     </select>
                     <div *ngSwitchCase="'MULTIPLE_CHOICE'" class="mt-2 space-y-2">

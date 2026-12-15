@@ -42,3 +42,22 @@ export function recruitmentVersionStatusLabel(value: string): string {
 export function recruitmentStageTypeLabel(value: string): string {
   return recruitmentStageTypes.find(item => item.value === value)?.label ?? 'Tipo não reconhecido';
 }
+
+const applicationStatuses: Readonly<Record<string, string>> = {
+  IN_PROGRESS: 'Em andamento', ON_HOLD: 'Em espera', AWAITING_PUBLICATION: 'Aguardando publicação',
+  APPROVED: 'Aprovada', REJECTED: 'Reprovada', WITHDRAWN: 'Desistência', CANCELLED: 'Cancelada'
+};
+
+const stageStatuses: Readonly<Record<string, string>> = {
+  PENDING: 'Pendente', IN_PROGRESS: 'Em andamento', AWAITING_CANDIDATE: 'Aguardando candidato',
+  AWAITING_REVIEW: 'Aguardando avaliação', AWAITING_PUBLICATION: 'Aguardando publicação',
+  COMPLETED: 'Concluída', SKIPPED: 'Ignorada', BLOCKED: 'Bloqueada'
+};
+
+export function recruitmentApplicationStatusLabel(value: string): string {
+  return labelFor(applicationStatuses, value, 'Situação não reconhecida');
+}
+
+export function recruitmentStageStatusLabel(value: string | null): string {
+  return value === null ? 'Sem registro de andamento' : labelFor(stageStatuses, value, 'Situação não reconhecida');
+}

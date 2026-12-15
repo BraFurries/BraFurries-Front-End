@@ -3,8 +3,10 @@ import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
   RecruitmentTrackingService, ReviewableRecruitmentProcess,
-  ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment
+  ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment, ReviewAnswerQuestion, ReviewStageProgress
 } from '../../../core/services/recruitment-tracking.service';
+
+import { recruitmentApplicationStatusLabel, recruitmentStageStatusLabel } from '../recrutamento/recruitment-labels';
 
 @Component({
   selector: 'app-triagem',
@@ -12,6 +14,8 @@ import {
   templateUrl: './triagem.component.html'
 })
 export class TriagemComponent implements OnInit, OnDestroy {
+  readonly applicationStatusLabel = recruitmentApplicationStatusLabel;
+  readonly stageStatusLabel = recruitmentStageStatusLabel;
   communityId: number | null = null;
   processes: ReviewableRecruitmentProcess[] = [];
   processId: number | null = null;
@@ -156,19 +160,49 @@ export class TriagemComponent implements OnInit, OnDestroy {
   get answerEntries(): { question: string; answer: string }[] {
     const answers = this.selected?.candidateAnswers;
     if (!answers) return [];
-    return Object.entries(answers).map(([question, value]) => ({
-      question,
-      answer: typeof value === 'string' ? value : JSON.stringify(value)
+    const questions = this.selected?.candidateQuestions ?? [];
+    const known = new Set(questions.map(question => question.id));
+    const entries = questions.map(question => ({
+      question: question.label || 'Pergunta sem título',
+      answer: this.formatAnswer(Object.prototype.hasOwnProperty.call(answers, question.id)
+        ? answers[question.id] : null, question)
+    }));
+    for (const [id, value] of Object.entries(answers)) {
+      if (!known.has(id)) entries.push({question: 'Pergunta indisponível (' + id + ')', answer: this.formatAnswer(value)});
+    }
+    return entries;
+  }
+
+  private formatAnswer(value: unknown, question?: ReviewAnswerQuestion): string {
+    if (value === null || value === undefined || value === '') return 'Não respondida';
+    if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+    if (Array.isArray(value)) return value.length
+      ? value.map(item => this.formatAnswer(item, question)).join(', ') : 'Não respondida';
+    if (typeof value === 'string') {
+      return question?.options?.find(option => option.id === value)?.label ?? value;
+    }
+    return typeof value === 'number' ? String(value) : JSON.stringify(value);
+  }
+
+  get progressEntries(): { progress: ReviewStageProgress; assessment: ReviewStage | null }[] {
+    const stages = this.selected?.stages ?? [];
+    const progress = this.selected?.stageProgress ?? stages;
+    return progress.map(item => ({
+      progress: item,
+      assessment: stages.find(stage => stage.stageId === item.stageId) ?? null
     }));
   }
 
   canAssess(stage: ReviewStage): boolean {
-    return stage.stageType !== 'AUTO_EVALUATION' &&
+    return !!this.selected?.stages.some(item => item.stageId === stage.stageId) && stage.stageType !== 'AUTO_EVALUATION' &&
       (stage.internalStatus === 'AWAITING_REVIEW' || stage.internalStatus === 'IN_PROGRESS');
   }
 
   openAssessment(stage: ReviewStage): void {
     if (this.communityId === null || !this.selected || !this.canAssess(stage)) return;
+    const assignedStage = this.selected.stages.find(item => item.stageId === stage.stageId)!;
+    if (!this.canAssess(assignedStage)) return;
+    stage = assignedStage;
     const communityId = this.communityId;
     const applicationId = this.selected.application.id;
     const current = ++this.generation;
