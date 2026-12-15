@@ -247,6 +247,76 @@ describe('RecrutamentoComponent', () => {
     expect(component.busy).toBeFalse();
   });
 
+  it('translates the stage type for display without changing the API value', () => {
+    expect(component.stageTypeLabel('ANALYSIS')).toBe('Análise');
+    expect(component.stageTypeLabel('AUTO_EVALUATION')).toBe('Avaliação automática');
+    expect(stage.stageType).toBe('AUTO_EVALUATION');
+  });
+
+  it('switches directly between stages of the same process without reloading the process', () => {
+    component.openProcess(7);
+    const other = {...stage, id:101, position:2};
+    component.process!.stages.push(other);
+    component.openStage(stage);
+    // Reading an empty form must not count as a change.
+    expect(component.activeQuestions).toEqual([]);
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+    service.definition.and.returnValue(of({...definition, id:101, position:2}));
+    component.openStage(other);
+    expect(component.activeStageId).toBe(101);
+    expect(component.selectedStage?.id).toBe(101);
+    expect(component.pendingStageNavigation).toBeNull();
+    expect(service.definition).toHaveBeenCalledWith(10,7,101);
+    expect(service.detail).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps unsaved edits until switching is explicitly confirmed', () => {
+    component.openProcess(7);
+    const other = {...stage, id:101, position:2};
+    component.process!.stages.push(other);
+    component.openStage(stage);
+    component.addQuestion();
+    component.openStage(other);
+    expect(component.pendingStageNavigation?.stageId).toBe(101);
+    expect(component.selectedStage?.id).toBe(100);
+    expect(service.definition).toHaveBeenCalledTimes(1);
+    component.pendingStageNavigation = null;
+    expect(component.activeQuestions.length).toBe(1);
+    component.openStage(other);
+    service.definition.and.returnValue(of({...definition,id:101,position:2}));
+    component.confirmStageNavigation();
+    expect(component.selectedStage?.id).toBe(101);
+    expect(component.pendingStageNavigation).toBeNull();
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+  });
+
+  it('warns when returning to the list would discard unsaved changes', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    component.selectedStage!.internalName = 'Alterado';
+    component.backToStages();
+    expect(component.pendingStageNavigation).toEqual({stageId:null});
+    expect(component.stageScreen).toBe('edit');
+    component.confirmStageNavigation();
+    expect(component.stageScreen).toBe('list');
+    expect(component.activeStageId).toBeNull();
+  });
+
+  it('blocks stage switching while a save is in flight', () => {
+    component.openProcess(7);
+    const other = {...stage, id:101, position:2};
+    component.process!.stages.push(other);
+    component.openStage(stage);
+    const pending = new Subject<RecruitmentStageDefinition>();
+    service.saveStage.and.returnValue(pending);
+    component.saveStage();
+    component.openStage(other);
+    expect(component.activeStageId).toBe(100);
+    expect(service.definition).toHaveBeenCalledTimes(1);
+    pending.next(definition);
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+  });
+
   it('provides independent candidate and staff questions', () => {
     component.openProcess(7);
     component.openStage(stage);

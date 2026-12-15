@@ -29,6 +29,16 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   busy = false;
   error = '';
   notice = '';
+  private attemptBaseline = this.attemptSnapshot();
+  private gradeBaseline = this.gradeSnapshot();
+
+  private attemptSnapshot(): string { return JSON.stringify([this.attempt, this.deadlineLocal]); }
+  private gradeSnapshot(): string { return JSON.stringify([this.grade, this.scoreReleaseLocal]); }
+
+  get hasUnsavedChanges(): boolean {
+    return this.attemptSnapshot() !== this.attemptBaseline || this.gradeSnapshot() !== this.gradeBaseline;
+  }
+
   private identity = '';
   private generation = 0;
   private readonly destroyed$ = new Subject<void>();
@@ -46,6 +56,8 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
     this.gradeConfigured=false;
     this.deadlineLocal='';
     this.scoreReleaseLocal='';
+    this.attemptBaseline=this.attemptSnapshot();
+    this.gradeBaseline=this.gradeSnapshot();
     this.loading=false;
     this.busy=false;
     this.error='';
@@ -68,6 +80,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.deadlineLocal=result.policy.deadlineAt
             ?this.toLocal(result.policy.deadlineAt):'';
           this.attemptConfigured=true;
+          this.attemptBaseline=this.attemptSnapshot();
           this.loading=false;
         },
         error:e=>{
@@ -84,6 +97,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.scoreReleaseLocal=result.policy.scoreReleaseAt
             ?this.toLocal(result.policy.scoreReleaseAt):'';
           this.gradeConfigured=true;
+          this.gradeBaseline=this.gradeSnapshot();
         },
         error:e=>{
           if(generation!==this.generation)return;
@@ -133,6 +147,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.busy=false;
           this.attemptConfigured=true;
           this.attempt={...receipt.policy};
+          this.attemptBaseline=this.attemptSnapshot();
           this.expectedRevision=receipt.draftRevision;
           this.saved.emit(receipt.draftRevision);
           this.notice='Política de tentativas salva. Confira a correção antes de publicar.';
@@ -162,6 +177,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           if(generation!==this.generation)return;
           this.busy=false;
           this.grade={...receipt.policy};
+          this.gradeBaseline=this.gradeSnapshot();
           this.gradeConfigured=true;
           this.expectedRevision=receipt.revision;
           this.saved.emit(receipt.revision);

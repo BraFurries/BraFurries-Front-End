@@ -196,7 +196,7 @@
             <button type="button" (click)="openStage(stage)" [disabled]="busy || loading || !canManage"
               class="min-w-0 flex-1 text-left hover:text-braPurple min-h-[44px]">
               <span class="block break-words font-archivo text-sm font-bold text-braDark md:text-base">{{ i + 1 }}. {{ stage.publicName }}</span>
-              <span class="text-xs text-gray-500">{{ stage.internalName }} · {{ stage.stageType }}</span>
+              <span class="text-xs text-gray-500">{{ stage.internalName }} · {{ stageTypeLabel(stage.stageType) }}</span>
             </button>
             <button type="button" (click)="moveStage(i,-1)" [disabled]="!canEdit || i === 0"
               class="rounded-lg border px-3 py-2 disabled:opacity-40 min-h-[44px]" [attr.aria-label]="'Subir ' + stage.publicName">↑</button>
@@ -239,11 +239,33 @@
           </div>
         </section>
 
+        <nav *ngIf="stageScreen === 'edit' && canManage" #stageRail aria-label="Alternar etapa em edição"
+          class="flex min-w-0 gap-2 overflow-x-auto px-0.5 py-1">
+          <button *ngFor="let stage of selected.stages; let i = index" type="button"
+            (click)="openStage(stage)" [disabled]="stageNavigationLocked"
+            [attr.aria-current]="activeStageId === stage.id ? 'step' : null"
+            [ngClass]="activeStageId === stage.id ? 'border-braPurple bg-braPurple text-white' : 'border-gray-200 bg-white text-braDark hover:border-braPurple hover:text-braPurple'"
+            class="min-h-11 max-w-[14rem] shrink-0 rounded-lg border px-3 py-2 text-left text-sm font-semibold shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple focus-visible:ring-offset-1 disabled:cursor-wait">
+            <span class="block break-words leading-snug">{{ i + 1 }}. {{ stage.publicName }}</span>
+            <span class="mt-0.5 block break-words text-xs font-normal opacity-80">{{ stageTypeLabel(stage.stageType) }}</span>
+          </button>
+        </nav>
+
+        <div *ngIf="pendingStageNavigation" role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p class="font-semibold">Há alterações não salvas nesta etapa.</p>
+          <p class="mt-1 text-xs">Deseja descartá-las antes de sair da edição?</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" (click)="pendingStageNavigation = null" class="min-h-11 rounded-lg border border-amber-300 bg-white px-3 text-sm font-semibold">Continuar editando</button>
+            <button type="button" (click)="confirmStageNavigation()" [disabled]="stageNavigationLocked"
+              class="min-h-11 rounded-lg bg-amber-800 px-3 text-sm font-semibold text-white disabled:opacity-50">Descartar e continuar</button>
+          </div>
+        </div>
+
         <section *ngIf="stageScreen === 'edit' && canManage && selectedStage as editor" class="overflow-hidden rounded-xl border border-braPurple/40 bg-white shadow-sm">
           <header class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 bg-purple-50 px-3 py-3 md:px-4">
             <div class="min-w-0 flex-1">
               <h3 class="break-words font-archivo text-base font-bold text-braPurple">{{ editor.position }}. {{ editor.publicName }}</h3>
-              <p class="mt-0.5 break-words text-xs text-gray-600">{{ editor.internalName }}</p>
+              <p class="mt-0.5 break-words text-xs text-gray-600">{{ editor.internalName }} · {{ stageTypeLabel(editor.stageType) }}</p>
             </div>
             <span class="rounded-md bg-white px-2 py-1 text-xs font-semibold text-braPurple">{{ selected.process.status === 'DRAFT' ? 'Em edição' : 'Selecionada' }}</span>
           </header>

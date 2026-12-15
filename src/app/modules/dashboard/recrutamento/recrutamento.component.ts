@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
@@ -19,7 +19,7 @@ type StageScreen = 'list' | 'create' | 'edit';
   standalone: false,
   templateUrl: './recrutamento.component.html'
 })
-export class RecrutamentoComponent implements OnInit, OnDestroy {
+export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly stageTypes: { value: RecruitmentStageType; label: string }[] = [
     { value: 'APPLICATION', label: 'Inscrição' },
     { value: 'ANALYSIS', label: 'Análise' },
@@ -48,6 +48,51 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   process: RecruitmentDraft | null = null;
   selectedStage: RecruitmentStageDefinition | null = null;
   stageScreen: StageScreen = 'list';
+  activeStageId: number | null = null;
+  pendingStageNavigation: { stageId: number | null } | null = null;
+  private stageBaseline = '';
+  private railScrollPending = false;
+  @ViewChild('stageRail') private stageRail?: ElementRef<HTMLElement>;
+
+  stageTypeLabel(type: RecruitmentStageType): string {
+    return this.stageTypes.find(item => item.value === type)?.label ?? 'Tipo não reconhecido';
+  }
+
+  ngAfterViewChecked(): void {
+    const rail = this.stageRail?.nativeElement;
+    if (!this.railScrollPending || !rail || typeof rail.getBoundingClientRect !== 'function') return;
+    const active = rail.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!active) return;
+    this.railScrollPending = false;
+    const bounds = rail.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.left < bounds.left) rail.scrollLeft += item.left - bounds.left;
+    else if (item.right > bounds.right) rail.scrollLeft += item.right - bounds.right;
+  }
+
+  private stageSnapshot(stage: RecruitmentStageDefinition): string {
+    return JSON.stringify([stage.internalName, stage.publicName, stage.stageType,
+      stage.candidateForm?.questions ?? [], stage.staffForm?.questions ?? []]);
+  }
+
+  get hasUnsavedStageChanges(): boolean {
+    return this.process?.process.status === 'DRAFT' && !!this.selectedStage
+      && (this.stageSnapshot(this.selectedStage) !== this.stageBaseline
+        || !!this.stagePolicy?.hasUnsavedChanges || !!this.examPolicy?.hasUnsavedChanges);
+  }
+
+  confirmStageNavigation(): void {
+    if (!this.pendingStageNavigation || this.stageNavigationLocked) return;
+    const targetId = this.pendingStageNavigation.stageId;
+    if (targetId === null) {
+      this.resetStageScreen();
+      this.error = '';
+      return;
+    }
+    const target = this.process?.stages.find(stage => stage.id === targetId);
+    if (target) this.openStage(target, true);
+    else this.pendingStageNavigation = null;
+  }
   @ViewChild(RecruitmentStagePolicyComponent) private stagePolicy?: RecruitmentStagePolicyComponent;
   @ViewChild(RecruitmentExamPolicyComponent) private examPolicy?: RecruitmentExamPolicyComponent;
 
@@ -73,12 +118,20 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
 
   backToStages(): void {
     if (!this.stageScreenActive || this.stageNavigationLocked) return;
+    if (this.stageScreen === 'edit' && this.hasUnsavedStageChanges) {
+      this.pendingStageNavigation = {stageId: null};
+      return;
+    }
     this.resetStageScreen();
     this.error = '';
   }
 
   private resetStageScreen(): void {
     this.stageScreen = 'list';
+    this.activeStageId = null;
+    this.pendingStageNavigation = null;
+    this.stageBaseline = '';
+    this.railScrollPending = false;
     this.selectedStage = null;
     this.newStageInternal = '';
     this.newStagePublic = '';
@@ -292,11 +345,20 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
       });
   }
 
-  openStage(stage: RecruitmentStage): void {
+  openStage(stage: RecruitmentStage, discardChanges = false): void {
     if (!this.canManage || !this.process || this.communityId === null || this.stageNavigationLocked
-        || this.stageScreenActive || !this.process.stages.some(item => item.id === stage.id)) return;
+        || this.stageScreen === 'create' || this.activeStageId === stage.id
+        || !this.process.stages.some(item => item.id === stage.id)) return;
+    if (this.stageScreen === 'edit' && !discardChanges && this.hasUnsavedStageChanges) {
+      this.pendingStageNavigation = {stageId: stage.id};
+      return;
+    }
+    this.pendingStageNavigation = null;
     this.adminSection = 'stages';
     this.stageScreen = 'edit';
+    this.activeStageId = stage.id;
+    this.railScrollPending = true;
+    this.stageBaseline = '';
     const communityId = this.communityId;
     const processId = this.process.process.id;
     const current = ++this.generation;
@@ -304,11 +366,13 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     this.removeStageId = null;
     this.loading = true;
     this.error = '';
+    this.notice = '';
     this.recruitment.definition(communityId, processId, stage.id)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: result => {
           if (current !== this.generation || !this.canManage || this.stageScreen !== 'edit') return;
           this.selectedStage = JSON.parse(JSON.stringify(result)) as RecruitmentStageDefinition;
+          this.stageBaseline = this.stageSnapshot(this.selectedStage);
           this.questionSequence = Date.now();
           this.audience = 'candidate';
           this.loading = false;
@@ -430,7 +494,10 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     }).pipe(takeUntil(this.destroyed$)).subscribe({
       next: updated => {
         if (current !== this.generation || !this.process) return;
-        if (this.canManage && this.stageScreen === 'edit' && this.selectedStage?.id === stageId) this.selectedStage = updated;
+        if (this.canManage && this.stageScreen === 'edit' && this.selectedStage?.id === stageId) {
+          this.selectedStage = updated;
+          this.stageBaseline = this.stageSnapshot(updated);
+        }
         this.process.process.draftRevision = updated.draftRevision;
         this.confirmPublication = false;
         this.refreshPublicationCheck();
