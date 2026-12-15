@@ -206,7 +206,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   punishmentPeriodOpen = false;
 
   private defaultEligibility(): RecruitmentEligibility {
-    return { minMembershipDays: 0, requiredRoleMode: 'ANY', requiredRoleIds: [], excludedRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] };
+    return { minMembershipDays: 0, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] };
   }
 
   private normalizeEligibility(rules: RecruitmentEligibility): RecruitmentEligibility {
@@ -214,7 +214,6 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       minMembershipDays: rules.minMembershipDays ?? 0,
       requiredRoleMode: rules.requiredRoleMode ?? 'ANY',
       requiredRoleIds: [...(rules.requiredRoleIds ?? [])],
-      excludedRoleIds: [...(rules.excludedRoleIds ?? [])],
       noActivePunishments: rules.noActivePunishments ?? false,
       punishmentFreeMonths: rules.punishmentFreeMonths ?? 0,
       networkRequirements: (rules.networkRequirements ?? []).map(item => ({...item}))
@@ -261,16 +260,25 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     return this.eligibilityOptions?.networks.find(network => network.networkType === type && network.id === id)?.name ?? type + ' #' + id;
   }
 
-  setRoleRequirement(kind: 'requiredRoleIds' | 'excludedRoleIds', id: number, checked: boolean): void {
-    if (!this.canEdit) return;
-    const ids = this.eligibility[kind];
-    this.eligibility[kind] = checked ? [...new Set([...ids,id])] : ids.filter(value => value !== id);
+  get roleRequirementMode(): 'NONE' | 'ANY' | 'ALL' {
+    return this.roleRequirementsOpen ? this.eligibility.requiredRoleMode : 'NONE';
   }
 
-  setRoleRequirementsOpen(open: boolean): void {
+  setRoleRequirement(id: number, checked: boolean): void {
+    if (!this.canEdit || !this.roleRequirementsOpen || !this.activeEligibilityRoles.some(role => role.id === id)) return;
+    const ids = this.eligibility.requiredRoleIds;
+    this.eligibility.requiredRoleIds = checked ? [...new Set([...ids,id])] : ids.filter(value => value !== id);
+  }
+
+  setRoleRequirementMode(mode: 'NONE' | 'ANY' | 'ALL'): void {
     if (!this.canEdit) return;
-    this.roleRequirementsOpen = open;
-    if (!open) { this.eligibility.requiredRoleIds = []; this.eligibility.excludedRoleIds = []; }
+    this.roleRequirementsOpen = mode !== 'NONE';
+    if (mode === 'NONE') {
+      this.eligibility.requiredRoleIds = [];
+      this.eligibility.requiredRoleMode = 'ANY';
+    } else {
+      this.eligibility.requiredRoleMode = mode;
+    }
   }
 
   setPunishmentPeriodOpen(open: boolean): void {
@@ -301,8 +309,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     const active = new Set(this.activeEligibilityRoles.map(role => role.id));
     return days(e.minMembershipDays,3650) && days(e.punishmentFreeMonths,120)
       && (!this.punishmentPeriodOpen || e.punishmentFreeMonths > 0)
-      && e.requiredRoleIds.every(id => active.has(id) && !e.excludedRoleIds.includes(id))
-      && e.excludedRoleIds.every(id => active.has(id))
+      && (!this.roleRequirementsOpen || e.requiredRoleIds.length > 0)
+      && e.requiredRoleIds.every(id => active.has(id))
       && e.networkRequirements.every(item => days(item.minDays,3650) &&
         this.eligibilityOptions?.networks.some(network => network.verifiable && network.id === item.networkId && network.networkType === item.networkType));
   }
@@ -769,7 +777,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           this.eligibilityLoaded = true;
           if (check.configuredEligibility) {
             this.eligibility = this.normalizeEligibility(check.configuredEligibility);
-            this.roleRequirementsOpen = !!(this.eligibility.requiredRoleIds.length || this.eligibility.excludedRoleIds.length);
+            this.roleRequirementsOpen = !!this.eligibility.requiredRoleIds.length;
             this.punishmentPeriodOpen = this.eligibility.punishmentFreeMonths > 0;
           }
           if (!this.termsDirty) this.termsText = check.configuredTermsText ?? '';

@@ -105,8 +105,8 @@
                   <div><dt class="text-xs text-gray-500">Tempo mínimo na Community</dt><dd class="font-semibold">{{ rules.minMembershipDays }} dias</dd></div>
                   <div><dt class="text-xs text-gray-500">Sem punições ativas</dt><dd class="font-semibold">{{ rules.noActivePunishments ? 'Sim' : 'Não' }}</dd></div>
                   <div><dt class="text-xs text-gray-500">Período sem punições</dt><dd class="font-semibold">{{ rules.punishmentFreeMonths || 0 }} meses</dd></div>
+                  <div *ngIf="!rules.requiredRoleIds?.length"><dt class="text-xs text-gray-500">Cargos internos</dt><dd class="font-semibold">Nenhum obrigatório</dd></div>
                   <div *ngIf="rules.requiredRoleIds?.length"><dt class="text-xs text-gray-500">Cargos obrigatórios ({{ rules.requiredRoleMode === 'ALL' ? 'todos' : 'qualquer um' }})</dt><dd *ngFor="let id of rules.requiredRoleIds" class="font-semibold break-words">{{ roleLabel(id) }}</dd></div>
-                  <div *ngIf="rules.excludedRoleIds?.length"><dt class="text-xs text-gray-500">Cargos impeditivos</dt><dd *ngFor="let id of rules.excludedRoleIds" class="font-semibold break-words">{{ roleLabel(id) }}</dd></div>
                   <div *ngFor="let network of rules.networkRequirements || []"><dt class="text-xs text-gray-500">{{ networkLabel(network.networkType, network.networkId) }}</dt><dd class="font-semibold">{{ network.minDays }} dias de presença contínua</dd></div>
                 </dl>
                 <ng-template #missingEligibility><p class="mt-2 text-sm text-gray-500">Requisitos não registrados nesta versão.</p></ng-template>
@@ -162,31 +162,26 @@
 
             <div class="mt-4 space-y-2 border-t border-gray-100 pt-3">
               <h4 class="font-archivo text-sm font-bold">Cargos internos do Time</h4>
-              <label class="flex min-h-11 items-center gap-2 text-sm">
-                <input class="h-5 w-5 shrink-0" type="checkbox" [ngModel]="roleRequirementsOpen"
-                  (ngModelChange)="setRoleRequirementsOpen($event)" [disabled]="busy || !eligibilityOptions"> Restringir por cargo interno
-              </label>
-              <div *ngIf="roleRequirementsOpen" class="space-y-3 rounded-lg bg-gray-50 p-3">
-                <label class="block text-sm font-semibold">Cargos obrigatórios
-                  <select [(ngModel)]="eligibility.requiredRoleMode" [disabled]="busy" class="mt-1 w-full rounded-lg border bg-white p-2 text-base">
-                    <option value="ANY">Possuir pelo menos um</option><option value="ALL">Possuir todos</option>
-                  </select>
+              <div class="grid gap-2" role="radiogroup" aria-label="Requisito de cargo interno">
+                <label *ngFor="let option of [{value:'NONE',label:'Não exigir cargo interno'},{value:'ANY',label:'Possuir pelo menos um dos cargos selecionados'},{value:'ALL',label:'Possuir todos os cargos selecionados'}]"
+                  class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm"
+                  [class.border-braPurple]="roleRequirementMode === option.value" [class.bg-purple-50]="roleRequirementMode === option.value">
+                  <input class="h-4 w-4 shrink-0 accent-braPurple" type="radio" name="roleRequirementMode"
+                    [checked]="roleRequirementMode === option.value" (change)="setRoleRequirementMode($any(option.value))"
+                    [disabled]="busy || !eligibilityOptions"> {{ option.label }}
                 </label>
+              </div>
+              <div *ngIf="roleRequirementsOpen" class="space-y-2 rounded-lg bg-gray-50 p-3">
+                <h5 class="font-archivo text-sm font-bold">Selecione os cargos internos</h5>
                 <div class="grid gap-1 sm:grid-cols-2">
                   <label *ngFor="let role of activeEligibilityRoles" class="flex min-h-11 items-center gap-2 break-words text-sm">
                     <input class="h-5 w-5 shrink-0" type="checkbox" [checked]="eligibility.requiredRoleIds.includes(role.id)"
-                      (change)="setRoleRequirement('requiredRoleIds',role.id,$any($event.target).checked)" [disabled]="busy || eligibility.excludedRoleIds.includes(role.id)"> {{ role.name }}
-                  </label>
-                </div>
-                <h5 class="font-archivo text-sm font-bold">Cargos impeditivos</h5>
-                <div class="grid gap-1 sm:grid-cols-2">
-                  <label *ngFor="let role of activeEligibilityRoles" class="flex min-h-11 items-center gap-2 break-words text-sm">
-                    <input class="h-5 w-5 shrink-0" type="checkbox" [checked]="eligibility.excludedRoleIds.includes(role.id)"
-                      (change)="setRoleRequirement('excludedRoleIds',role.id,$any($event.target).checked)" [disabled]="busy || eligibility.requiredRoleIds.includes(role.id)"> {{ role.name }}
+                      (change)="setRoleRequirement(role.id,$any($event.target).checked)" [disabled]="busy"> {{ role.name }}
                   </label>
                 </div>
                 <p *ngIf="!activeEligibilityRoles.length" class="text-xs text-gray-500">Nenhum cargo interno ativo disponível.</p>
-                <p *ngIf="!eligibilityValid && eligibilityOptions" class="text-xs text-amber-800">Confira os requisitos. Para remover cargos indisponíveis, desative e reative a restrição.</p>
+                <p *ngIf="!eligibility.requiredRoleIds.length" class="text-xs text-amber-800">Selecione ao menos um cargo ou escolha não exigir cargo interno.</p>
+                <p *ngIf="eligibility.requiredRoleIds.length && !eligibilityValid && eligibilityOptions" class="text-xs text-gray-500">Confira os requisitos. Para remover cargos indisponíveis, escolha não exigir cargo interno e configure novamente.</p>
               </div>
             </div>
             <div class="mt-4 space-y-2 border-t border-gray-100 pt-3">

@@ -87,7 +87,6 @@ export interface RecruitmentEligibility {
   minMembershipDays: number;
   requiredRoleMode: 'ANY' | 'ALL';
   requiredRoleIds: number[];
-  excludedRoleIds: number[];
   noActivePunishments: boolean;
   punishmentFreeMonths: number;
   networkRequirements: RecruitmentNetworkRequirement[];
