@@ -259,6 +259,10 @@ describe('ServidoresComponent', () => {
     component.activeSection = 'bump';
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.coddy-sticky-save')).toBeNull();
+    component.mutationInFlight = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.coddy-sticky-save')).toBeNull();
+    component.mutationInFlight = false;
     component.bumpDraft!.processing.channelId = '2';
     component.bumpDraft!.warning.messages = ['novo aviso'];
     fixture.detectChanges();
