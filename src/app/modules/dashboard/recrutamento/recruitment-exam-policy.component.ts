@@ -18,6 +18,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   @Input() expectedRevision = 0;
   @Input() editable = false;
   @Input() readOnly = false;
+  @Input() consolidated = false;
   @Output() saved = new EventEmitter<number>();
 
   attempt: AttemptPolicy = this.defaultAttempt();
@@ -124,7 +125,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.attempt.maxFocusLosses>=1 && this.attempt.maxFocusLosses<=10));
   }
   get canSaveGrade():boolean {
-    return this.canSaveAttempt && this.attemptConfigured &&
+    return this.canSaveAttempt && (this.consolidated || this.attemptConfigured) &&
       Number.isFinite(this.grade.passingPercentage) &&
       this.grade.passingPercentage>=1 && this.grade.passingPercentage<=100 &&
       Math.round(this.grade.passingPercentage*100)/100===this.grade.passingPercentage &&
@@ -134,6 +135,29 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
         (this.grade.scoreVisibility==='AT_TIME' && !!this.scoreReleaseLocal &&
           Number.isFinite(new Date(this.scoreReleaseLocal).getTime()) &&
           new Date(this.scoreReleaseLocal).getTime()>Date.now()));
+  }
+
+  get canSaveCombined(): boolean {
+    if (this.error || this.loading || this.gradeLoading || !this.canSaveAttempt) return false;
+    const attemptChanged = !this.attemptConfigured || this.attemptSnapshot() !== this.attemptBaseline;
+    const gradeChanged = !this.gradeConfigured || this.gradeSnapshot() !== this.gradeBaseline;
+    return (!attemptChanged || !this.deadlineLocal || (Number.isFinite(new Date(this.deadlineLocal).getTime()) && new Date(this.deadlineLocal).getTime() > Date.now()))
+      && (!gradeChanged || this.canSaveGrade);
+  }
+
+  combinedAttempt(): AttemptPolicy | null {
+    if (this.attemptConfigured && this.attemptSnapshot() === this.attemptBaseline) return null;
+    return {...this.attempt,deadlineAt:this.deadlineLocal ? new Date(this.deadlineLocal).toISOString() : null};
+  }
+
+  combinedGrade(): GradePolicy | null {
+    if (this.gradeConfigured && this.gradeSnapshot() === this.gradeBaseline) return null;
+    return {...this.grade,scoreReleaseAt:this.grade.scoreVisibility==='AT_TIME' ? new Date(this.scoreReleaseLocal).toISOString() : null};
+  }
+
+  markCombinedSaved(attemptSaved: boolean, gradeSaved: boolean): void {
+    if (attemptSaved) { this.attemptConfigured = true; this.attemptBaseline = this.attemptSnapshot(); }
+    if (gradeSaved) { this.gradeConfigured = true; this.gradeBaseline = this.gradeSnapshot(); }
   }
 
   saveAttempts():void {

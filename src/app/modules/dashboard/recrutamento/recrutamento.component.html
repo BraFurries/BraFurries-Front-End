@@ -21,7 +21,7 @@
       <aside class="min-w-0 self-start rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
         <h2 class="font-archivo text-sm font-bold text-braDark md:text-base">Seleções</h2>
         <label *ngIf="processes.length" class="mt-3 block text-sm xl:hidden">Processo selecionado
-          <select [ngModel]="activeProcessId" (ngModelChange)="openProcess($event)" [disabled]="stageNavigationLocked || stageScreenActive"
+          <select [ngModel]="activeProcessId" (ngModelChange)="openProcess($event)" [disabled]="stageNavigationLocked || stageScreenActive || hasUnsavedConfiguration"
             class="mt-1 w-full min-w-0 rounded-lg border bg-white p-3 text-base">
             <option [ngValue]="null" disabled>Selecione um processo</option>
             <option *ngFor="let item of processes" [ngValue]="item.id">{{ item.title }} · {{ processStatusLabel(item.status) }}</option>
@@ -30,7 +30,7 @@
         <div class="hidden xl:block">
         <button *ngFor="let item of processes" type="button"
           (click)="openProcess(item.id)"
-          [disabled]="stageNavigationLocked || stageScreenActive"
+          [disabled]="stageNavigationLocked || stageScreenActive || hasUnsavedConfiguration"
           class="mt-2 w-full rounded-xl border p-3 text-left text-sm hover:border-braPurple min-w-0 min-h-[44px]"
           [class.border-braPurple]="activeProcessId === item.id">
           <span class="block font-bold">{{ item.title }}</span>
@@ -48,7 +48,7 @@
           <label class="mt-3 block text-sm" for="recruitment-description">Descrição</label>
           <textarea id="recruitment-description" [(ngModel)]="newDescription" rows="2" [disabled]="busy"
             class="mt-1 w-full rounded-lg border border-gray-300 p-2 min-w-0 text-base"></textarea>
-          <button type="button" (click)="createProcess()" [disabled]="busy || !newTitle.trim()"
+          <button type="button" (click)="createProcess()" [disabled]="busy || hasUnsavedConfiguration || !newTitle.trim()"
             class="mt-3 w-full rounded-xl bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50 min-h-[44px]">
             Criar rascunho
           </button>
@@ -71,7 +71,7 @@
         </section>
 
         <app-dashboard-navigation mode="sections" [tabs]="adminTabs" [selectedTab]="adminSection"
-          navigationLabel="Áreas do processo seletivo" [disabled]="stageNavigationLocked || stageScreenActive" (sectionChange)="selectAdminSection($event)">
+          navigationLabel="Áreas do processo seletivo" [disabled]="stageNavigationLocked || stageScreenActive || hasUnsavedConfiguration" (sectionChange)="selectAdminSection($event)">
         </app-dashboard-navigation>
         <div [class.hidden]="adminSection !== 'reviewers'">
         <app-recruitment-reviewers *ngIf="canManage"
@@ -134,14 +134,9 @@
               O candidato deverá aceitar exatamente esta versão. Os termos
               ficam congelados após a publicação.
             </p>
-            <textarea [(ngModel)]="termsText" (ngModelChange)="termsDirty = true" [disabled]="busy" maxlength="12000" rows="5"
+            <textarea [(ngModel)]="termsText" (ngModelChange)="termsDirty = true" [disabled]="busy || !eligibilityLoaded" maxlength="12000" rows="5"
               aria-label="Termos de participação" class="mt-3 w-full rounded-lg border p-3 min-w-0 text-base"
               placeholder="Escreva os termos de participação na seleção."></textarea>
-            <button type="button" (click)="saveTerms()"
-              [disabled]="!canEdit || termsText.trim().length < 20 || termsText.trim().length > 12000"
-              class="mt-2 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40">
-              Salvar termos
-            </button>
           </div>
           <div *ngIf="canManage" class="mt-4 rounded-xl border p-3 sm:p-4">
             <h3 class="font-archivo text-base font-bold text-braDark">Requisitos de inscrição</h3>
@@ -211,13 +206,19 @@
               <p *ngIf="eligibilityOptions && !eligibilityOptions.networks.length" class="text-xs text-gray-500">Nenhuma rede verificável disponível.</p>
               <p *ngIf="eligibilityOptions && eligibilityOptions.networks.length && !availableEligibilityNetworks.length && !eligibility.networkRequirements.length" class="text-xs text-gray-500">A sincronização da rede precisa estar saudável para configurar o requisito.</p>
             </div>
-            <button type="button" (click)="saveEligibility()" [disabled]="!canEdit || !eligibilityValid"
-              class="mt-4 min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40 sm:w-auto">
-              Salvar requisitos
-            </button>
             </fieldset>
           </div>
 
+          <div *ngIf="canManage" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-100 bg-purple-50 p-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-braDark">{{ hasUnsavedConfiguration ? 'Alterações não salvas' : 'Configurações do rascunho' }}</p>
+              <p class="text-xs text-gray-600">Termos e requisitos são salvos juntos, sem publicar a seleção.</p>
+            </div>
+            <div class="flex w-full flex-wrap gap-2 sm:w-auto">
+              <button *ngIf="hasUnsavedConfiguration" type="button" (click)="discardConfigurationChanges()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-3 text-sm font-semibold">Descartar</button>
+              <button type="button" (click)="saveConfiguration()" [disabled]="!canSaveConfiguration" class="min-h-11 flex-1 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40 sm:flex-none"> {{ busy ? 'Salvando...' : 'Salvar configurações' }} </button>
+            </div>
+          </div>
           <div *ngIf="publicationCheck as check" class="mt-4 rounded-xl border p-3 sm:p-4">
             <p class="font-bold" [class.text-green-700]="check.ready"
               [class.text-amber-700]="!check.ready">
@@ -236,7 +237,7 @@
                 ficará imutável, privada e com inscrições fechadas.</span>
             </label>
             <button type="button" (click)="publishProcess()"
-              [disabled]="busy || !confirmPublication || !publicationCheck?.ready ||
+              [disabled]="busy || hasUnsavedConfiguration || !confirmPublication || !publicationCheck?.ready ||
                 publicationCheck?.draftRevision !== selected.process.draftRevision"
               class="mt-3 rounded-xl bg-braPurple px-5 py-3 font-bold text-white disabled:opacity-40 min-h-[44px] w-full sm:w-auto">
               Publicar definição da seleção
@@ -384,7 +385,7 @@
             [stageType]="editor.stageType"
             [expectedRevision]="selected.process.draftRevision"
             [editable]="canEdit"
-            (saved)="policySaved($event)">
+            [consolidated]="true">
           </app-recruitment-stage-policy>
           <app-recruitment-exam-policy
             *ngIf="canManage && editor.stageType === 'AUTO_EVALUATION'"
@@ -395,7 +396,7 @@
             [stageType]="editor.stageType"
             [expectedRevision]="selected.process.draftRevision"
             [editable]="canEdit"
-            (saved)="policySaved($event)">
+            [consolidated]="true">
           </app-recruitment-exam-policy>
 
           <p *ngIf="selected.process.status !== 'DRAFT' && !canManage" class="mt-3 text-sm text-gray-500">A consulta às políticas internas exige permissão de gestão.</p>
@@ -513,9 +514,9 @@
           </button>
           <div class="mt-6 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
             <span class="text-xs text-gray-500">Até 60 perguntas por formulário · alterações salvas somente ao confirmar</span>
-            <button type="button" (click)="saveStage()" [disabled]="!canEdit || stageNavigationLocked"
+            <button type="button" (click)="saveStage()" [disabled]="!canSaveStage"
               class="rounded-xl bg-braPurple px-5 py-3 font-bold text-white disabled:opacity-40 min-h-[44px] w-full sm:w-auto">
-              Salvar etapa
+              {{ busy ? 'Salvando...' : 'Salvar configurações da etapa' }}
             </button>
           </div>
           </ng-container>

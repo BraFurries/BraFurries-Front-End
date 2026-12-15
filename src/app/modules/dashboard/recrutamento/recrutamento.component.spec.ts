@@ -52,7 +52,7 @@ describe('RecrutamentoComponent', () => {
     } as CommunityContextService;
     service = jasmine.createSpyObj('RecruitmentDraftsService',
       ['list', 'create', 'detail', 'appendStage', 'definition', 'saveStage', 'reorder', 'removeStage',
-        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
+        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
     service.list.and.returnValue(of([{ ...process }]));
     service.detail.and.returnValue(of({ process: { ...process }, stages: [{ ...stage }] }));
     service.definition.and.returnValue(of(definition));
@@ -70,7 +70,7 @@ describe('RecrutamentoComponent', () => {
       processVersionId:30, versionNumber:1, configuredEligibility:{minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: []},
       configuredTermsText:'Termos publicados', enrollmentStartsAt:null, enrollmentEndsAt:null
     }));
-    service.configureEligibility.and.returnValue(of({
+    service.saveConfiguration.and.returnValue(of({
       processId: 7, processVersionId: 30, draftRevision: 1, ready: true,
       stageCount: 1, blockers: [],
       configuredEligibility: { minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] },
@@ -435,8 +435,8 @@ describe('RecrutamentoComponent', () => {
     service.previewPublication.and.returnValue(pending);
     component.openProcess(7);
     expect(component.eligibilityValid).toBeFalse();
-    component.saveEligibility();
-    expect(service.configureEligibility).not.toHaveBeenCalled();
+    component.saveConfiguration();
+    expect(service.saveConfiguration).not.toHaveBeenCalled();
   });
 
   it('configures scoped roles, punishment history and verified network independently', () => {
@@ -459,14 +459,16 @@ describe('RecrutamentoComponent', () => {
     expect(component.eligibilityValid).toBeTrue();
   });
 
-  it('configures eligibility with expected revision and refreshes preflight', () => {
+  it('saves terms and eligibility together with the current revision', () => {
     component.openProcess(7);
     expect(service.previewPublication).toHaveBeenCalledOnceWith(10, 7);
     component.eligibility.minMembershipDays = 30;
-    component.saveEligibility();
-    expect(service.configureEligibility).toHaveBeenCalledOnceWith(10, 7, 0, {
+    component.termsText = 'Termos atuais da seleção.';
+    component.saveConfiguration();
+    expect(service.saveConfiguration).toHaveBeenCalledOnceWith(10, 7, 0, {
       minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: []
-    });
+    },'Termos atuais da seleção.');
+    expect(component.hasUnsavedConfiguration).toBeFalse();
     expect(component.process?.process.draftRevision).toBe(1);
   });
 

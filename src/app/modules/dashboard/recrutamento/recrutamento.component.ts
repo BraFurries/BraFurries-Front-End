@@ -198,6 +198,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   canPublish = false;
   publicationCheck: RecruitmentPublicationCheck | null = null;
   eligibility: RecruitmentEligibility = this.defaultEligibility();
+  private eligibilityBaseline = JSON.stringify(this.eligibility);
+  private termsBaseline = '';
   eligibilityOptions: RecruitmentEligibilityOptions | null = null;
   eligibilityOptionsLoading = false;
   eligibilityLoaded = false;
@@ -228,6 +230,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.roleRequirementsOpen = false;
     this.punishmentPeriodOpen = false;
     this.eligibility = this.defaultEligibility();
+    this.eligibilityBaseline = JSON.stringify(this.eligibility);
+    this.termsBaseline = '';
   }
 
   loadEligibilityOptions(): void {
@@ -314,6 +318,42 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       && e.networkRequirements.every(item => days(item.minDays,3650) &&
         this.eligibilityOptions?.networks.some(network => network.verifiable && network.id === item.networkId && network.networkType === item.networkType));
   }
+  private get eligibilityChanged(): boolean {
+    return JSON.stringify(this.eligibility) !== this.eligibilityBaseline || (this.roleRequirementsOpen && !this.eligibility.requiredRoleIds.length);
+  }
+
+  get hasUnsavedConfiguration(): boolean {
+    return this.process?.process.status === 'DRAFT' && this.canManage && this.eligibilityLoaded
+      && (this.eligibilityChanged || this.termsText.trim() !== this.termsBaseline);
+  }
+
+  get canSaveConfiguration(): boolean {
+    const terms = this.termsText.trim();
+    const changedTerms = terms !== this.termsBaseline;
+    return this.canEdit && !this.revisionConflict && this.eligibilityValid
+      && (!changedTerms || (terms.length >= 20 && terms.length <= 12000))
+      && (this.hasUnsavedConfiguration || !this.publicationCheck?.configuredEligibility);
+  }
+
+  private applyConfiguration(check: RecruitmentPublicationCheck, preserveEdits: boolean): void {
+    const keepEligibility = preserveEdits && this.eligibilityLoaded && this.eligibilityChanged;
+    const keepTerms = preserveEdits && this.eligibilityLoaded && this.termsText.trim() !== this.termsBaseline;
+    const rules = check.configuredEligibility ? this.normalizeEligibility(check.configuredEligibility) : this.defaultEligibility();
+    this.eligibilityBaseline = JSON.stringify(rules);
+    this.termsBaseline = (check.configuredTermsText ?? '').trim();
+    if (!keepEligibility) {
+      this.eligibility = rules;
+      this.roleRequirementsOpen = !!rules.requiredRoleIds.length;
+      this.punishmentPeriodOpen = rules.punishmentFreeMonths > 0;
+    }
+    if (!keepTerms) { this.termsText = check.configuredTermsText ?? ''; this.termsDirty = false; }
+    this.eligibilityLoaded = true;
+  }
+
+  discardConfigurationChanges(): void {
+    if (!this.busy && this.publicationCheck) this.applyConfiguration(this.publicationCheck,false);
+  }
+
   confirmPublication = false;
   termsText = '';
   termsDirty = false;
@@ -415,7 +455,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
 
   createProcess(): void {
     const id = this.communityId;
-    if (id === null || !this.canManage || this.stageNavigationLocked || this.stageScreenActive || !this.newTitle.trim()) return;
+    if (id === null || !this.canManage || this.stageNavigationLocked || this.stageScreenActive || this.hasUnsavedConfiguration || !this.newTitle.trim()) return;
     this.busy = true;
     this.error = '';
     const current = this.generation;
@@ -437,9 +477,9 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       });
   }
 
-  openProcess(processId: number): void {
+  openProcess(processId: number, discardChanges = false): void {
     const id = this.communityId;
-    if (id === null || this.stageNavigationLocked || this.stageScreenActive) return;
+    if (id === null || this.stageNavigationLocked || this.stageScreenActive || (!discardChanges && this.hasUnsavedConfiguration)) return;
     this.adminSection = 'configuration';
     this.resetStageScreen();
     this.process = null;
@@ -645,12 +685,21 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.notice = 'Política desta etapa salva. Revalide antes de publicar.';
   }
 
+  get canSaveStage(): boolean {
+    if (!this.canEdit || this.revisionConflict || this.stageNavigationLocked || !this.selectedStage) return false;
+    if (this.isAutomatic) return !this.examPolicy || this.examPolicy.canSaveCombined;
+    return !this.stagePolicy || this.stagePolicy.canSave;
+  }
+
   saveStage(): void {
-    if (!this.canEdit || this.stageNavigationLocked || this.stageScreen !== 'edit' || !this.selectedStage || !this.process || this.communityId === null) return;
+    if (!this.canSaveStage || this.stageNavigationLocked || this.stageScreen !== 'edit' || !this.selectedStage || !this.process || this.communityId === null) return;
     const communityId = this.communityId;
     const processId = this.process.process.id;
     const stageId = this.selectedStage.id;
     const definition: RecruitmentStageDefinition = JSON.parse(JSON.stringify(this.selectedStage));
+    const decision = !this.isAutomatic && this.stagePolicy?.hasUnsavedChanges ? {...this.stagePolicy.policy} : null;
+    const attempt = this.isAutomatic ? this.examPolicy?.combinedAttempt() ?? null : null;
+    const grade = this.isAutomatic ? this.examPolicy?.combinedGrade() ?? null : null;
     this.busy = true;
     this.error = '';
     this.notice = '';
@@ -662,12 +711,14 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       stageType: definition.stageType,
       candidateForm: definition.candidateForm,
       staffForm: definition.staffForm
-    }).pipe(takeUntil(this.destroyed$)).subscribe({
+    }, decision, attempt, grade).pipe(takeUntil(this.destroyed$)).subscribe({
       next: updated => {
         if (current !== this.generation || !this.process) return;
         if (this.canManage && this.stageScreen === 'edit' && this.selectedStage?.id === stageId) {
           this.selectedStage = updated;
           this.stageBaseline = this.stageSnapshot(updated);
+          if (decision) this.stagePolicy?.markCombinedSaved();
+          this.examPolicy?.markCombinedSaved(!!attempt,!!grade);
         }
         this.process.process.draftRevision = updated.draftRevision;
         this.confirmPublication = false;
@@ -679,7 +730,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           item.stageType = updated.stageType;
         }
         this.busy = false;
-        this.notice = 'Etapa e formulários salvos no rascunho.';
+        this.notice = 'Todas as configurações da etapa foram salvas.';
       },
       error: error => {
         if (current !== this.generation) return;
@@ -752,7 +803,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   reloadAfterConflict(): void {
     if (!this.revisionConflict || !this.process || this.stageNavigationLocked) return;
     this.resetStageScreen();
-    this.openProcess(this.process.process.id);
+    this.openProcess(this.process.process.id, true);
   }
 
   refreshPublicationCheck(): void {
@@ -774,13 +825,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
             return;
           }
           this.publicationCheck = check;
-          this.eligibilityLoaded = true;
-          if (check.configuredEligibility) {
-            this.eligibility = this.normalizeEligibility(check.configuredEligibility);
-            this.roleRequirementsOpen = !!this.eligibility.requiredRoleIds.length;
-            this.punishmentPeriodOpen = this.eligibility.punishmentFreeMonths > 0;
-          }
-          if (!this.termsDirty) this.termsText = check.configuredTermsText ?? '';
+          this.applyConfiguration(check,true);
         },
         error: error => {
           if (current !== this.generation) return;
@@ -790,23 +835,28 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       });
   }
 
-  saveEligibility(): void {
-    if (!this.canEdit || !this.eligibilityValid || !this.process || this.communityId === null) return;
+  saveConfiguration(): void {
+    if (!this.canSaveConfiguration || !this.process || this.communityId === null) return;
     const processId = this.process.process.id;
     const revision = this.process.process.draftRevision;
     const communityId = this.communityId;
+    const rules = this.eligibilityChanged || !this.publicationCheck?.configuredEligibility
+      ? this.normalizeEligibility(this.eligibility) : null;
+    const terms = this.termsText.trim() !== this.termsBaseline ? this.termsText.trim() : null;
     this.busy = true;
     this.error = '';
+    this.notice = '';
     const current = this.generation;
-    this.recruitment.configureEligibility(communityId, processId, revision, this.normalizeEligibility(this.eligibility))
+    this.recruitment.saveConfiguration(communityId,processId,revision,rules,terms)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: check => {
           if (current !== this.generation || !this.process) return;
           this.process.process.draftRevision = check.draftRevision;
           this.publicationCheck = check;
+          this.applyConfiguration(check,false);
           this.confirmPublication = false;
           this.busy = false;
-          this.notice = 'Requisitos de elegibilidade salvos.';
+          this.notice = 'Configurações salvas no rascunho.';
         },
         error: error => {
           if (current !== this.generation) return;
@@ -814,34 +864,6 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           this.error = this.apiError(error);
         }
       });
-  }
-
-  saveTerms(): void {
-    if (!this.canEdit || !this.process || this.communityId === null
-        || this.termsText.trim().length < 20 || this.termsText.trim().length > 12000) return;
-    const processId = this.process.process.id;
-    const current = this.generation;
-    this.busy = true;
-    this.error = '';
-    this.recruitment.configureTerms(
-      this.communityId, processId, this.process.process.draftRevision,
-      this.termsText.trim()
-    ).pipe(takeUntil(this.destroyed$)).subscribe({
-      next: check => {
-        if (current !== this.generation || !this.process) return;
-        this.process.process.draftRevision = check.draftRevision;
-        this.publicationCheck = check;
-        this.termsDirty = false;
-        this.confirmPublication = false;
-        this.busy = false;
-        this.notice = 'Termos salvos na versão do rascunho.';
-      },
-      error: error => {
-        if (current !== this.generation) return;
-        this.busy = false;
-        this.error = this.apiError(error);
-      }
-    });
   }
 
   openEnrollment(): void {
@@ -882,7 +904,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
 
   publishProcess(): void {
-    if (!this.canPublish || this.busy || !this.confirmPublication
+    if (!this.canPublish || this.busy || this.hasUnsavedConfiguration || !this.confirmPublication
         || !this.process || this.communityId === null
         || this.process.process.status !== 'DRAFT'
         || !this.publicationCheck?.ready

@@ -13,23 +13,23 @@
     <label class="block text-sm font-bold">
       Máximo de tentativas (1–5)
       <input type="number" min="1" max="5" step="1" [(ngModel)]="attempt.maxAttempts"
-        [disabled]="!editable || busy"
+        [disabled]="!editable || busy || loading || gradeLoading"
         class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
     </label>
     <label class="block text-sm font-bold">
       Duração de cada tentativa (segundos, 60–14400)
       <input type="number" min="60" max="14400" step="60"
-        [(ngModel)]="attempt.timeLimitSeconds" [disabled]="!editable || busy"
+        [(ngModel)]="attempt.timeLimitSeconds" [disabled]="!editable || busy || loading || gradeLoading"
         class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
     </label>
     <label class="block text-sm font-bold">
       Data limite da etapa (opcional)
-      <input type="datetime-local" [(ngModel)]="deadlineLocal" [disabled]="!editable || busy"
+      <input type="datetime-local" [(ngModel)]="deadlineLocal" [disabled]="!editable || busy || loading || gradeLoading"
         class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
     </label>
     <label class="block text-sm font-bold">
       Política ao encerrar o prazo
-      <select [(ngModel)]="attempt.hardDeadline" [disabled]="!editable || busy"
+      <select [(ngModel)]="attempt.hardDeadline" [disabled]="!editable || busy || loading || gradeLoading"
         class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
         <option [ngValue]="true">Rígido — interrompe tentativas</option>
         <option [ngValue]="false">Flexível — conclui tentativas iniciadas</option>
@@ -39,7 +39,7 @@
   <div class="mt-4 grid gap-4 sm:grid-cols-2">
     <label class="block text-sm font-bold">
       Bloquear a prova após quantas saídas da tela
-      <select [(ngModel)]="attempt.maxFocusLosses" [disabled]="!editable || busy"
+      <select [(ngModel)]="attempt.maxFocusLosses" [disabled]="!editable || busy || loading || gradeLoading"
         class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
         <option [ngValue]="null">Desabilitado (padrão)</option>
         <option *ngFor="let n of [1,2,3,4,5,6,7,8,9,10]" [ngValue]="n">
@@ -49,7 +49,7 @@
     </label>
     <label class="flex items-start gap-3 self-end text-sm">
       <input class="h-5 w-5 shrink-0" type="checkbox" [(ngModel)]="attempt.blockCopy"
-        [disabled]="!editable || busy">
+        [disabled]="!editable || busy || loading || gradeLoading">
       <span><strong>Dificultar cópia da prova</strong>
         (texto não selecionável, copiar, recortar e menu de contexto)</span>
     </label>
@@ -61,7 +61,7 @@
     Essas medidas são dissuasivas e podem produzir falsos positivos; não impedem fotos,
     captura de tela, uso de outro dispositivo ou alterações no navegador.
   </p>
-  <button *ngIf="!readOnly" type="button" (click)="saveAttempts()" [disabled]="!canSaveAttempt"
+  <button *ngIf="!readOnly && !consolidated" type="button" (click)="saveAttempts()" [disabled]="!canSaveAttempt"
     class="mt-3 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
     {{busy ? 'Salvando...' : 'Salvar tentativas e prazos'}}
   </button>
@@ -80,12 +80,12 @@
       <label class="block text-sm font-bold">
         Nota de corte (%)
         <input type="number" min="1" max="100" step="0.01"
-          [(ngModel)]="grade.passingPercentage" [disabled]="!editable || busy"
+          [(ngModel)]="grade.passingPercentage" [disabled]="!editable || busy || loading || gradeLoading"
           class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
       </label>
       <label class="block text-sm font-bold">
         Qual tentativa prevalece
-        <select [(ngModel)]="grade.resultStrategy" [disabled]="!editable || busy"
+        <select [(ngModel)]="grade.resultStrategy" [disabled]="!editable || busy || loading || gradeLoading"
           class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
           <option value="BEST">Melhor nota</option>
           <option value="LAST">Última tentativa</option>
@@ -93,7 +93,7 @@
       </label>
       <label class="block text-sm font-bold sm:col-span-2">
         Quando mostrar a nota numérica ao candidato
-        <select [(ngModel)]="grade.scoreVisibility" [disabled]="!editable || busy"
+        <select [(ngModel)]="grade.scoreVisibility" [disabled]="!editable || busy || loading || gradeLoading"
           class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
           <option value="PRIVATE">Não mostrar após enviar a prova (padrão)</option>
           <option value="AFTER_SUBMISSION">Mostrar pontos e percentual após cada tentativa</option>
@@ -103,7 +103,7 @@
       <label *ngIf="grade.scoreVisibility === 'AT_TIME'" class="block text-sm font-bold sm:col-span-2">
         Divulgar nota a partir de (horário local)
         <input type="datetime-local" [(ngModel)]="scoreReleaseLocal"
-          [disabled]="!editable || busy"
+          [disabled]="!editable || busy || loading || gradeLoading"
           class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
         <span class="mt-1 block text-xs font-normal text-gray-500">
           O servidor só exibirá notas a partir deste instante. Nunca exibe gabaritos.
@@ -114,10 +114,10 @@
       Mesmo com divulgação imediata da nota, o resultado final da seleção
       continuará sujeito à publicação manual da Staff.
     </p>
-    <p *ngIf="!readOnly && !attemptConfigured" class="mt-2 text-xs text-amber-800">
+    <p *ngIf="!readOnly && !consolidated && !attemptConfigured" class="mt-2 text-xs text-amber-800">
       Salve primeiro as tentativas e prazos para habilitar a política de correção.
     </p>
-    <button *ngIf="!readOnly" type="button" (click)="saveGrades()" [disabled]="!canSaveGrade"
+    <button *ngIf="!readOnly && !consolidated" type="button" (click)="saveGrades()" [disabled]="!canSaveGrade"
       class="mt-3 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
       {{busy ? 'Salvando...' : 'Salvar correção e divulgação'}}
     </button>

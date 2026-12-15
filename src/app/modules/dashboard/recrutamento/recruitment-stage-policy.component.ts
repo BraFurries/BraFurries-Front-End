@@ -16,6 +16,7 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
   @Input() stageType = '';
   @Input() expectedRevision = 0;
   @Input() editable = false;
+  @Input() consolidated = false;
   @Output() saved = new EventEmitter<number>();
 
   policy: RecruitmentDecisionPolicy = {
@@ -112,6 +113,8 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
     }
     this.notice = '';
   }
+
+  markCombinedSaved(): void { this.policyBaseline = JSON.stringify(this.policy); }
 
   savePolicy(): void {
     if (!this.canSave || this.communityId === null ||

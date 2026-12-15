@@ -1,6 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { RecruitmentDecisionPolicy } from './recruitment-decision-policy.service';
+import type { AttemptPolicy, GradePolicy } from './recruitment-exam.service';
 import { environment } from '../../../environments/environment';
 
 export type RecruitmentStageType =
@@ -169,9 +171,10 @@ export class RecruitmentDraftsService {
   }
 
   saveStage(communityId: number, processId: number, stageId: number,
-            definition: SaveRecruitmentStage): Observable<RecruitmentStageDefinition> {
+            definition: SaveRecruitmentStage, decisionPolicy: RecruitmentDecisionPolicy | null = null,
+            attemptPolicy: AttemptPolicy | null = null, gradePolicy: GradePolicy | null = null): Observable<RecruitmentStageDefinition> {
     return this.http.put<RecruitmentStageDefinition>(
-      `${this.stagesUrl(communityId, processId)}/${stageId}/definition`, definition
+      `${this.stagesUrl(communityId, processId)}/${stageId}/configuration`, {definition,decisionPolicy,attemptPolicy,gradePolicy}
     );
   }
 
@@ -205,6 +208,13 @@ export class RecruitmentDraftsService {
   eligibilityOptions(communityId: number, processId: number): Observable<RecruitmentEligibilityOptions> {
     return this.http.get<RecruitmentEligibilityOptions>(
       `${this.processesUrl(communityId)}/${processId}/publication/eligibility-options`
+    );
+  }
+
+  saveConfiguration(communityId: number, processId: number, expectedRevision: number,
+                    eligibility: RecruitmentEligibility | null, termsText: string | null): Observable<RecruitmentPublicationCheck> {
+    return this.http.put<RecruitmentPublicationCheck>(
+      `${this.processesUrl(communityId)}/${processId}/publication/draft-configuration`, {expectedRevision,eligibility,termsText}
     );
   }
 
