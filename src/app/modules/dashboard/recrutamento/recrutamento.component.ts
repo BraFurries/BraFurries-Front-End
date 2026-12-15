@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
@@ -8,7 +8,11 @@ import {
   RecruitmentEligibility, RecruitmentPublicationCheck
 } from '../../../core/services/recruitment-drafts.service';
 
+import { RecruitmentStagePolicyComponent } from './recruitment-stage-policy.component';
+import { RecruitmentExamPolicyComponent } from './recruitment-exam-policy.component';
+
 type FormAudience = 'candidate' | 'staff';
+type StageScreen = 'list' | 'create' | 'edit';
 
 @Component({
   selector: 'app-recrutamento',
@@ -43,6 +47,39 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   processes: RecruitmentProcess[] = [];
   process: RecruitmentDraft | null = null;
   selectedStage: RecruitmentStageDefinition | null = null;
+  stageScreen: StageScreen = 'list';
+  @ViewChild(RecruitmentStagePolicyComponent) private stagePolicy?: RecruitmentStagePolicyComponent;
+  @ViewChild(RecruitmentExamPolicyComponent) private examPolicy?: RecruitmentExamPolicyComponent;
+
+  get stageScreenActive(): boolean { return this.stageScreen !== 'list'; }
+
+  get stageNavigationLocked(): boolean {
+    return this.busy || this.loading || !!this.stagePolicy?.busy || !!this.examPolicy?.busy;
+  }
+
+  startStageCreation(): void {
+    if (!this.canEdit || this.loading || this.stageScreenActive) return;
+    this.resetStageScreen();
+    this.adminSection = 'stages';
+    this.stageScreen = 'create';
+    this.error = '';
+    this.notice = '';
+  }
+
+  backToStages(): void {
+    if (!this.stageScreenActive || this.stageNavigationLocked) return;
+    this.resetStageScreen();
+    this.error = '';
+  }
+
+  private resetStageScreen(): void {
+    this.stageScreen = 'list';
+    this.selectedStage = null;
+    this.newStageInternal = '';
+    this.newStagePublic = '';
+    this.newStageType = 'APPLICATION';
+    this.removeStageId = null;
+  }
   audience: FormAudience = 'candidate';
   adminSection: 'configuration' | 'stages' | 'reviewers' | 'decisions' = 'configuration';
   readonly basicAdminTabs = [{key:'configuration',label:'Configuração'}, {key:'stages',label:'Etapas e formulários'}];
@@ -53,7 +90,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   }
 
   selectAdminSection(key: string): void {
-    if (this.busy || !this.process) return;
+    if (this.busy || this.loading || this.stageScreenActive || !this.process) return;
     if (key === 'configuration' || key === 'stages' || (this.canManage && (key === 'reviewers' || key === 'decisions'))) this.adminSection = key;
   }
   newTitle = '';
@@ -90,7 +127,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
       this.canManage = state.activeAccess?.capabilities.includes('RECRUITMENT_MANAGE_PROCESSES') === true;
       this.canPublish = state.activeAccess?.capabilities.includes('RECRUITMENT_PUBLISH_PROCESSES') === true;
       if (!this.canManage) {
-        this.selectedStage = null;
+        if (this.stageScreen === 'edit' && this.loading) this.loading = false;
+        this.resetStageScreen();
         if (this.adminSection === 'reviewers' || this.adminSection === 'decisions') this.adminSection = 'configuration';
       }
       const id = state.status === 'ready'
@@ -106,7 +144,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
       this.enrollmentClosesLocal = '';
       this.generation++;
       this.process = null;
-      this.selectedStage = null;
+      this.resetStageScreen();
       this.processes = [];
       this.busy = false;
       this.loading = false;
@@ -193,7 +231,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     const id = this.communityId;
     if (id === null) return;
     this.adminSection = 'configuration';
-    this.selectedStage = null;
+    this.resetStageScreen();
     this.process = null;
     this.publicationCheck = null;
     this.confirmPublication = false;
@@ -220,7 +258,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   }
 
   addStage(): void {
-    if (!this.canEdit || !this.newStageInternal.trim() || !this.newStagePublic.trim()
+    if (this.stageScreen !== 'create' || !this.canEdit || this.loading || !this.newStageInternal.trim() || !this.newStagePublic.trim()
         || this.communityId === null || !this.process) return;
     const communityId = this.communityId;
     const processId = this.process.process.id;
@@ -237,8 +275,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
           this.process.stages.push(stage);
           this.process.process.draftRevision++;
           this.confirmPublication = false;
-          this.newStageInternal = '';
-          this.newStagePublic = '';
+          this.resetStageScreen();
           this.openStage(stage);
           this.refreshPublicationCheck();
         },
@@ -251,7 +288,10 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   }
 
   openStage(stage: RecruitmentStage): void {
-    if (!this.canManage || !this.process || this.communityId === null) return;
+    if (!this.canManage || !this.process || this.communityId === null || this.stageNavigationLocked
+        || this.stageScreenActive || !this.process.stages.some(item => item.id === stage.id)) return;
+    this.adminSection = 'stages';
+    this.stageScreen = 'edit';
     const communityId = this.communityId;
     const processId = this.process.process.id;
     const current = ++this.generation;
@@ -262,15 +302,16 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     this.recruitment.definition(communityId, processId, stage.id)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: result => {
-          if (current !== this.generation) return;
+          if (current !== this.generation || !this.canManage || this.stageScreen !== 'edit') return;
           this.selectedStage = JSON.parse(JSON.stringify(result)) as RecruitmentStageDefinition;
           this.questionSequence = Date.now();
           this.audience = 'candidate';
           this.loading = false;
         },
         error: error => {
-          if (current !== this.generation) return;
+          if (current !== this.generation || !this.canManage || this.stageScreen !== 'edit') return;
           this.loading = false;
+          this.resetStageScreen();
           this.error = this.apiError(error);
         }
       });
@@ -466,7 +507,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
    * grading configuration. Clicking this intentionally discards local changes.
    */
   reloadAfterConflict(): void {
-    if (!this.revisionConflict || !this.process || this.busy) return;
+    if (!this.revisionConflict || !this.process || this.stageNavigationLocked) return;
     this.openProcess(this.process.process.id);
   }
 
@@ -617,7 +658,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
           });
           const item = this.processes.find(p => p.id === processId);
           if (item) Object.assign(item, this.process.process);
-          this.selectedStage = null;
+          this.resetStageScreen();
           this.publicationCheck = null;
           this.confirmPublication = false;
           this.busy = false;

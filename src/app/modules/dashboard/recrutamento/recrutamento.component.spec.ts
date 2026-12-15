@@ -1,4 +1,4 @@
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
 import { RecruitmentDraftsService, RecruitmentDraft, RecruitmentStageDefinition } from '../../../core/services/recruitment-drafts.service';
 import { RecrutamentoComponent } from './recrutamento.component';
@@ -112,6 +112,85 @@ describe('RecrutamentoComponent', () => {
     component.adminSection = 'decisions';
     component.openProcess(7);
     expect(component.adminSection).toBe('configuration');
+  });
+
+  it('opens creation only on demand and resets fields when returning to the list', () => {
+    component.openProcess(7);
+    expect(component.stageScreen).toBe('list');
+    component.startStageCreation();
+    expect(component.stageScreen).toBe('create');
+    expect(component.adminSection).toBe('stages');
+    component.newStageInternal = 'Private draft';
+    component.newStagePublic = 'Public draft';
+    component.newStageType = 'INTERVIEW';
+    component.backToStages();
+    expect(component.stageScreen).toBe('list');
+    expect(component.newStageInternal).toBe('');
+    expect(component.newStagePublic).toBe('');
+    expect(component.newStageType).toBe('APPLICATION');
+    expect(service.appendStage).not.toHaveBeenCalled();
+  });
+
+  it('opens only the created stage and returns to the list on explicit navigation', () => {
+    component.openProcess(7);
+    const created = {...stage, id:101, position:2};
+    service.appendStage.and.returnValue(of(created));
+    service.definition.and.returnValue(of({...definition, id:101, position:2, draftRevision:1}));
+    component.startStageCreation();
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    expect(service.appendStage).toHaveBeenCalledOnceWith(10,7,'Prova','Avaliação','APPLICATION',0);
+    expect(component.stageScreen).toBe('edit');
+    expect(component.selectedStage?.id).toBe(101);
+    component.selectAdminSection('decisions');
+    expect(component.adminSection).toBe('stages');
+    component.backToStages();
+    expect(component.stageScreen).toBe('list');
+    expect(component.selectedStage).toBeNull();
+    expect(component.process?.stages.map(item => item.id)).toEqual([100,101]);
+  });
+
+  it('retains creation fields after a failed request and blocks cancellation while saving', () => {
+    component.openProcess(7);
+    const pending = new Subject<typeof stage>();
+    service.appendStage.and.returnValue(pending);
+    component.startStageCreation();
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    component.backToStages();
+    expect(component.stageScreen).toBe('create');
+    pending.error({status:400});
+    expect(component.newStageInternal).toBe('Prova');
+    expect(component.newStagePublic).toBe('Avaliação');
+    expect(component.stageScreen).toBe('create');
+  });
+
+  it('isolates the editor during loading and restores the list on a definition error', () => {
+    component.openProcess(7);
+    const pending = new Subject<RecruitmentStageDefinition>();
+    service.definition.and.returnValue(pending);
+    component.openStage(stage);
+    expect(component.stageScreen).toBe('edit');
+    expect(component.selectedStage).toBeNull();
+    component.backToStages();
+    expect(component.stageScreen).toBe('edit');
+    pending.error({status:404});
+    expect(component.stageScreen).toBe('list');
+    expect(component.loading).toBeFalse();
+  });
+
+  it('clears the editor and ignores a late definition after losing management permission', () => {
+    component.openProcess(7);
+    const pending = new Subject<RecruitmentStageDefinition>();
+    service.definition.and.returnValue(pending);
+    component.openStage(stage);
+    state$.next({...authorized, activeAccess:{...authorized.activeAccess!, capabilities:['RECRUITMENT_PUBLISH_PROCESSES']}});
+    pending.next(definition);
+    expect(component.stageScreen).toBe('list');
+    expect(component.selectedStage).toBeNull();
+    expect(component.loading).toBeFalse();
   });
 
   it('provides independent candidate and staff questions', () => {
