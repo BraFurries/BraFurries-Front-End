@@ -1,7 +1,17 @@
-<section class="mx-auto max-w-7xl space-y-6 p-5 md:p-10">
-  <app-commerce-navigation active="financeiro"></app-commerce-navigation>
+<section class="mx-auto min-w-0 max-w-7xl" [ngClass]="formKind === 'sale' ? 'flex min-h-full flex-col' : 'space-y-2 pb-4 md:space-y-3 md:p-4 xl:p-6'">
+  <app-commerce-navigation *ngIf="screen === 'browse'" active="financeiro"
+    [tabs]="visibleTabs()" [selectedTab]="activeTab" [showSections]="!loading && !!access?.enabled"
+    sectionAriaLabel="Seções financeiras" refreshLabel="Atualizar dados financeiros"
+    (sectionChange)="selectTab($event)" (refresh)="reload()">
+    <ng-container commerce-primary-action>
+      <button *ngIf="!loading && access?.enabled && addAction as action" type="button" (click)="openForm(action.kind)"
+        class="min-h-11 shrink-0 rounded-lg bg-braPurple px-3 text-xs font-bold text-white md:text-sm">
+        {{ action.kind === 'sale' && successMessage.startsWith('Venda registrada') ? 'Registrar outra venda' : '+ ' + action.label }}
+      </button>
+    </ng-container>
+  </app-commerce-navigation>
 
-  <p *ngIf="errorMessage" role="alert"
+  <p *ngIf="errorMessage && formKind !== 'sale'" role="alert"
      class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
     {{ errorMessage }}
   </p>
@@ -19,67 +29,26 @@
   </p>
 
   <ng-container *ngIf="!loading && access?.enabled && visibleTabs().length > 0">
-    <div *ngIf="screen === 'browse'" class="flex flex-wrap items-center gap-3">
-      <nav class="flex min-w-0 flex-1 flex-wrap gap-2" aria-label="Seções financeiras">
-        <button *ngFor="let tab of visibleTabs()" type="button" (click)="selectTab(tab.key)"
-          [attr.aria-current]="activeTab === tab.key ? 'page' : null"
-          [ngClass]="activeTab === tab.key ? 'bg-braPurple text-white' : 'bg-white text-gray-700'"
-          class="rounded-full border border-purple-100 px-4 py-2 text-sm font-bold shadow-sm">
-          {{ tab.label }}
-        </button>
-      </nav>
-      <button type="button" (click)="reload()" aria-label="Atualizar dados financeiros"
-        title="Recarregar os registros exibidos"
-        class="ml-auto inline-flex shrink-0 items-center gap-2 rounded-lg border border-braCyan bg-cyan-50 px-4 py-2 text-sm font-bold text-braDark shadow-sm transition-colors hover:bg-cyan-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braCyan focus-visible:ring-offset-2">
-        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
-          <path d="M21 3v5h-5"></path>
-          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
-          <path d="M3 16v5h5"></path>
-        </svg>
-        Atualizar dados
+    <div *ngIf="screen === 'form'" class="flex flex-wrap items-center justify-between gap-2 shrink-0 bg-white px-2 py-1 sm:px-4">
+      <h2 class="font-amaranth text-base font-bold text-braDark">{{ formTitle }}</h2>
+      <button type="button" (click)="backToList()" [disabled]="saving"
+        class="min-h-11 rounded-lg border border-purple-200 bg-white px-3 py-2 text-sm font-bold text-braPurple disabled:opacity-50">
+        Voltar
       </button>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-purple-50 p-4">
-      <div>
-        <p class="text-xs font-bold uppercase tracking-wide text-braPurple">
-          {{ screen === 'browse' ? 'Visualização e histórico' : 'Cadastro ou retificação' }}
-        </p>
-        <h2 class="font-amaranth text-xl font-bold text-braDark">
-          {{ screen === 'browse' ? 'Registros financeiros' : formTitle }}
-        </h2>
-        <p class="text-xs text-gray-600">
-          {{ screen === 'browse'
-            ? 'Consulte os registros, detalhes e históricos antes de adicionar ou alterar um lançamento.'
-            : 'Os dados são validados e auditados pela API. Retorne à listagem após salvar.' }}
-        </p>
-      </div>
-      <button *ngIf="screen === 'browse' && addAction as action" type="button"
-        (click)="openForm(action.kind)"
-        class="rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white">
-        + {{ action.label }}
-      </button>
-      <button *ngIf="screen === 'form'" type="button" (click)="backToList()"
-        class="rounded-lg border border-purple-200 bg-white px-4 py-2 text-sm font-bold text-braPurple">
-        Voltar à visualização
-      </button>
-    </div>
-
-    <section *ngIf="activeTab === 'orders' && can('SALES_MANAGE')" class="space-y-6">
+    <section *ngIf="activeTab === 'orders' && can('SALES_MANAGE')" class="space-y-3 sm:space-y-6">
       <div *ngIf="screen === 'form' && formKind === 'order'"
-        class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
+        class="max-w-3xl space-y-4 rounded-xl border bg-white p-3 shadow-sm sm:p-5">
         <h2 class="font-amaranth text-xl font-bold">{{ editingOrderId == null ? 'Cadastrar encomenda ou reserva' : 'Corrigir encomenda #' + editingOrderId }}</h2>
         <p *ngIf="editingOrderId != null" class="rounded-lg bg-blue-50 p-3 text-xs text-blue-900">
           Apenas encomendas abertas e sem qualquer histórico de recebimentos podem ser editadas.
           Pagamentos e entregas existentes não serão reescritos.
         </p>
-        <p class="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-          Encomendas são registros operacionais. Pagamentos anotados aqui NÃO lançam
-          receita no caixa, nem movimentam estoque ou royalties. Confirme as vendas
-          financeiras separadamente, evitando contagem duplicada.
-        </p>
+        <details class="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+          <summary class="cursor-pointer font-semibold">Encomendas não movimentam o caixa ou estoque.</summary>
+          <p class="mt-2">Recebimentos anotados aqui também não geram royalties. Confirme a venda financeira separadamente, evitando contagem duplicada.</p>
+        </details>
         <label class="block text-sm font-semibold">Nome / identificação do comprador
           <input [(ngModel)]="orderBuyer" maxlength="160" required
             class="mt-1 w-full rounded-lg border px-3 py-2"
@@ -93,20 +62,6 @@
             <option value="OTHER">Outros</option>
           </select>
         </label>
-        <label class="block text-sm font-semibold">Referência externa (opcional)
-          <input [(ngModel)]="orderReference" maxlength="120"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
-        </label>
-        <div class="grid grid-cols-2 gap-3">
-          <label class="block text-sm font-semibold">Data do pedido
-            <input type="date" [(ngModel)]="orderDate"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
-          </label>
-          <label class="block text-sm font-semibold">Previsão de entrega
-            <input type="date" [(ngModel)]="orderDueDate"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
-          </label>
-        </div>
         <div class="space-y-3 rounded-xl bg-gray-50 p-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-braDark">Itens da encomenda</h3>
@@ -148,7 +103,7 @@
               Variação antiga não classificada: {{ line.size }}. Selecione uma variação cadastrada ou confirme a remoção do texto antigo.
               <button type="button" (click)="line.size=null" class="ml-2 font-semibold underline">Limpar texto antigo</button>
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <label *ngIf="line.productId == null" class="block text-xs font-semibold">Tamanho / variação do item avulso
                 <input [(ngModel)]="line.size" maxlength="64" class="mt-1 w-full rounded-lg border px-3 py-2">
               </label>
@@ -163,22 +118,39 @@
             </div>
           </div>
         </div>
+        <details [open]="editingOrderId != null" class="space-y-3 rounded-lg border p-3">
+          <summary class="cursor-pointer text-sm font-bold text-braDark">Datas, referência e observações</summary>
+        <label class="block text-sm font-semibold">Referência externa (opcional)
+          <input [(ngModel)]="orderReference" maxlength="120"
+            class="mt-1 w-full rounded-lg border px-3 py-2">
+        </label>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="block text-sm font-semibold">Data do pedido
+            <input type="date" [(ngModel)]="orderDate"
+              class="mt-1 w-full rounded-lg border px-3 py-2">
+          </label>
+          <label class="block text-sm font-semibold">Previsão de entrega
+            <input type="date" [(ngModel)]="orderDueDate"
+              class="mt-1 w-full rounded-lg border px-3 py-2">
+          </label>
+        </div>
         <label class="block text-sm font-semibold">Observações
           <textarea [(ngModel)]="orderNotes" rows="2" maxlength="5000"
             class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
         </label>
+        </details>
         <button type="button" (click)="createOrder()"
           [disabled]="saving || !orderBuyer.trim() || orderDraftLines.length === 0"
-          class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
+          class="min-h-11 w-full rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50 sm:w-auto">
           {{ editingOrderId == null ? 'Cadastrar encomenda' : 'Salvar correção' }}
         </button>
         <button *ngIf="editingOrderId != null" type="button" (click)="backToList()"
           class="ml-2 rounded-lg border px-4 py-2 text-sm font-semibold">Cancelar edição</button>
       </div>
-      <div *ngIf="screen === 'browse'" class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Acompanhar encomendas</h2>
-        <p *ngIf="!orders.length" class="text-sm text-gray-500">Nenhuma encomenda cadastrada.</p>
-        <article *ngFor="let order of orders" class="space-y-2 rounded-xl border p-4">
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Acompanhar encomendas</h2>
+        <p *ngIf="!orders.length" class="px-3 py-5 text-sm text-gray-600 md:px-4">Nenhuma encomenda cadastrada.</p>
+        <article *ngFor="let order of orders" class="space-y-2 rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 class="font-bold text-braDark">#{{ order.id }} · {{ order.buyerLabel }}</h3>
@@ -247,128 +219,215 @@
       </div>
     </section>
 
-    <section *ngIf="activeTab === 'sales' && can('SALES_MANAGE')" class="space-y-6">
-      <div *ngIf="screen === 'form' && formKind === 'sale'"
-        class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Registrar venda física</h2>
-        <p class="text-xs text-gray-500">
-          Os valores, contratos e custos do lote serão registrados como histórico no momento da venda.
-          Uma tentativa repetida com o mesmo identificador não deve gerar nova venda.
-        </p>
-        <label class="block text-sm font-semibold">Canal
-          <select [(ngModel)]="saleChannel" class="mt-1 w-full rounded-lg border px-3 py-2">
-            <option value="DIRECT">Venda direta</option>
-            <option value="EVENT">Evento</option>
-            <option value="ONLINE">Online</option>
-            <option value="OTHER">Outros</option>
-          </select>
-        </label>
-        <label class="block text-sm font-semibold">Referência externa (opcional)
-          <input [(ngModel)]="saleReference" maxlength="120"
-            placeholder="Pedido, nota ou comprovante"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
-        </label>
-        <label class="block text-sm font-semibold">Nome ou identificação do comprador (opcional)
-          <input [(ngModel)]="buyerLabel" maxlength="160"
-            class="mt-1 w-full rounded-lg border px-3 py-2">
-        </label>
-        <label class="block text-sm font-semibold">Data da venda
-          <input type="date" [(ngModel)]="saleDate" class="mt-1 w-full rounded-lg border px-3 py-2">
-        </label>
-        <div class="space-y-3 rounded-xl border bg-gray-50 p-4">
-          <h3 class="font-bold text-braDark">Recebimento e taxas</h3>
-          <label class="block text-sm font-semibold">Forma de recebimento
-            <select [(ngModel)]="salePaymentMethod" class="mt-1 w-full rounded-lg border px-3 py-2">
-              <option value="PIX">Pix</option>
-              <option value="CASH">Dinheiro</option>
-              <option value="CARD_DEBIT">Maquininha — débito</option>
-              <option value="CARD_CREDIT">Maquininha — crédito</option>
-              <option value="BANK_TRANSFER">Transferência bancária</option>
-              <option value="BANK_SLIP">Boleto</option>
-              <option value="OTHER">Outro</option>
-            </select>
-          </label>
-          <label class="block text-sm font-semibold">Operadora (opcional)
-            <input [(ngModel)]="saleProcessingProvider" maxlength="120"
-              placeholder="Ex.: operadora da maquininha"
-              class="mt-1 w-full rounded-lg border px-3 py-2">
-          </label>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="block text-sm font-semibold">Taxa percentual (%)
-              <input type="number" min="0" max="100" step=".0001"
-                [(ngModel)]="saleProcessingFeePercent"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
-            </label>
-            <label class="block text-sm font-semibold">Taxa fixa (R$)
-              <input type="number" min="0" step=".01"
-                [(ngModel)]="saleProcessingFeeFixed"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
-            </label>
-          </div>
-          <p class="text-xs text-gray-500">
-            A taxa aplica-se ao total da venda, não a cada unidade.
-            A API calculará o valor cobrado e o líquido recebido.
-            Royalties sobre receita bruta permanecem sobre o valor bruto.
-          </p>
+    <section *ngIf="activeTab === 'sales' && can('SALES_MANAGE')"
+      [ngClass]="formKind === 'sale' ? 'flex flex-1 flex-col' : 'space-y-3 sm:space-y-6'">
+      <div *ngIf="screen === 'form' && formKind === 'sale'" #saleTop class="flex min-w-0 flex-1 flex-col bg-gray-100">
+        <h2 class="sr-only">Registrar venda física</h2>
+        <div class="grid grid-cols-2 gap-1 bg-braDark px-2 py-2 md:hidden" role="group" aria-label="Etapa da venda">
+          <button type="button" (click)="showSaleReview(false,saleTop)" [disabled]="saving"
+            [attr.aria-pressed]="salePickerOpen"
+            [ngClass]="salePickerOpen ? 'bg-white text-braDark' : 'text-gray-300'"
+            class="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-bold">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4M12 11v10"/></svg>
+            Produtos
+          </button>
+          <button type="button" (click)="showSaleReview(true,saleTop)" [disabled]="saving"
+            [attr.aria-pressed]="!salePickerOpen"
+            [ngClass]="!salePickerOpen ? 'bg-white text-braDark' : 'text-gray-300'"
+            class="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-bold">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path d="M3 3h2l3 12h11l2-9H6M9 20h.01M18 20h.01" stroke-linecap="round"/></svg>
+            Carrinho <span class="rounded-md bg-braPurple px-1.5 py-0.5 text-xs text-white">{{ saleItemCount }}</span>
+          </button>
         </div>
-        <div class="space-y-3 rounded-xl bg-gray-50 p-3">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="font-bold text-braDark">Itens</h3>
-            <button type="button" [disabled]="saving || batches.length === 0"
-              (click)="addSaleLine()"
-              class="rounded-lg border border-braPurple px-3 py-1.5 text-xs font-bold text-braPurple disabled:opacity-50">
-              Adicionar lote
+        <fieldset [disabled]="saving" class="grid min-w-0 flex-1 content-start md:content-stretch md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-stretch md:gap-3 md:p-3">
+          <div [ngClass]="salePickerOpen ? 'block' : 'hidden'" class="min-w-0 md:block md:rounded-xl md:border md:border-gray-200 md:bg-white md:p-3 lg:p-4">
+            <div class="hidden items-center justify-between gap-2 pb-3 md:flex">
+              <h3 class="font-amaranth text-xl font-bold text-braDark">Produtos</h3>
+              <span class="text-xs font-semibold text-gray-500">{{ saleProductGroups.length }} {{ saleProductGroups.length === 1 ? 'produto' : 'produtos' }}</span>
+            </div>
+            <div class="bg-white px-2 py-2 sm:px-4 md:px-0 md:pt-0 md:pb-3">
+              <label class="relative block">
+                <span class="sr-only">Buscar produto ou variação</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-gray-500"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5" stroke-linecap="round"/></svg>
+                <input type="search" [(ngModel)]="saleQuery" placeholder="Buscar produto, tamanho..."
+                  class="min-h-11 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-2 text-base">
+              </label>
+            </div>
+            <p *ngIf="!saleProductGroups.length" class="px-3 py-5 text-sm text-gray-600">
+              {{ batches.length ? 'Nenhum produto encontrado.' : 'Nenhum lote com estoque disponível.' }}
+            </p>
+            <div id="sale-product-picker" class="divide-y divide-gray-200 md:space-y-4 md:divide-y-0" aria-label="Produtos disponíveis">
+              <article *ngFor="let group of saleProductGroups; trackBy: trackSaleProduct" class="bg-white">
+                <header class="flex items-center gap-2 bg-purple-50 px-3 py-2 text-braDark md:rounded-lg md:py-3">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" class="h-5 w-5 shrink-0 text-braPurple"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7zm0 0l9 4 9-4M12 11v10"/></svg>
+                  <h3 class="min-w-0 flex-1 break-words text-sm font-bold leading-tight md:text-base">{{ group.name }}</h3>
+                </header>
+                <div class="divide-y divide-gray-100 px-2 sm:px-4 md:grid md:grid-cols-2 md:gap-2 md:divide-y-0 md:px-0 md:pt-2 xl:grid-cols-3">
+                  <button *ngFor="let batch of group.batches; trackBy: trackSaleBatch" type="button"
+                    (click)="addBatchToSale(batch.batchId)" [disabled]="saving || saleRemaining(batch) === 0"
+                    [attr.aria-label]="'Adicionar ' + batch.productName + ' · ' + saleBatchLabel(batch)"
+                    [ngClass]="saleRemaining(batch) < batch.availableUnits ? 'md:border-braPurple md:bg-purple-50' : 'md:border-gray-200 md:bg-gray-50'"
+                    class="relative flex min-h-14 w-full min-w-0 items-center gap-2 py-1.5 text-left hover:bg-purple-50 disabled:opacity-50 md:min-h-32 md:flex-col md:items-start md:justify-between md:rounded-xl md:border md:p-3 md:pr-2">
+                    <span class="min-w-0 flex-1 md:w-full">
+                      <span class="block break-words text-xs font-semibold leading-snug md:text-base">{{ saleVariantLabel(batch) }}</span>
+                      <span class="block text-[11px] leading-tight text-gray-600 md:mt-1 md:text-xs">
+                        <ng-container *ngIf="saleNeedsBatchLabel(batch)">Lote #{{ batch.batchId }} · </ng-container>{{ saleRemaining(batch) }} disp.
+                      </span>
+                      <span *ngIf="batch.availableUnits !== saleRemaining(batch)" class="text-[11px] font-semibold text-braPurple md:mt-1 md:block md:text-xs">{{ batch.availableUnits - saleRemaining(batch) }} no carrinho</span>
+                    </span>
+                    <strong class="shrink-0 whitespace-nowrap text-xs tabular-nums md:pr-9 md:text-sm">{{ batch.suggestedPrice | currency:'BRL' }}</strong>
+                    <span aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-braPurple/10 text-xl font-bold text-braPurple md:absolute md:bottom-2 md:right-2 md:h-9 md:w-9 md:bg-braPurple md:text-white">+</span>
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div [ngClass]="salePickerOpen ? 'hidden' : 'block'" class="min-w-0 space-y-2 pb-2 md:!flex md:flex-col md:space-y-0 md:rounded-xl md:border md:border-gray-200 md:bg-white md:pb-0">
+            <div class="flex min-h-11 items-center justify-between bg-purple-50 px-3 py-2 md:rounded-t-xl md:px-4 md:py-4">
+              <h3 class="text-sm font-bold text-braDark md:font-amaranth md:text-xl">Itens do carrinho</h3>
+              <span class="text-xs font-semibold text-braPurple">{{ saleItemCount }} un.</span>
+            </div>
+            <div *ngIf="!saleLines.length" class="bg-white px-3 py-4 text-sm text-gray-600 md:flex md:min-h-32 md:flex-1 md:flex-col md:items-center md:justify-center md:gap-2 md:px-4 md:text-center">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="hidden h-10 w-10 text-braPurple/50 md:block"><path d="M3 3h2l3 12h11l2-9H6M9 20h.01M18 20h.01" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Seu carrinho está vazio.</span>
+              <span class="hidden text-xs text-gray-500 md:block">Toque em um produto para adicioná-lo.</span>
+            </div>
+            <div *ngIf="saleLines.length" class="divide-y divide-gray-200 bg-white md:flex-1">
+              <article *ngFor="let item of saleLines; let index = index" class="min-w-0 px-2 py-2 sm:px-4 md:py-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <strong class="block break-words text-xs font-bold leading-snug md:text-sm">{{ saleBatch(item.batchId)?.productName || 'Lote indisponível' }}</strong>
+                    <span *ngIf="saleBatch(item.batchId) as batch" class="block break-words text-[11px] text-gray-600 md:text-xs">
+                      {{ saleVariantLabel(batch) }}<ng-container *ngIf="saleNeedsBatchLabel(batch)"> · Lote #{{ batch.batchId }}</ng-container>
+                    </span>
+                  </div>
+                  <button type="button" (click)="removeSaleLine(index)" [attr.aria-label]="'Remover item ' + (index + 1)"
+                    class="flex h-11 w-11 shrink-0 items-center justify-center text-red-700">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-4 w-4"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center rounded-lg bg-gray-100">
+                    <button type="button" (click)="changeSaleQuantity(item,-1)" [disabled]="item.quantity <= 1"
+                      [attr.aria-label]="'Diminuir quantidade do item ' + (index + 1)" class="h-11 w-10 text-lg font-bold text-braPurple disabled:opacity-40">−</button>
+                    <input type="number" min="1" step="1" [attr.aria-label]="'Quantidade do item ' + (index + 1)"
+                      [max]="saleBatch(item.batchId)?.availableUnits || 1" [(ngModel)]="item.quantity"
+                      class="h-11 w-12 min-w-0 bg-transparent text-center text-base">
+                    <button type="button" (click)="changeSaleQuantity(item,1)"
+                      [disabled]="item.quantity >= (saleBatch(item.batchId)?.availableUnits || 0)"
+                      [attr.aria-label]="'Aumentar quantidade do item ' + (index + 1)" class="h-11 w-10 text-lg font-bold text-braPurple disabled:opacity-40">+</button>
+                  </div>
+                  <strong class="text-sm tabular-nums md:text-lg">{{ saleLineEstimate(item) | currency:'BRL' }}</strong>
+                </div>
+                <details class="mt-1 text-xs">
+                  <summary class="cursor-pointer py-2 text-braPurple">Preço unitário: {{ item.unitPrice | currency:'BRL' }} · editar</summary>
+                  <label class="block font-semibold">Preço unitário (R$)
+                    <input type="number" min="0" step=".01" inputmode="decimal" [(ngModel)]="item.unitPrice"
+                      class="mt-1 min-h-11 w-full rounded-lg border px-2 text-base">
+                  </label>
+                </details>
+              </article>
+            </div>
+            <div class="bg-white px-2 py-2 sm:px-4 md:mt-auto md:border-t md:border-gray-200 md:p-4">
+              <h3 class="mb-2 text-sm font-bold md:text-base">Pagamento</h3>
+              <div class="grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4 md:grid-cols-2 md:gap-2 2xl:grid-cols-4" role="group" aria-label="Forma de recebimento">
+                <button *ngFor="let method of quickPaymentMethods" type="button"
+                  (click)="chooseSalePayment(method.value)" [attr.aria-pressed]="salePaymentMethod === method.value"
+                  [ngClass]="salePaymentMethod === method.value ? 'bg-braPurple text-white' : 'bg-gray-100 text-gray-700'"
+                  class="min-h-11 rounded-lg px-1 text-xs font-bold md:min-h-12 md:text-sm">{{ method.label }}</button>
+              </div>
+              <label class="mt-2 block">
+                <span class="sr-only">Outras formas de pagamento</span>
+                <select [ngModel]="saleQuickPayment ? '' : salePaymentMethod"
+                  (ngModelChange)="$event && chooseSalePayment($event)"
+                  class="min-h-11 w-full rounded-lg border-0 bg-gray-100 px-2 text-sm">
+                  <option value="" disabled>Outras formas de pagamento</option>
+                  <option value="BANK_TRANSFER">Transferência bancária</option>
+                  <option value="BANK_SLIP">Boleto</option>
+                  <option value="OTHER">Outro</option>
+                </select>
+              </label>
+            </div>
+            <div class="divide-y divide-gray-200 bg-white px-2 sm:px-4 md:rounded-b-xl md:border-t md:border-gray-200 md:px-4 md:pb-2">
+              <label class="flex min-h-11 items-center justify-between gap-2 text-xs font-semibold">
+                Canal
+                <select [(ngModel)]="saleChannel" class="min-h-11 max-w-[70%] rounded-lg border-0 bg-transparent px-2 text-sm">
+                  <option value="DIRECT">Venda direta</option>
+                  <option value="EVENT">Evento</option>
+                  <option value="ONLINE">Online</option>
+                  <option value="OTHER">Outros</option>
+                </select>
+              </label>
+              <button type="button" (click)="saleFeesOpen = !saleFeesOpen" [attr.aria-expanded]="saleFeesOpen"
+                aria-controls="sale-fees" class="flex min-h-11 w-full items-center justify-between gap-2 text-left text-xs font-semibold">
+                <span>Operadora e taxas</span>
+                <span class="text-gray-600">{{ saleHasFees ? 'Preenchidas · ' : '' }}{{ saleFeesOpen ? '−' : '+' }}</span>
+              </button>
+            <div id="sale-fees" *ngIf="saleFeesOpen" class="space-y-2 rounded-lg bg-white p-2">
+              <label class="block text-xs font-semibold">Operadora (opcional)
+                <input [(ngModel)]="saleProcessingProvider" maxlength="120" class="mt-1 min-h-11 w-full rounded-lg border px-3 text-base">
+              </label>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <label class="min-w-0 text-xs font-semibold">Taxa percentual (%)
+                  <input type="number" min="0" max="100" step=".0001" [(ngModel)]="saleProcessingFeePercent"
+                    class="mt-1 min-h-11 w-full rounded-lg border px-3 text-base">
+                </label>
+                <label class="min-w-0 text-xs font-semibold">Taxa fixa (R$)
+                  <input type="number" min="0" step=".01" [(ngModel)]="saleProcessingFeeFixed"
+                    class="mt-1 min-h-11 w-full rounded-lg border px-3 text-base">
+                </label>
+              </div>
+              <p class="text-xs text-gray-600">Taxas sobre o total da venda; o líquido e os royalties são apurados pela API.</p>
+              <p *ngIf="saleHasFees && salePaymentMethod !== 'CARD_DEBIT' && salePaymentMethod !== 'CARD_CREDIT'" class="text-xs text-amber-800">Confira as taxas informadas para esta forma de pagamento.</p>
+            </div>
+
+              <button type="button" (click)="saleDetailsOpen = !saleDetailsOpen" [attr.aria-expanded]="saleDetailsOpen"
+                aria-controls="sale-additional" class="flex min-h-11 w-full items-center justify-between gap-2 text-left text-xs font-semibold">
+                <span>Dados adicionais</span>
+                <span class="text-gray-600">{{ saleDate | date:'dd/MM/yyyy':'UTC' }} · {{ saleDetailsOpen ? '−' : '+' }}</span>
+              </button>
+            <div id="sale-additional" *ngIf="saleDetailsOpen" class="space-y-2 rounded-lg bg-white p-2">
+              <label class="block text-xs font-semibold">Data da venda
+                <input type="date" [(ngModel)]="saleDate" class="mt-1 min-h-11 w-full min-w-0 rounded-lg border px-3 text-base">
+              </label>
+              <label class="block text-xs font-semibold">Comprador (opcional)
+                <input [(ngModel)]="buyerLabel" maxlength="160" class="mt-1 min-h-11 w-full rounded-lg border px-3 text-base">
+              </label>
+              <label class="block text-xs font-semibold">Referência externa (opcional)
+                <input [(ngModel)]="saleReference" maxlength="120" placeholder="Pedido, nota ou comprovante"
+                  class="mt-1 min-h-11 w-full rounded-lg border px-3 text-base">
+              </label>
+              <label class="block text-xs font-semibold">Observações internas
+                <textarea [(ngModel)]="saleNotes" maxlength="5000" rows="2" class="mt-1 w-full rounded-lg border px-3 py-2 text-base"></textarea>
+              </label>
+            </div>
+
+            </div>
+          </div>
+        </fieldset>
+        <footer class="sticky bottom-0 z-10 mt-auto shrink-0 border-t border-gray-700 bg-braDark px-2 py-2 text-white shadow-lg sm:px-4 md:px-5 md:py-3">
+          <div class="flex items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] text-gray-300">{{ saleItemCount }} un. · {{ salePaymentLabel }}</p>
+              <strong class="block break-words text-lg font-bold tabular-nums leading-tight md:text-2xl">{{ saleGrossEstimate | currency:'BRL' }}</strong>
+              <span *ngIf="saleHasFees" class="block text-[11px] text-gray-300">Total bruto · taxas informadas</span>
+            </div>
+            <button *ngIf="salePickerOpen" type="button" (click)="showSaleReview(true,saleTop)" [disabled]="saving || !saleLines.length"
+              class="min-h-11 shrink-0 rounded-lg bg-braPurple px-3 text-sm font-bold text-white disabled:opacity-50 md:hidden">Ver carrinho →</button>
+            <button type="button" [disabled]="saving || !saleLines.length" (click)="createSale()"
+              [ngClass]="salePickerOpen ? 'hidden md:inline-flex' : 'inline-flex'"
+              class="min-h-11 shrink-0 items-center justify-center rounded-lg bg-braPurple px-3 text-sm font-bold text-white disabled:opacity-50 md:min-h-12 md:px-6">
+              {{ saving ? 'Salvando...' : 'Confirmar venda' }}
             </button>
           </div>
-          <p *ngIf="!batches.length" class="text-sm text-gray-500">
-            Nenhum lote com estoque disponível. Cadastre lotes no catálogo primeiro.
-          </p>
-          <p *ngIf="!saleLines.length" class="text-xs text-gray-500">Adicione um lote para começar.</p>
-          <div *ngFor="let item of saleLines; let index = index" class="space-y-2 rounded-xl border bg-white p-3">
-            <div class="flex items-center justify-between">
-              <strong class="text-sm">Item {{ index + 1 }}</strong>
-              <button type="button" (click)="removeSaleLine(index)" [disabled]="saving"
-                class="text-xs font-bold text-red-700">Remover</button>
-            </div>
-            <label class="block text-xs font-semibold">Produto e lote
-              <select [(ngModel)]="item.batchId" (ngModelChange)="onBatchSelected(item)"
-                class="mt-1 w-full rounded-lg border px-3 py-2">
-                <option *ngFor="let batch of batches" [ngValue]="batch.batchId">
-                  {{ batch.productName }}{{ batch.variantLabel ? ' — ' + batch.variantLabel : (batch.variantRequired ? ' — legado sem classificação' : '') }} — {{ batch.lotGroupId != null ? 'lote agrupado #' + batch.lotGroupId : 'lote #' + batch.batchId }}
-                  ({{ batch.availableUnits }} disponíveis)
-                </option>
-              </select>
-            </label>
-            <div class="grid grid-cols-2 gap-3">
-              <label class="block text-xs font-semibold">Quantidade
-                <input type="number" min="1" step="1" [(ngModel)]="item.quantity"
-                  class="mt-1 w-full rounded-lg border px-3 py-2">
-              </label>
-              <label class="block text-xs font-semibold">Preço unitário (R$)
-                <input type="number" min="0" step=".01" [(ngModel)]="item.unitPrice"
-                  class="mt-1 w-full rounded-lg border px-3 py-2">
-              </label>
-            </div>
-          </div>
-        </div>
-        <label class="block text-sm font-semibold">Observações internas
-          <textarea [(ngModel)]="saleNotes" maxlength="5000" rows="2"
-            class="mt-1 w-full rounded-lg border px-3 py-2"></textarea>
-        </label>
-        <p class="text-xs text-gray-500">
-          A API valida o estoque, calcula o total em reais e impede operações com
-          contratos sem vigência ou rateio definido.
-        </p>
-        <button type="button" [disabled]="saving || saleLines.length === 0"
-          (click)="createSale()" class="rounded-lg bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">
-          {{ saving ? 'Salvando...' : 'Confirmar venda' }}
-        </button>
+          <p *ngIf="errorMessage" role="alert" class="mt-1 break-words text-xs text-red-200">{{ errorMessage }}</p>
+        </footer>
       </div>
 
-      <div *ngIf="screen === 'browse'" class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Histórico de vendas</h2>
-        <p *ngIf="!sales.length" class="text-sm text-gray-500">Nenhuma venda cadastrada.</p>
-        <article *ngFor="let sale of sales" class="rounded-xl border p-4">
+      <div *ngIf="screen === 'browse'" class="space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
+        <h2 class="px-2 py-2 font-archivo text-sm font-bold text-braDark md:px-1">Histórico de vendas</h2>
+        <p *ngIf="!sales.length" class="px-3 py-5 text-sm text-gray-600 md:px-4">Nenhuma venda cadastrada.</p>
+        <article *ngFor="let sale of sales" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 class="font-bold text-braDark">
@@ -451,7 +510,7 @@
       </div>
     </ng-container>
 
-    <section *ngIf="activeTab === 'cash' && can('FINANCE_VIEW')" class="space-y-6">
+    <section *ngIf="activeTab === 'cash' && can('FINANCE_VIEW')" class="space-y-3 sm:space-y-6">
             <div *ngIf="screen === 'form' && formKind === 'cash-metadata' && editingCashMetadataId != null"
               class="max-w-3xl space-y-3 rounded-2xl border border-blue-200 bg-blue-50 p-5">
               <h3 class="font-amaranth text-lg font-bold">Retificar movimentação #{{ editingCashMetadataId }}</h3>
@@ -479,8 +538,8 @@
                 class="ml-2 rounded-lg border px-3 py-2 text-xs">Voltar</button>
             </div>
 
-      <div *ngIf="screen === 'browse'" class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Movimentação do período</h2>
+      <div *ngIf="screen === 'browse'" class="space-y-3 rounded-xl border bg-white p-3 sm:p-5">
+         <h2 class="font-archivo text-base font-bold text-braDark">Movimentação do período</h2>
         <p class="text-sm text-gray-600">
           Visão de caixa, não de lucro contábil. Aportes não são vendas ou receitas operacionais.
           Custos de produção entram no caixa somente quando o pagamento efetivo é registrado
@@ -535,9 +594,9 @@
         </div>
       </div>
 
-      <div class="space-y-6">
+      <div class="space-y-3 sm:space-y-6">
         <div *ngIf="screen === 'form' && formKind === 'cash' && can('CASHFLOW_MANAGE')"
-          class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
+          class="max-w-3xl space-y-4 rounded-xl border bg-white p-3 shadow-sm sm:p-5">
           <h2 class="font-amaranth text-xl font-bold">Nova entrada, saída ou aporte</h2>
           <label class="block text-sm font-semibold">Natureza da movimentação
             <select [ngModel]="cashForm.movementType" (ngModelChange)="changeCashMovementType($event)"
@@ -679,8 +738,8 @@
           </button>
         </div>
 
-        <div *ngIf="screen === 'browse'" class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-          <h2 class="font-amaranth text-xl font-bold">Entradas, saídas e aportes registrados</h2>
+        <div *ngIf="screen === 'browse'" class="space-y-3 rounded-xl border bg-white p-3 sm:p-5">
+         <h2 class="font-archivo text-base font-bold text-braDark">Entradas, saídas e aportes registrados</h2>
           <p *ngIf="!cashMovements.length" class="text-sm text-gray-500">
             Nenhuma movimentação avulsa neste período.
           </p>
@@ -761,7 +820,7 @@
     </section>
 
     <section *ngIf="activeTab === 'royalties' && can('FINANCE_VIEW')"
-      class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
+      class="space-y-4 rounded-xl border bg-white p-3 shadow-sm sm:p-5">
       <h2 class="font-amaranth text-xl font-bold">Livro de lançamentos de royalties</h2>
       <p class="text-sm text-gray-600">
         Valores históricos por venda, arte e contrato. Reversões negativas preservam os
@@ -795,7 +854,7 @@
 
     <section *ngIf="activeTab === 'statements' && can('FINANCE_VIEW')"
       class="space-y-6 xl:grid xl:grid-cols-[minmax(280px,410px)_1fr] xl:gap-6">
-        <div *ngIf="screen === 'form' && formKind === 'statement' && can('SETTLEMENTS_MANAGE')" class="max-w-3xl space-y-4 rounded-2xl border bg-white p-5 shadow-sm xl:col-span-2">
+        <div *ngIf="screen === 'form' && formKind === 'statement' && can('SETTLEMENTS_MANAGE')" class="max-w-3xl space-y-4 rounded-xl border bg-white p-3 shadow-sm sm:p-5 xl:col-span-2">
           <label class="block text-sm font-semibold">Artista do período
             <select [(ngModel)]="statementArtistId" class="mt-1 w-full rounded-lg border px-3 py-2">
               <option [ngValue]="null">Selecione o artista</option>
@@ -874,8 +933,8 @@
                 class="ml-2 rounded-lg border px-3 py-2 text-xs">Voltar</button>
             </div>
 
-      <div *ngIf="screen === 'browse'" class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Fechamentos mensais</h2>
+      <div *ngIf="screen === 'browse'" class="space-y-3 rounded-xl border bg-white p-3 sm:p-5">
+         <h2 class="font-archivo text-base font-bold text-braDark">Fechamentos mensais</h2>
         <p class="text-sm text-gray-600">
           Um demonstrativo por artista e mês. Só é possível fechar períodos já encerrados.
           Com o rascunho criado, vendas e estornos daquele artista/mês ficam congelados.
@@ -896,7 +955,7 @@
         </button>
       </div>
 
-      <div *ngIf="screen === 'browse'" class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
+      <div *ngIf="screen === 'browse'" class="space-y-3 rounded-xl border bg-white p-3 sm:p-5">
         <ng-container *ngIf="selectedStatement as statement; else selectStatementHint">
           <h2 class="font-amaranth text-xl font-bold">Demonstrativo #{{ statement.id }}</h2>
           <p class="text-sm text-gray-600">

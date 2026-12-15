@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { MatMenuModule } from '@angular/material/menu';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
 import { CommerceNavigationComponent } from './commerce-navigation.component';
 import { of, throwError } from 'rxjs';
@@ -82,7 +84,7 @@ describe('CommerceFinanceComponent', () => {
 
     await TestBed.configureTestingModule({
       declarations:[CommerceFinanceComponent, CommerceNavigationComponent],
-      imports:[CommonModule,FormsModule,RouterTestingModule],
+      imports:[CommonModule,FormsModule,MatMenuModule,NoopAnimationsModule,RouterTestingModule],
       providers:[
         {provide:PlatformAccessService,useValue:access},
         {provide:CommerceFinanceService,useValue:finance}
@@ -648,6 +650,27 @@ describe('CommerceFinanceComponent', () => {
     expect(finance.correctArtistPaymentMetadata).not.toHaveBeenCalled();
   });
 
+  it('switches financial sections through the shared compact selector without exposing unauthorized tabs', async () => {
+    await init(['SALES_MANAGE']);
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('[data-commerce-section-trigger]') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const menu = document.querySelector('.commerce-section-menu') as HTMLElement;
+    const options = Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-commerce-section]'));
+    expect(options.map(option => option.getAttribute('data-commerce-section'))).toEqual(['sales','orders']);
+    expect(menu.querySelector('[data-commerce-section="sales"]')?.getAttribute('aria-current')).toBe('page');
+    menu.querySelector<HTMLButtonElement>('[data-commerce-section="orders"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(component.activeTab).toBe('orders');
+    expect(root.textContent).toContain('Acompanhar encomendas');
+    component.selectTab('cash');
+    expect(component.activeTab).toBe('orders');
+  });
+
   it('displays refresh as a distinct action outside financial navigation', async () => {
     await init(['SALES_MANAGE']);
     const root = fixture.nativeElement as HTMLElement;
@@ -675,6 +698,125 @@ describe('CommerceFinanceComponent', () => {
       '/painel/gestao-comercial/financeiro', '/painel/gestao-comercial/catalogo'
     ]);
     expect(links[0].getAttribute('aria-current')).toBe('page');
+  });
+
+  it('searches products and variations and keeps the chosen physical batch explicit', async () => {
+    await init(['SALES_MANAGE']);
+    component.batches = [
+      {batchId:1,productId:5,productName:'Caneca',sku:'MUG',suggestedPrice:60,availableUnits:2},
+      {batchId:2,productId:6,productName:'Camiseta Algodão',sku:'CAM',variantLabel:'Preta M',suggestedPrice:80,availableUnits:3},
+      {batchId:3,productId:6,productName:'Camiseta Algodão',sku:'CAM',variantLabel:'Preta M',suggestedPrice:85,availableUnits:1}
+    ];
+    component.openForm('sale');
+    component.saleQuery = 'algodao preta m';
+    expect(component.filteredSaleBatches.map(b => b.batchId)).toEqual([2,3]);
+    component.addBatchToSale(3);
+    component.addBatchToSale(3);
+    component.addBatchToSale(2);
+    expect(component.saleLines).toEqual([
+      {batchId:3,quantity:1,unitPrice:85},{batchId:2,quantity:1,unitPrice:80}
+    ]);
+    component.changeSaleQuantity(component.saleLines[1],1);
+    expect(component.saleItemCount).toBe(3);
+    expect(component.saleGrossEstimate).toBe(245);
+    component.createSale();
+    expect(finance.createSale).toHaveBeenCalledWith(jasmine.objectContaining({
+      items:[{batchId:3,quantity:1,unitPrice:85},{batchId:2,quantity:2,unitPrice:80}]
+    }));
+  });
+
+  it('groups variants under the same product and only displays lot identity when ambiguous', async () => {
+    await init(['SALES_MANAGE']);
+    component.batches = [
+      {batchId:1,productId:5,productName:'Camiseta',sku:'CAM',variantLabel:'Tamanho: M · Cor: Preta',suggestedPrice:55,availableUnits:3},
+      {batchId:2,productId:5,productName:'Camiseta',sku:'CAM',variantLabel:'Tamanho: G · Cor: Preta',suggestedPrice:55,availableUnits:2},
+      {batchId:3,productId:5,productName:'Camiseta',sku:'CAM',variantLabel:'Tamanho: M · Cor: Preta',suggestedPrice:60,availableUnits:1},
+      {batchId:4,productId:6,productName:'Caneca',sku:'MUG',suggestedPrice:30,availableUnits:2}
+    ];
+    component.openForm('sale');
+    expect(component.saleProductGroups.map(group => group.batches.length)).toEqual([3,1]);
+    expect(component.saleVariantLabel(component.batches[0])).toBe('M · Preta');
+    expect(component.saleNeedsBatchLabel(component.batches[0])).toBeTrue();
+    expect(component.saleNeedsBatchLabel(component.batches[1])).toBeFalse();
+    component.saleQuery = 'camiseta';
+    component.addBatchToSale(3);
+    expect(component.salePickerOpen).toBeTrue();
+    expect(component.saleQuery).toBe('camiseta');
+    expect(component.saleProductGroups.length).toBe(1);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('#sale-product-picker article').length).toBe(1);
+    expect(root.querySelectorAll('#sale-product-picker button').length).toBe(3);
+  });
+
+  it('uses one set of product controls for compact lists and tablet tiles and replaces the empty cart state', async () => {
+    await init(['SALES_MANAGE']);
+    component.openForm('sale');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const picker = root.querySelector('#sale-product-picker')!;
+    const buttons = picker.querySelectorAll('button');
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].classList.contains('md:flex-col')).toBeTrue();
+    expect(root.textContent).toContain('Seu carrinho está vazio.');
+    buttons[0].click();
+    fixture.detectChanges();
+    expect(component.saleItemCount).toBe(1);
+    expect(root.textContent).not.toContain('Seu carrinho está vazio.');
+    expect(picker.querySelector('button')?.classList.contains('md:border-braPurple')).toBeTrue();
+    expect(component.saleGrossEstimate).toBe(60);
+  });
+
+  it('reviews the cart before confirming on mobile and keeps draft values when returning to products', async () => {
+    await init(['SALES_MANAGE']);
+    component.openForm('sale');
+    component.addBatchToSale(1);
+    const anchor = document.createElement('div');
+    component.showSaleReview(true,anchor);
+    expect(component.salePickerOpen).toBeFalse();
+    expect(finance.createSale).not.toHaveBeenCalled();
+    component.chooseSalePayment('CASH');
+    component.showSaleReview(false,anchor);
+    expect(component.salePickerOpen).toBeTrue();
+    expect(component.salePaymentMethod).toBe('CASH');
+    expect(component.saleLines.length).toBe(1);
+    component.showSaleReview(true,anchor);
+    component.createSale();
+    expect(finance.createSale).toHaveBeenCalledWith(jasmine.objectContaining({
+      paymentMethod:'CASH',items:[{batchId:1,quantity:1,unitPrice:60}]
+    }));
+  });
+
+  it('keeps optional fields collapsed and preserves payment data when expanding them', async () => {
+    await init(['SALES_MANAGE']);
+    component.openForm('sale');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('#sale-additional')).toBeNull();
+    expect(root.querySelector('#sale-fees')).toBeNull();
+    component.chooseSalePayment('CARD_CREDIT');
+    component.saleProcessingFeePercent = 3.5;
+    component.saleDetailsOpen = true;
+    component.buyerLabel = 'Comprador';
+    fixture.detectChanges();
+    expect(root.querySelector('#sale-fees')).not.toBeNull();
+    expect(root.querySelector('#sale-additional')).not.toBeNull();
+    component.saleDetailsOpen = false;
+    component.saleFeesOpen = false;
+    component.addBatchToSale(1);
+    component.createSale();
+    expect(finance.createSale).toHaveBeenCalledWith(jasmine.objectContaining({
+      paymentMethod:'CARD_CREDIT', processingFeePercent:3.5, buyerLabel:'Comprador'
+    }));
+  });
+
+  it('does not allow adding a batch or changing payment without the commercial sales grant', async () => {
+    await init(['FINANCE_VIEW']);
+    component.batches = [{batchId:1,productId:5,productName:'Caneca',sku:'MUG',suggestedPrice:60,availableUnits:10}];
+    component.addBatchToSale(1);
+    component.chooseSalePayment('CASH');
+    expect(component.saleLines).toEqual([]);
+    expect(component.salePaymentMethod).toBe('PIX');
   });
 
   it('separates the sales form from its listing and goes back after saving', async () => {

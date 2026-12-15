@@ -2,11 +2,12 @@
     [ngClass]="{'blur-md scale-95 opacity-50': isLoggingOut}">
 
     <div *ngIf="isMobileMenuOpen" (click)="closeMobileMenu()"
-        class="fixed inset-0 bg-black/60 z-[60] md:hidden backdrop-blur-sm transition-opacity cursor-pointer">
+        class="fixed inset-0 bg-black/60 z-[60] backdrop-blur-sm transition-opacity cursor-pointer"
+        [ngClass]="commerceCompactLayout ? 'xl:hidden' : 'md:hidden'">
     </div>
 
-    <aside class="dashboard-sidebar w-60 bg-braDark text-white flex flex-col shadow-2xl z-[70] fixed inset-y-0 left-0 transform transition-transform duration-300 md:relative"
-        [ngClass]="isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'">
+    <aside class="dashboard-sidebar w-60 shrink-0 bg-braDark text-white flex flex-col shadow-2xl z-[70] fixed inset-y-0 left-0 transform transition-transform duration-300"
+        [ngClass]="[commerceCompactLayout ? 'xl:relative xl:translate-x-0' : 'md:relative md:translate-x-0', isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full']">
         <div class="shrink-0 flex flex-col items-center text-center mt-3">
             <a routerLink="/" class="w-24 h-24 flex justify-center items-center group">
                 <img src="../../../../assets/images/logo-Brafurries/brafurries-sticker-low.avif" alt="Logo BraFurries"
@@ -293,8 +294,9 @@
         </nav>
     </aside>
 
-    <main class="flex-1 relative h-full overflow-hidden flex flex-col w-full">
-        <header class="md:hidden flex items-center justify-between bg-braDark text-white p-4 shadow-md z-10 shrink-0">
+    <main class="flex-1 min-w-0 relative h-full overflow-hidden flex flex-col w-full">
+        <header class="flex items-center justify-between bg-braDark text-white p-4 shadow-md z-10 shrink-0"
+            [ngClass]="commerceCompactLayout ? 'xl:hidden md:py-2' : 'md:hidden'">
             <button (click)="toggleMobileMenu()" class="p-2 focus:outline-none hover:bg-gray-800 rounded-lg transition" aria-label="Abrir menu">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
