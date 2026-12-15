@@ -23,7 +23,7 @@ export class InscricoesComponent implements OnInit, OnDestroy {
   }
 
   selectView(key: string): void {
-    if (this.busy || this.examNavigationLocked || this.selected || (key !== 'selections' && key !== 'applications')) return;
+    if (this.busy || this.loading || this.examNavigationLocked || this.selected || (key !== 'selections' && key !== 'applications')) return;
     this.candidateView = key;
   }
 
@@ -35,9 +35,12 @@ export class InscricoesComponent implements OnInit, OnDestroy {
   }
 
   refreshView(): void {
-    if (this.busy || this.selected || this.examNavigationLocked) return;
+    if (this.busy || this.loading || this.receiptsLoading || this.selected || this.examNavigationLocked) return;
     if (this.candidateView === 'applications') this.loadReceipts();
-    else this.list();
+    else {
+      this.list();
+      this.loadReceipts();
+    }
   }
 
   trackApplication(_index: number, item: OwnRecruitmentApplication): number { return item.id; }

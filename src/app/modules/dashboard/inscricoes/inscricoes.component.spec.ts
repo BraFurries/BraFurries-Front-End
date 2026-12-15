@@ -89,6 +89,27 @@ describe('InscricoesComponent', () => {
     expect(component.candidateView).toBe('applications');
   });
 
+  it('does not navigate away while the selected form is loading', () => {
+    const delayed = new Subject<CandidateApplicationForm>();
+    api.form.and.returnValue(delayed);
+    component.open(70);
+    component.selectView('applications');
+    expect(component.candidateView).toBe('selections');
+    delayed.next(application);
+    expect(component.selected).not.toBeNull();
+  });
+
+  it('resets the selected tab and ignores stale receipts on community access loss', () => {
+    component.selectView('applications');
+    const delayed = new Subject<OwnRecruitmentApplication[]>();
+    tracking.mine.and.returnValue(delayed);
+    component.loadReceipts();
+    subject.next({...state, activeAccess:{...state.activeAccess!,activeMember:false}});
+    delayed.next([{id:401,processId:70,processTitle:'Staff',submittedAt:'2026-10-20T11:00:00Z',publicStatus:'RECEIVED'}]);
+    expect(component.candidateView).toBe('selections');
+    expect(component.ownApplications).toEqual([]);
+  });
+
   it('keeps a receipt request valid when opening a form in the same community', () => {
     const delayed = new Subject<OwnRecruitmentApplication[]>();
     tracking.mine.and.returnValue(delayed);

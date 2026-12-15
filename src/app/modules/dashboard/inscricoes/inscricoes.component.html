@@ -1,7 +1,7 @@
 <section class="mx-auto min-w-0 max-w-7xl space-y-2 pb-4 md:space-y-3 md:p-4 xl:p-6">
   <app-dashboard-navigation title="Recrutamento" *ngIf="!selected"
     [tabs]="communityId !== null ? candidateTabs : []" [selectedTab]="candidateView"
-    navigationLabel="Áreas do recrutamento" [disabled]="busy || examNavigationLocked"
+    navigationLabel="Áreas do recrutamento" [disabled]="busy || loading || examNavigationLocked"
     [showRefresh]="communityId !== null" [refreshDisabled]="loading || receiptsLoading"
     refreshLabel="Atualizar recrutamento" (sectionChange)="selectView($event)" (refresh)="refreshView()">
   </app-dashboard-navigation>
@@ -21,6 +21,8 @@
         <h2 class="font-archivo text-sm font-bold leading-tight text-braDark md:text-base">Seleções abertas</h2>
         <span *ngIf="!error && !receiptsLoading && !receiptsError" class="rounded-full bg-braPurple/10 px-2.5 py-1 text-xs font-semibold text-braPurple">{{ availableProcesses.length }}</span>
       </div>
+      <p *ngIf="receiptsLoading" role="status" class="px-2 py-1 text-xs text-gray-500">Consultando suas inscrições...</p>
+      <p *ngIf="receiptsError" role="alert" class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{{ receiptsError }} Use Atualizar para tentar novamente.</p>
       <div *ngFor="let process of availableProcesses" class="min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
         <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-800"><span class="h-2 w-2 rounded-full bg-green-500"></span>Inscrições abertas</span>
         <h3 class="mt-2 break-words font-archivo text-sm font-bold leading-snug text-braDark md:text-base">{{ process.title }}</h3>

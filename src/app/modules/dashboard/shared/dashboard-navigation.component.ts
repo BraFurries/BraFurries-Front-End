@@ -9,10 +9,14 @@ export interface DashboardNavigationTab {
 @Component({
   selector: 'app-dashboard-navigation',
   standalone: false,
+  host: { class: 'block' },
   template: `
     <header class="overflow-hidden border-b border-gray-200 bg-white md:rounded-xl md:border">
       <div *ngIf="title || (mode === 'segmented' && tabs.length)" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 md:px-4">
         <h1 *ngIf="title" class="font-amaranth text-lg font-bold leading-tight text-braDark md:text-xl">{{ title }}</h1>
+        <ng-container *ngIf="showRefresh && mode === 'segmented' && !showToolbar">
+          <ng-container *ngTemplateOutlet="refreshButton"></ng-container>
+        </ng-container>
         <nav *ngIf="mode === 'segmented' && tabs.length" class="grid w-full grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 sm:w-auto sm:min-w-[240px]" [attr.aria-label]="navigationLabel">
           <button *ngFor="let tab of tabs" type="button" (click)="choose(tab.key)"
             [disabled]="disabled" [attr.aria-pressed]="selectedTab === tab.key"
@@ -30,7 +34,7 @@ export interface DashboardNavigationTab {
           {{ tab.label }}
         </button>
       </nav>
-      <div *ngIf="(mode === 'sections' && tabs.length) || showRefresh || showToolbar" class="flex flex-wrap items-center gap-2 border-t border-gray-100 px-3 py-2 md:px-4">
+      <div *ngIf="(mode === 'sections' && tabs.length) || showToolbar" [class.lg:hidden]="mode === 'sections' && !showRefresh && !showToolbar" class="flex flex-wrap items-center gap-2 border-t border-gray-100 px-3 py-2 md:px-4">
         <div *ngIf="mode === 'sections' && tabs.length" class="min-w-0 flex-1 lg:hidden">
           <button type="button" [matMenuTriggerFor]="sectionMenu" #sectionTrigger="matMenuTrigger" [disabled]="disabled"
             [attr.aria-label]="navigationLabel + ': ' + activeLabel"
@@ -52,12 +56,17 @@ export interface DashboardNavigationTab {
         </div>
         <h2 *ngIf="mode === 'sections' && tabs.length && (showRefresh || showToolbar)" class="hidden min-w-0 flex-1 font-archivo text-sm font-bold text-braDark lg:block">{{ activeLabel }}</h2>
         <ng-content select="[dashboard-toolbar]"></ng-content>
-        <button *ngIf="showRefresh" type="button" (click)="requestRefresh()" [disabled]="refreshDisabled || disabled" [attr.aria-label]="refreshLabel" [title]="refreshLabel"
+        <ng-container *ngIf="showRefresh">
+          <ng-container *ngTemplateOutlet="refreshButton"></ng-container>
+        </ng-container>
+      </div>
+      <ng-template #refreshButton>
+        <button type="button" (click)="requestRefresh()" [disabled]="refreshDisabled || disabled" [attr.aria-label]="refreshLabel" [title]="refreshLabel"
           class="ml-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-gray-100 px-2 text-sm font-semibold text-braPurple hover:bg-purple-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple disabled:opacity-50">
           <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M3 21v-5h5"/></svg>
           <span class="sr-only lg:not-sr-only">Atualizar</span>
         </button>
-      </div>
+      </ng-template>
     </header>
   `
 })
