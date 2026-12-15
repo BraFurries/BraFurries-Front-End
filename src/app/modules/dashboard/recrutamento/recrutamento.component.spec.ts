@@ -114,6 +114,46 @@ describe('RecrutamentoComponent', () => {
     expect(component.adminSection).toBe('configuration');
   });
 
+  it('shows the first-stage form automatically only for an empty editable process', () => {
+    component.openProcess(7);
+    expect(component.showStageCreation).toBeFalse();
+    component.process!.stages = [];
+    expect(component.showStageCreation).toBeTrue();
+    const created = {...stage};
+    service.appendStage.and.returnValue(of(created));
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    expect(service.appendStage).toHaveBeenCalledOnceWith(10,7,'Prova','Avaliação','APPLICATION',0);
+    expect(component.stageScreen).toBe('edit');
+    expect(component.showStageCreation).toBeFalse();
+    component.backToStages();
+    expect(component.showStageCreation).toBeFalse();
+  });
+
+  it('does not show creation in an empty process without edit authorization', () => {
+    component.openProcess(7);
+    component.process!.stages = [];
+    state$.next({...authorized, activeAccess:{...authorized.activeAccess!, capabilities:['RECRUITMENT_PUBLISH_PROCESSES']}});
+    expect(component.showStageCreation).toBeFalse();
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    expect(service.appendStage).not.toHaveBeenCalled();
+  });
+
+  it('keeps the empty-process creation fields after a failed save', () => {
+    component.openProcess(7);
+    component.process!.stages = [];
+    service.appendStage.and.returnValue(throwError(() => ({status:400})));
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    expect(component.showStageCreation).toBeTrue();
+    expect(component.newStageInternal).toBe('Prova');
+    expect(component.stageScreen).toBe('list');
+  });
+
   it('opens creation only on demand and resets fields when returning to the list', () => {
     component.openProcess(7);
     expect(component.stageScreen).toBe('list');

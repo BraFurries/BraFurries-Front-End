@@ -53,6 +53,11 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
 
   get stageScreenActive(): boolean { return this.stageScreen !== 'list'; }
 
+  get showStageCreation(): boolean {
+    return this.canManage && this.process?.process.status === 'DRAFT'
+      && (this.stageScreen === 'create' || (this.stageScreen === 'list' && this.process.stages.length === 0));
+  }
+
   get stageNavigationLocked(): boolean {
     return this.busy || this.loading || !!this.stagePolicy?.busy || !!this.examPolicy?.busy;
   }
@@ -205,7 +210,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
 
   createProcess(): void {
     const id = this.communityId;
-    if (id === null || !this.canManage || this.busy || !this.newTitle.trim()) return;
+    if (id === null || !this.canManage || this.stageNavigationLocked || this.stageScreenActive || !this.newTitle.trim()) return;
     this.busy = true;
     this.error = '';
     const current = this.generation;
@@ -229,7 +234,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
 
   openProcess(processId: number): void {
     const id = this.communityId;
-    if (id === null) return;
+    if (id === null || this.stageNavigationLocked || this.stageScreenActive) return;
     this.adminSection = 'configuration';
     this.resetStageScreen();
     this.process = null;
@@ -258,7 +263,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   }
 
   addStage(): void {
-    if (this.stageScreen !== 'create' || !this.canEdit || this.loading || !this.newStageInternal.trim() || !this.newStagePublic.trim()
+    if (!this.showStageCreation || !this.canEdit || this.loading || !this.newStageInternal.trim() || !this.newStagePublic.trim()
         || this.communityId === null || !this.process) return;
     const communityId = this.communityId;
     const processId = this.process.process.id;
@@ -508,6 +513,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
    */
   reloadAfterConflict(): void {
     if (!this.revisionConflict || !this.process || this.stageNavigationLocked) return;
+    this.resetStageScreen();
     this.openProcess(this.process.process.id);
   }
 
