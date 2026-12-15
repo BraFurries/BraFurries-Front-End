@@ -370,7 +370,17 @@
             <span class="rounded-md bg-white px-2 py-1 text-xs font-semibold text-braPurple">{{ selected.process.status === 'DRAFT' ? 'Em edição' : 'Somente leitura' }}</span>
           </header>
           <div class="p-3 md:p-4">
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <nav class="mb-4 flex min-w-0 gap-2 overflow-x-auto py-1" aria-label="Configuração da etapa">
+            <button *ngFor="let tab of editorTabs" type="button" (click)="selectEditorTab(tab.key)" [disabled]="busy" [attr.aria-pressed]="editorTab===tab.key"
+              [ngClass]="editorTab===tab.key?'bg-braPurple text-white border-braPurple':'bg-white text-braDark border-gray-200'" class="min-h-11 shrink-0 rounded-lg border px-3 py-2 text-sm font-semibold">{{tab.label}}</button>
+          </nav>
+          <div *ngFor="let form of incompatibleForms" role="alert" class="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <strong>{{form.label}} incompatível com a etapa</strong>
+            <p class="mt-1 text-xs">{{form.count}} pergunta(s). Remova o formulário ou volte ao tipo anterior. A remoção só será gravada ao salvar.</p>
+            <button type="button" (click)="removeIncompatibleForm(form.audience)" [disabled]="!canEdit" class="mt-2 min-h-11 rounded-lg border border-amber-300 bg-white px-3 font-semibold">Remover formulário incompatível</button>
+          </div>
+          <div [hidden]="editorTab!=='general'">
+          <div class="grid gap-3 sm:grid-cols-2">
             <label class="block text-sm font-bold">Nome interno
               <input [(ngModel)]="editor.internalName" maxlength="160" [disabled]="!canEdit"
                 class="mt-1 w-full rounded-lg border p-2 min-w-0 text-base">
@@ -380,14 +390,19 @@
                 class="mt-1 w-full rounded-lg border p-2 min-w-0 text-base">
             </label>
             <label class="block text-sm font-bold">Tipo
-              <select [(ngModel)]="editor.stageType" [disabled]="!canEdit"
+              <select [ngModel]="editor.stageType" (ngModelChange)="changeStageType($event)" [disabled]="!canEdit || stageTypeLocked"
                 class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
                 <option *ngFor="let type of stageTypes" [ngValue]="type.value">{{ type.label }}</option>
               </select>
             </label>
           </div>
 
-          <app-recruitment-stage-policy *ngIf="canManage && (selected.process.status === 'DRAFT' || editor.stageType !== 'AUTO_EVALUATION')"
+          <p *ngIf="stageTypeLocked" class="mt-2 text-xs text-gray-500">Salve ou descarte as alterações das políticas antes de mudar o tipo.</p>
+          <p class="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">{{isAutomatic?'O candidato responde à prova e a correção é automática.':supportsCandidateForm?'O candidato preenche a inscrição; a Staff pode registrar pareceres.':'Etapa conduzida pela Staff, com formulário de avaliação opcional.'}}</p>
+          <p *ngIf="selected.process.status !== 'DRAFT'" class="mt-3 text-xs text-gray-500">Formulários e gabaritos confidenciais não são exibidos em seleções publicadas.</p>
+          </div>
+          <div [hidden]="editorTab!=='policy'">
+          <app-recruitment-stage-policy *ngIf="canManage && editor.stageType !== 'AUTO_EVALUATION'"
             [communityId]="communityId"
             [processId]="selected.process.id"
             [stageId]="editor.id"
@@ -408,28 +423,21 @@
             [consolidated]="true">
           </app-recruitment-exam-policy>
 
-          <p *ngIf="selected.process.status !== 'DRAFT' && !canManage" class="mt-3 text-sm text-gray-500">A consulta às políticas internas exige permissão de gestão.</p>
-          <p *ngIf="selected.process.status !== 'DRAFT'" class="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Formulários e gabaritos confidenciais não são exibidos em seleções publicadas.</p>
-          <ng-container *ngIf="selected.process.status === 'DRAFT'">
-          <div class="mt-6 flex flex-wrap gap-2 border-b pb-3">
-            <button type="button" (click)="setAudience('candidate')" [attr.aria-pressed]="audience === 'candidate'"
-              [class.bg-braPurple]="audience === 'candidate'" [class.text-white]="audience === 'candidate'"
-              class="rounded-xl border px-4 py-2 font-bold min-h-[44px]">Formulário do candidato</button>
-            <button type="button" (click)="setAudience('staff')" [attr.aria-pressed]="audience === 'staff'"
-              [class.bg-braPurple]="audience === 'staff'" [class.text-white]="audience === 'staff'"
-              class="rounded-xl border px-4 py-2 font-bold min-h-[44px]">Avaliação da Staff</button>
           </div>
-          <p class="mt-3 text-sm text-gray-500" *ngIf="audience === 'staff'">
-            Este formulário é respondido pelos avaliadores sobre o candidato como um todo.
-          </p>
-          <p class="mt-3 text-sm text-gray-500" *ngIf="audience === 'candidate' && isAutomatic">
-            Provas automáticas aceitam apenas perguntas objetivas e exigem gabarito e pontuação.
-          </p>
-
+          <ng-container *ngIf="selected.process.status==='DRAFT' && (editorTab==='candidate'||editorTab==='staff')">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><h4 class="font-archivo text-sm font-bold">{{audience==='staff'?'Formulário da Staff':isAutomatic?'Perguntas da prova':'Inscrição'}}</h4><p class="mt-1 text-xs text-gray-500">{{activeQuestions.length}} pergunta(s) · {{audience==='staff'?'Opcional':isAutomatic?'Objetivas, com gabarito':'Respondido pelo candidato'}}</p></div>
+            <button type="button" (click)="addQuestion()" [disabled]="!canEdit || activeQuestions.length>=60" class="min-h-11 rounded-lg border border-braPurple px-3 text-sm font-semibold text-braPurple disabled:opacity-40">+ Adicionar pergunta</button>
+          </div>
+          <p *ngIf="!activeQuestions.length" class="mt-3 rounded-lg border border-dashed p-4 text-sm text-gray-500">Nenhuma pergunta cadastrada.</p>
           <article *ngFor="let question of activeQuestions; let qi = index"
             class="mt-4 rounded-2xl border border-gray-200 bg-gray-50 p-3 sm:p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold uppercase text-gray-500">Pergunta {{ qi + 1 }}</span>
+              <button type="button" (click)="toggleQuestion(question)" [attr.aria-expanded]="expandedQuestion===question" class="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-purple-100 text-sm font-bold text-braPurple">{{qi+1}}</span>
+                <span class="min-w-0 flex-1"><strong class="block break-words text-sm">{{question.label || 'Nova pergunta'}}</strong><span class="block text-xs text-gray-500">{{questionTypeLabel(question.type)}}<span *ngIf="audience==='candidate' && isAutomatic"> · {{question.points || 0}} ponto(s)</span></span></span>
+                <span aria-hidden="true">{{expandedQuestion===question?'⌃':'⌄'}}</span>
+              </button>
               <div class="flex gap-2">
                 <button type="button" (click)="moveQuestion(qi,-1)" [disabled]="!canEdit || qi === 0"
                   class="rounded-lg border bg-white px-2 py-1 disabled:opacity-40 min-h-[44px]">↑</button>
@@ -440,11 +448,8 @@
               </div>
             </div>
 
-            <div class="mt-3 grid gap-3 sm:grid-cols-2">
-              <label class="block text-sm font-medium">Identificador estável
-                <input [(ngModel)]="question.id" maxlength="64" [disabled]="!canEdit"
-                  class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base" placeholder="pergunta_1">
-              </label>
+            <div *ngIf="expandedQuestion===question" class="mt-3 border-t pt-3">
+            <div class="grid gap-3 sm:grid-cols-2">
               <label class="block text-sm font-medium">Tipo
                 <select [(ngModel)]="question.type" (ngModelChange)="questionTypeChanged(question)"
                   [disabled]="!canEdit" class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
@@ -463,8 +468,6 @@
             <div *ngIf="isChoice(question)" class="mt-4 space-y-2">
               <p class="font-bold text-sm">Alternativas</p>
               <div *ngFor="let option of question.options" class="flex flex-wrap gap-2">
-                <input [(ngModel)]="option.id" [disabled]="!canEdit" maxlength="64" aria-label="ID da alternativa"
-                  class="w-full rounded-lg border bg-white p-2 text-base sm:w-28 min-w-0">
                 <input [(ngModel)]="option.label" [disabled]="!canEdit" maxlength="300" aria-label="Texto da alternativa"
                   class="w-full min-w-0 rounded-lg border bg-white p-2 text-base sm:flex-1">
                 <label *ngIf="audience === 'candidate' && isAutomatic" class="flex items-center gap-1 text-sm">
@@ -513,15 +516,15 @@
                   (ngModelChange)="setCorrect(question,''+$event,true)" [disabled]="!canEdit"
                   class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
               </label>
-              <p class="text-xs text-gray-500">O gabarito fica privado na API e não aparece na área do candidato.</p>
+            </div>
+            <details class="mt-4 border-t pt-2 text-xs text-gray-500">
+              <summary class="cursor-pointer py-2 font-semibold">Identificadores técnicos</summary>
+              <p>Gerados automaticamente. Alterá-los pode invalidar vínculos do gabarito.</p>
+              <label class="mt-2 block">ID da pergunta <input [(ngModel)]="question.id" maxlength="64" [disabled]="!canEdit" class="mt-1 w-full rounded-lg border bg-white p-2 text-base"></label>
+              <label *ngFor="let option of question.options;let oi=index" class="mt-2 block">ID da alternativa {{oi+1}} <input [(ngModel)]="option.id" maxlength="64" [disabled]="!canEdit" class="mt-1 w-full rounded-lg border bg-white p-2 text-base"></label>
+            </details>
             </div>
           </article>
-
-          <button type="button" (click)="addQuestion()" [disabled]="!canEdit || activeQuestions.length >= 60"
-            class="mt-4 rounded-xl border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40">
-            + Adicionar pergunta
-          </button>
-          <p class="mt-3 text-xs text-gray-500">Até 60 perguntas por formulário.</p>
           </ng-container>
           </div>
         </section>

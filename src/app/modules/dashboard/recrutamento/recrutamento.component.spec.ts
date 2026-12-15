@@ -383,20 +383,30 @@ describe('RecrutamentoComponent', () => {
     expect(component.hasUnsavedStageChanges).toBeFalse();
   });
 
-  it('provides independent candidate and staff questions', () => {
+  it('shows only applicable form tabs, preserving incompatible questions until explicit removal', () => {
     component.openProcess(7);
     component.openStage(stage);
+    expect(component.editorTabs.map(tab=>tab.key)).toEqual(['general','policy','candidate']);
+    expect(component.selectedStage?.candidateForm).toBeNull();
     component.addQuestion();
     expect(component.activeQuestions[0].type).toBe('SINGLE_CHOICE');
-    expect(component.activeQuestions[0].correctAnswers).toEqual(['a']);
-
+    expect(component.expandedQuestion).toBe(component.activeQuestions[0]);
     component.setAudience('staff');
-    expect(component.activeQuestions).toEqual([]);
+    expect(component.audience).toBe('candidate');
+    expect(component.selectedStage?.staffForm).toBeNull();
+    component.changeStageType('ANALYSIS');
+    expect(component.editorTabs.map(tab=>tab.key)).toEqual(['general','policy','staff']);
+    expect(component.incompatibleForms[0].count).toBe(1);
+    expect(component.canSaveStage).toBeFalse();
+    component.removeIncompatibleForm('candidate');
+    component.setAudience('staff');
     component.addQuestion();
     expect(component.activeQuestions[0].type).toBe('LONG_TEXT');
-    expect(component.activeQuestions[0].correctAnswers).toEqual([]);
-    expect(component.selectedStage?.candidateForm?.questions.length).toBe(1);
-    expect(component.selectedStage?.staffForm?.questions.length).toBe(1);
+    component.activeQuestions[0].label='Critério';
+    component.selectEditorTab('general');
+    component.setAudience('staff');
+    expect(component.activeQuestions[0].label).toBe('Critério');
+    expect(component.expandedQuestion).toBeNull();
   });
 
   it('preserves unsaved form and only reloads stale editor after explicit action', () => {
