@@ -52,7 +52,7 @@ describe('RecrutamentoComponent', () => {
     } as CommunityContextService;
     service = jasmine.createSpyObj('RecruitmentDraftsService',
       ['list', 'create', 'detail', 'appendStage', 'definition', 'saveStage', 'reorder', 'removeStage',
-        'previewPublication', 'publishedConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
+        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
     service.list.and.returnValue(of([{ ...process }]));
     service.detail.and.returnValue(of({ process: { ...process }, stages: [{ ...stage }] }));
     service.definition.and.returnValue(of(definition));
@@ -62,17 +62,18 @@ describe('RecrutamentoComponent', () => {
     service.previewPublication.and.returnValue(of({
       processId: 7, processVersionId: 30, draftRevision: 0, ready: true,
       stageCount: 1, blockers: [],
-      configuredEligibility: { minMembershipDays: 0, requireVip: false, requirePartner: false },
+      configuredEligibility: { minMembershipDays: 0, requiredRoleMode: 'ANY', requiredRoleIds: [], excludedRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] },
       configuredTermsText: null
     }));
+    service.eligibilityOptions.and.returnValue(of({roles:[{id:1,name:'Staff',active:true},{id:2,name:'Coordenador',active:true}],networks:[{networkType:'DISCORD',id:8,name:'Servidor oficial',verifiable:true}]}));
     service.publishedConfiguration.and.returnValue(of({
-      processVersionId:30, versionNumber:1, configuredEligibility:{minMembershipDays:30,requireVip:true,requirePartner:false},
+      processVersionId:30, versionNumber:1, configuredEligibility:{minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], excludedRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: []},
       configuredTermsText:'Termos publicados', enrollmentStartsAt:null, enrollmentEndsAt:null
     }));
     service.configureEligibility.and.returnValue(of({
       processId: 7, processVersionId: 30, draftRevision: 1, ready: true,
       stageCount: 1, blockers: [],
-      configuredEligibility: { minMembershipDays: 30, requireVip: false, requirePartner: false },
+      configuredEligibility: { minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], excludedRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] },
       configuredTermsText: 'Termos atuais da seleção.'
     }));
     service.configureTerms.and.returnValue(of({
@@ -429,13 +430,30 @@ describe('RecrutamentoComponent', () => {
     expect(service.create).not.toHaveBeenCalled();
   });
 
+  it('configures scoped roles, punishment history and verified network independently', () => {
+    component.openProcess(7);
+    component.setRoleRequirementsOpen(true);
+    component.setRoleRequirement('requiredRoleIds',1,true);
+    component.setRoleRequirement('excludedRoleIds',2,true);
+    component.setPunishmentPeriodOpen(true);
+    component.addNetworkRequirement();
+    expect(component.eligibilityValid).toBeTrue();
+    expect(component.eligibility.requiredRoleIds).toEqual([1]);
+    expect(component.eligibility.excludedRoleIds).toEqual([2]);
+    expect(component.eligibility.punishmentFreeMonths).toBe(3);
+    expect(component.eligibility.networkRequirements).toEqual([{networkType:'DISCORD',networkId:8,minDays:30}]);
+    component.setRoleRequirementsOpen(false);
+    expect(component.eligibility.requiredRoleIds).toEqual([]);
+    expect(component.eligibility.excludedRoleIds).toEqual([]);
+  });
+
   it('configures eligibility with expected revision and refreshes preflight', () => {
     component.openProcess(7);
     expect(service.previewPublication).toHaveBeenCalledOnceWith(10, 7);
     component.eligibility.minMembershipDays = 30;
     component.saveEligibility();
     expect(service.configureEligibility).toHaveBeenCalledOnceWith(10, 7, 0, {
-      minMembershipDays: 30, requireVip: false, requirePartner: false
+      minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], excludedRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: []
     });
     expect(component.process?.process.draftRevision).toBe(1);
   });

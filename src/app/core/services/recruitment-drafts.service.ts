@@ -85,8 +85,23 @@ export interface SaveRecruitmentStage {
 /** Administrative configuration, never candidate-facing eligibility determination. */
 export interface RecruitmentEligibility {
   minMembershipDays: number;
-  requireVip: boolean;
-  requirePartner: boolean;
+  requiredRoleMode: 'ANY' | 'ALL';
+  requiredRoleIds: number[];
+  excludedRoleIds: number[];
+  noActivePunishments: boolean;
+  punishmentFreeMonths: number;
+  networkRequirements: RecruitmentNetworkRequirement[];
+}
+
+export interface RecruitmentNetworkRequirement {
+  networkType: string;
+  networkId: number;
+  minDays: number;
+}
+
+export interface RecruitmentEligibilityOptions {
+  roles: { id: number; name: string; active: boolean }[];
+  networks: { networkType: string; id: number; name: string; verifiable: boolean }[];
 }
 
 export interface RecruitmentPublicationCheck {
@@ -185,6 +200,12 @@ export class RecruitmentDraftsService {
   publishedConfiguration(communityId: number, processId: number): Observable<RecruitmentPublishedConfiguration> {
     return this.http.get<RecruitmentPublishedConfiguration>(
       `${this.processesUrl(communityId)}/${processId}/publication/configuration`
+    );
+  }
+
+  eligibilityOptions(communityId: number, processId: number): Observable<RecruitmentEligibilityOptions> {
+    return this.http.get<RecruitmentEligibilityOptions>(
+      `${this.processesUrl(communityId)}/${processId}/publication/eligibility-options`
     );
   }
 

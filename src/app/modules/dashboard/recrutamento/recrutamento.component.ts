@@ -5,7 +5,7 @@ import {
   RecruitmentDraft, RecruitmentForm, RecruitmentOption, RecruitmentProcess,
   RecruitmentQuestion, RecruitmentQuestionType, RecruitmentStage,
   RecruitmentStageDefinition, RecruitmentStageType, RecruitmentDraftsService,
-  RecruitmentEligibility, RecruitmentPublicationCheck, RecruitmentPublishedConfiguration
+  RecruitmentEligibility, RecruitmentPublicationCheck, RecruitmentPublishedConfiguration, RecruitmentEligibilityOptions
 } from '../../../core/services/recruitment-drafts.service';
 
 import { RecruitmentStagePolicyComponent } from './recruitment-stage-policy.component';
@@ -197,7 +197,113 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   canManage = false;
   canPublish = false;
   publicationCheck: RecruitmentPublicationCheck | null = null;
-  eligibility: RecruitmentEligibility = { minMembershipDays: 0, requireVip: false, requirePartner: false };
+  eligibility: RecruitmentEligibility = this.defaultEligibility();
+  eligibilityOptions: RecruitmentEligibilityOptions | null = null;
+  eligibilityOptionsLoading = false;
+  eligibilityOptionsError = '';
+  roleRequirementsOpen = false;
+  punishmentPeriodOpen = false;
+
+  private defaultEligibility(): RecruitmentEligibility {
+    return { minMembershipDays: 0, requiredRoleMode: 'ANY', requiredRoleIds: [], excludedRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] };
+  }
+
+  private normalizeEligibility(rules: RecruitmentEligibility): RecruitmentEligibility {
+    return {
+      minMembershipDays: rules.minMembershipDays ?? 0,
+      requiredRoleMode: rules.requiredRoleMode ?? 'ANY',
+      requiredRoleIds: [...(rules.requiredRoleIds ?? [])],
+      excludedRoleIds: [...(rules.excludedRoleIds ?? [])],
+      noActivePunishments: rules.noActivePunishments ?? false,
+      punishmentFreeMonths: rules.punishmentFreeMonths ?? 0,
+      networkRequirements: (rules.networkRequirements ?? []).map(item => ({...item}))
+    };
+  }
+
+  private resetEligibilityOptions(): void {
+    this.eligibilityOptions = null;
+    this.eligibilityOptionsLoading = false;
+    this.eligibilityOptionsError = '';
+    this.roleRequirementsOpen = false;
+    this.punishmentPeriodOpen = false;
+    this.eligibility = this.defaultEligibility();
+  }
+
+  loadEligibilityOptions(): void {
+    const process = this.process;
+    const id = this.communityId;
+    if (!process || id === null || this.eligibilityOptionsLoading) return;
+    this.eligibilityOptionsLoading = true;
+    this.eligibilityOptionsError = '';
+    this.recruitment.eligibilityOptions(id, process.process.id).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: options => {
+        if (this.process !== process || this.communityId !== id) return;
+        this.eligibilityOptions = options;
+        this.eligibilityOptionsLoading = false;
+      },
+      error: () => {
+        if (this.process !== process || this.communityId !== id) return;
+        this.eligibilityOptionsLoading = false;
+        this.eligibilityOptionsError = 'Não foi possível consultar os cargos e redes disponíveis.';
+      }
+    });
+  }
+
+  get activeEligibilityRoles() { return (this.eligibilityOptions?.roles ?? []).filter(role => role.active); }
+
+  roleLabel(id: number): string {
+    return this.eligibilityOptions?.roles.find(role => role.id === id)?.name ?? 'Cargo #' + id;
+  }
+
+  networkLabel(type: string, id: number): string {
+    return this.eligibilityOptions?.networks.find(network => network.networkType === type && network.id === id)?.name ?? type + ' #' + id;
+  }
+
+  setRoleRequirement(kind: 'requiredRoleIds' | 'excludedRoleIds', id: number, checked: boolean): void {
+    if (!this.canEdit) return;
+    const ids = this.eligibility[kind];
+    this.eligibility[kind] = checked ? [...new Set([...ids,id])] : ids.filter(value => value !== id);
+  }
+
+  setRoleRequirementsOpen(open: boolean): void {
+    if (!this.canEdit) return;
+    this.roleRequirementsOpen = open;
+    if (!open) { this.eligibility.requiredRoleIds = []; this.eligibility.excludedRoleIds = []; }
+  }
+
+  setPunishmentPeriodOpen(open: boolean): void {
+    if (!this.canEdit) return;
+    this.punishmentPeriodOpen = open;
+    this.eligibility.punishmentFreeMonths = open ? (this.eligibility.punishmentFreeMonths || 3) : 0;
+  }
+
+  get availableEligibilityNetworks() {
+    return (this.eligibilityOptions?.networks ?? []).filter(network => network.verifiable &&
+      !this.eligibility.networkRequirements.some(item => item.networkType === network.networkType && item.networkId === network.id));
+  }
+
+  addNetworkRequirement(): void {
+    if (!this.canEdit) return;
+    const network = this.availableEligibilityNetworks[0];
+    if (network) this.eligibility.networkRequirements.push({networkType:network.networkType,networkId:network.id,minDays:30});
+  }
+
+  removeNetworkRequirement(index: number): void {
+    if (this.canEdit) this.eligibility.networkRequirements.splice(index,1);
+  }
+
+  get eligibilityValid(): boolean {
+    if (!this.eligibilityOptions) return false;
+    const e = this.eligibility;
+    const days = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
+    const active = new Set(this.activeEligibilityRoles.map(role => role.id));
+    return days(e.minMembershipDays,3650) && days(e.punishmentFreeMonths,120)
+      && (!this.punishmentPeriodOpen || e.punishmentFreeMonths > 0)
+      && e.requiredRoleIds.every(id => active.has(id) && !e.excludedRoleIds.includes(id))
+      && e.excludedRoleIds.every(id => active.has(id))
+      && e.networkRequirements.every(item => days(item.minDays,3650) &&
+        this.eligibilityOptions?.networks.some(network => network.id === item.networkId && network.networkType === item.networkType));
+  }
   confirmPublication = false;
   termsText = '';
   termsDirty = false;
@@ -237,6 +343,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       this.process = null;
       this.activeProcessId = null;
       this.resetPublishedConfiguration();
+      this.resetEligibilityOptions();
       this.resetStageScreen();
       this.processes = [];
       this.busy = false;
@@ -333,7 +440,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.termsText = '';
     this.termsDirty = false;
     this.enrollmentClosesLocal = '';
-    this.eligibility = { minMembershipDays: 0, requireVip: false, requirePartner: false };
+    this.resetEligibilityOptions();
     this.notice = '';
     this.error = '';
     this.revisionConflict = false;
@@ -344,6 +451,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
         if (current !== this.generation) return;
         this.process = result;
         this.loading = false;
+        this.loadEligibilityOptions();
         if (result.process.status === 'DRAFT') this.refreshPublicationCheck();
         else this.loadPublishedConfiguration();
       },
@@ -657,7 +765,9 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           }
           this.publicationCheck = check;
           if (check.configuredEligibility) {
-            this.eligibility = { ...check.configuredEligibility };
+            this.eligibility = this.normalizeEligibility(check.configuredEligibility);
+            this.roleRequirementsOpen = !!(this.eligibility.requiredRoleIds.length || this.eligibility.excludedRoleIds.length);
+            this.punishmentPeriodOpen = this.eligibility.punishmentFreeMonths > 0;
           }
           if (!this.termsDirty) this.termsText = check.configuredTermsText ?? '';
         },
@@ -670,14 +780,14 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
 
   saveEligibility(): void {
-    if (!this.canEdit || !this.process || this.communityId === null) return;
+    if (!this.canEdit || !this.eligibilityValid || !this.process || this.communityId === null) return;
     const processId = this.process.process.id;
     const revision = this.process.process.draftRevision;
     const communityId = this.communityId;
     this.busy = true;
     this.error = '';
     const current = this.generation;
-    this.recruitment.configureEligibility(communityId, processId, revision, { ...this.eligibility })
+    this.recruitment.configureEligibility(communityId, processId, revision, this.normalizeEligibility(this.eligibility))
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: check => {
           if (current !== this.generation || !this.process) return;
