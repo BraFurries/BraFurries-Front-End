@@ -680,6 +680,7 @@ describe('RecrutamentoComponent', () => {
 
   it('submits exact stage permutation without modifying local stages first', () => {
     component.openProcess(7);
+    component.selectAdminSection('stages');
     const other = { ...stage, id: 101, position: 2 };
     component.process!.stages = [stage, other];
     service.reorder.and.returnValue(of([{ ...other, position: 1 }, { ...stage, position: 2 }]));
