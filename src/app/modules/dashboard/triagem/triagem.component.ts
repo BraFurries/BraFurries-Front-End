@@ -193,6 +193,43 @@ export class TriagemComponent implements OnInit, OnDestroy {
     }));
   }
 
+  get completedStageCount(): number {
+    return this.progressEntries.filter(entry => entry.progress.internalStatus === 'COMPLETED').length;
+  }
+
+  get stageCompletionPercent(): number {
+    const total = this.progressEntries.length;
+    return total ? Math.round(this.completedStageCount * 100 / total) : 0;
+  }
+
+  applicationStatusClass(status: string): string {
+    switch (status) {
+      case 'APPROVED': return 'bg-green-50 text-green-800';
+      case 'REJECTED': case 'CANCELLED': return 'bg-red-50 text-red-800';
+      case 'IN_PROGRESS': return 'bg-purple-50 text-braPurple';
+      case 'ON_HOLD': case 'AWAITING_PUBLICATION': return 'bg-amber-50 text-amber-800';
+      default: return 'bg-gray-100 text-gray-600';
+    }
+  }
+
+  stageStatusClass(status: string | null): string {
+    switch (status) {
+      case 'COMPLETED': return 'bg-green-50 text-green-800';
+      case 'IN_PROGRESS': case 'AWAITING_CANDIDATE': case 'AWAITING_REVIEW': return 'bg-purple-50 text-braPurple';
+      case 'AWAITING_PUBLICATION': case 'BLOCKED': return 'bg-amber-50 text-amber-800';
+      default: return 'bg-gray-100 text-gray-600';
+    }
+  }
+
+  stageMarkerClass(status: string | null): string {
+    switch (status) {
+      case 'COMPLETED': return 'border-green-200 bg-green-50 text-green-700';
+      case 'IN_PROGRESS': case 'AWAITING_CANDIDATE': case 'AWAITING_REVIEW': return 'border-braPurple/30 bg-purple-50 text-braPurple';
+      case 'AWAITING_PUBLICATION': case 'BLOCKED': return 'border-amber-200 bg-amber-50 text-amber-800';
+      default: return 'border-gray-200 bg-white text-gray-500';
+    }
+  }
+
   canAssess(stage: ReviewStage): boolean {
     return !!this.selected?.stages.some(item => item.stageId === stage.stageId) && stage.stageType !== 'AUTO_EVALUATION' &&
       (stage.internalStatus === 'AWAITING_REVIEW' || stage.internalStatus === 'IN_PROGRESS');
@@ -277,6 +314,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
   }
 
   closeAssessment(): void {
+    if (this.assessmentBusy) return;
     this.generation++;
     this.resetAssessment();
   }

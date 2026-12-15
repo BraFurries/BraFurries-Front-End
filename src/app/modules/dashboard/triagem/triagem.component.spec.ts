@@ -108,6 +108,20 @@ describe('TriagemComponent', () => {
     ]);
   });
 
+  it('counts completed stages without treating pending, skipped or unknown records as completed', () => {
+    expect(component.stageCompletionPercent).toBe(0);
+    tracking.reviewDetail.and.returnValue(of({...details,stageProgress:[
+      {stageId:90,position:1,publicName:'Inscrição',internalStatus:'COMPLETED'},
+      {stageId:91,position:2,publicName:'Análise',internalStatus:'COMPLETED'},
+      {stageId:92,position:3,publicName:'Prova',internalStatus:'PENDING'},
+      {stageId:93,position:4,publicName:'Entrevista',internalStatus:'SKIPPED'},
+      {stageId:94,position:5,publicName:'Decisão',internalStatus:null}
+    ]}));
+    component.detail(queueItem);
+    expect(component.completedStageCount).toBe(2);
+    expect(component.stageCompletionPercent).toBe(40);
+  });
+
   it('shows future progress without granting a staff assessment', () => {
     tracking.reviewDetail.and.returnValue(of({...details,stageProgress:[
       {stageId:90,position:1,publicName:'Inscrição',internalStatus:'AWAITING_REVIEW'},
