@@ -193,6 +193,20 @@ describe('RecrutamentoComponent', () => {
     expect(component.loading).toBeFalse();
   });
 
+  it('does not restore a closed editor when a save completes after management access is lost', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    const pending = new Subject<RecruitmentStageDefinition>();
+    service.saveStage.and.returnValue(pending);
+    component.saveStage();
+    state$.next({...authorized, activeAccess:{...authorized.activeAccess!, capabilities:['RECRUITMENT_PUBLISH_PROCESSES']}});
+    state$.next(authorized);
+    pending.next(definition);
+    expect(component.stageScreen).toBe('list');
+    expect(component.selectedStage).toBeNull();
+    expect(component.busy).toBeFalse();
+  });
+
   it('provides independent candidate and staff questions', () => {
     component.openProcess(7);
     component.openStage(stage);

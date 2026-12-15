@@ -406,7 +406,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   }
 
   saveStage(): void {
-    if (!this.canEdit || !this.selectedStage || !this.process || this.communityId === null) return;
+    if (!this.canEdit || this.stageNavigationLocked || this.stageScreen !== 'edit' || !this.selectedStage || !this.process || this.communityId === null) return;
     const communityId = this.communityId;
     const processId = this.process.process.id;
     const stageId = this.selectedStage.id;
@@ -425,7 +425,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     }).pipe(takeUntil(this.destroyed$)).subscribe({
       next: updated => {
         if (current !== this.generation || !this.process) return;
-        this.selectedStage = updated;
+        if (this.canManage && this.stageScreen === 'edit' && this.selectedStage?.id === stageId) this.selectedStage = updated;
         this.process.process.draftRevision = updated.draftRevision;
         this.confirmPublication = false;
         this.refreshPublicationCheck();
@@ -487,7 +487,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
           if (current !== this.generation || !this.process) return;
           this.process.stages = this.process.stages.filter(stage => stage.id !== stageId)
             .map((stage, index) => ({ ...stage, position: index + 1 }));
-          if (this.selectedStage?.id === stageId) this.selectedStage = null;
+          if (this.selectedStage?.id === stageId) this.resetStageScreen();
           this.removeStageId = null;
           this.process.process.draftRevision++;
           this.confirmPublication = false;
