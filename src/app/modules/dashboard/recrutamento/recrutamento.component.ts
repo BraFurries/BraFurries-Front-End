@@ -11,6 +11,8 @@ import {
 import { RecruitmentStagePolicyComponent } from './recruitment-stage-policy.component';
 import { RecruitmentExamPolicyComponent } from './recruitment-exam-policy.component';
 
+import { recruitmentStageTypes, recruitmentStageTypeLabel, recruitmentProcessStatusLabel, recruitmentVisibilityLabel } from './recruitment-labels';
+
 type FormAudience = 'candidate' | 'staff';
 type StageScreen = 'list' | 'create' | 'edit';
 
@@ -20,15 +22,9 @@ type StageScreen = 'list' | 'create' | 'edit';
   templateUrl: './recrutamento.component.html'
 })
 export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecked {
-  readonly stageTypes: { value: RecruitmentStageType; label: string }[] = [
-    { value: 'APPLICATION', label: 'Inscrição' },
-    { value: 'ANALYSIS', label: 'Análise' },
-    { value: 'HUMAN_EVALUATION', label: 'Avaliação humana' },
-    { value: 'AUTO_EVALUATION', label: 'Avaliação automática' },
-    { value: 'INTERVIEW', label: 'Entrevista' },
-    { value: 'DECISION', label: 'Decisão' },
-    { value: 'CUSTOM', label: 'Personalizada' }
-  ];
+  readonly stageTypes = recruitmentStageTypes;
+  readonly processStatusLabel = recruitmentProcessStatusLabel;
+  readonly visibilityLabel = recruitmentVisibilityLabel;
 
   readonly questionTypes: { value: RecruitmentQuestionType; label: string }[] = [
     { value: 'SHORT_TEXT', label: 'Texto curto' },
@@ -92,7 +88,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   @ViewChild('stageRail') private stageRail?: ElementRef<HTMLElement>;
 
   stageTypeLabel(type: RecruitmentStageType): string {
-    return this.stageTypes.find(item => item.value === type)?.label ?? 'Tipo não reconhecido';
+    return recruitmentStageTypeLabel(type);
   }
 
   ngAfterViewChecked(): void {

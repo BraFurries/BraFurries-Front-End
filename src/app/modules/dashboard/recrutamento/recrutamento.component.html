@@ -24,7 +24,7 @@
           <select [ngModel]="activeProcessId" (ngModelChange)="openProcess($event)" [disabled]="stageNavigationLocked || stageScreenActive"
             class="mt-1 w-full min-w-0 rounded-lg border bg-white p-3 text-base">
             <option [ngValue]="null" disabled>Selecione um processo</option>
-            <option *ngFor="let item of processes" [ngValue]="item.id">{{ item.title }}</option>
+            <option *ngFor="let item of processes" [ngValue]="item.id">{{ item.title }} · {{ processStatusLabel(item.status) }}</option>
           </select>
         </label>
         <div class="hidden xl:block">
@@ -34,7 +34,7 @@
           class="mt-2 w-full rounded-xl border p-3 text-left text-sm hover:border-braPurple min-w-0 min-h-[44px]"
           [class.border-braPurple]="activeProcessId === item.id">
           <span class="block font-bold">{{ item.title }}</span>
-          <span class="text-xs text-gray-500">{{ item.status === 'DRAFT' ? 'Rascunho' : item.status }}</span>
+          <span class="text-xs text-gray-500">{{ processStatusLabel(item.status) }}</span>
         </button>
         </div>
         <p *ngIf="loading && activeProcessId === null" role="status" class="mt-3 text-sm text-gray-500">Carregando seleções...</p>
@@ -66,7 +66,7 @@
           <p *ngIf="selected.process.description" class="mt-1 break-words text-sm text-gray-600">{{ selected.process.description }}</p>
           <p class="mt-2 text-xs text-gray-500"><ng-container *ngIf="selected.process.status === 'DRAFT'; else publishedVersion">Versão {{ selected.process.draftVersion }} · Revisão {{ selected.process.draftRevision }}</ng-container>
             <ng-template #publishedVersion>Versão publicada{{ publishedConfiguration ? ' ' + publishedConfiguration.versionNumber : '' }}</ng-template>
-            · {{ selected.process.status }} · {{ selected.process.visibility }}</p>
+            · {{ processStatusLabel(selected.process.status) }} · {{ visibilityLabel(selected.process.visibility) }}</p>
           <p *ngIf="selected.process.status === 'DRAFT'" class="mt-2 text-xs text-amber-800">Publicar congela a versão; a abertura de inscrições é separada.</p>
         </section>
 

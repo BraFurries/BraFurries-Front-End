@@ -2,6 +2,7 @@ import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
 import { RecruitmentDraftsService, RecruitmentDraft, RecruitmentStageDefinition } from '../../../core/services/recruitment-drafts.service';
 import { RecrutamentoComponent } from './recrutamento.component';
+import { recruitmentVersionStatusLabel, recruitmentStageTypeLabel } from './recruitment-labels';
 
 describe('RecrutamentoComponent', () => {
   let state$: BehaviorSubject<CommunityContextState>;
@@ -287,6 +288,28 @@ describe('RecrutamentoComponent', () => {
     expect(component.stageScreen).toBe('list');
     expect(component.selectedStage).toBeNull();
     expect(component.busy).toBeFalse();
+  });
+
+  it('localizes every process status and visibility without exposing unknown enum values', () => {
+    const statuses = {DRAFT:'Rascunho', SCHEDULED:'Agendado', ACTIVE:'Ativo', PAUSED:'Pausado',
+      FINISHED:'Finalizado', CANCELLED:'Cancelado', ARCHIVED:'Arquivado'};
+    Object.entries(statuses).forEach(([key,label]) => expect(component.processStatusLabel(key)).toBe(label));
+    expect(component.visibilityLabel('PUBLIC')).toBe('Público');
+    expect(component.visibilityLabel('UNLISTED')).toBe('Não listado');
+    expect(component.visibilityLabel('PRIVATE')).toBe('Privado');
+    expect(component.processStatusLabel('FUTURE')).toBe('Situação não reconhecida');
+    expect(component.processStatusLabel('toString')).toBe('Situação não reconhecida');
+    expect(component.visibilityLabel('FUTURE')).toBe('Visibilidade não reconhecida');
+    expect(process.status).toBe('DRAFT');
+  });
+
+  it('shares localized labels for reviewer stage and version metadata', () => {
+    expect(recruitmentVersionStatusLabel('DRAFT')).toBe('Rascunho');
+    expect(recruitmentVersionStatusLabel('PUBLISHED')).toBe('Publicada');
+    expect(recruitmentVersionStatusLabel('SUPERSEDED')).toBe('Substituída');
+    expect(recruitmentVersionStatusLabel('FUTURE')).toBe('Situação não reconhecida');
+    expect(recruitmentStageTypeLabel('ANALYSIS')).toBe('Análise');
+    expect(recruitmentStageTypeLabel('FUTURE')).toBe('Tipo não reconhecido');
   });
 
   it('translates the stage type for display without changing the API value', () => {
