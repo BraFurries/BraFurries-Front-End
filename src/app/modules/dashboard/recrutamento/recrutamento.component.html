@@ -213,6 +213,8 @@
             <div class="min-w-0">
               <p class="text-sm font-semibold text-braDark">{{ hasUnsavedConfiguration ? 'Alterações não salvas' : 'Configurações do rascunho' }}</p>
               <p class="text-xs text-gray-600">Termos e requisitos são salvos juntos, sem publicar a seleção.</p>
+              <p *ngIf="hasUnsavedConfiguration" class="mt-1 text-xs text-amber-800">Salve ou descarte as alterações para mudar de tela.</p>
+              <p *ngIf="hasUnsavedConfiguration && termsText.trim().length < 20 && termsDirty" class="mt-1 text-xs text-amber-800">Os termos alterados precisam ter pelo menos 20 caracteres.</p>
             </div>
             <div class="flex w-full flex-wrap gap-2 sm:w-auto">
               <button *ngIf="hasUnsavedConfiguration" type="button" (click)="discardConfigurationChanges()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-3 text-sm font-semibold">Descartar</button>
@@ -237,7 +239,7 @@
                 ficará imutável, privada e com inscrições fechadas.</span>
             </label>
             <button type="button" (click)="publishProcess()"
-              [disabled]="busy || hasUnsavedConfiguration || !confirmPublication || !publicationCheck?.ready ||
+              [disabled]="busy || revisionConflict || hasUnsavedConfiguration || !confirmPublication || !publicationCheck?.ready ||
                 publicationCheck?.draftRevision !== selected.process.draftRevision"
               class="mt-3 rounded-xl bg-braPurple px-5 py-3 font-bold text-white disabled:opacity-40 min-h-[44px] w-full sm:w-auto">
               Publicar definição da seleção

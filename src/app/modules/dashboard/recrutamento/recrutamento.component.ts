@@ -181,7 +181,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
 
   selectAdminSection(key: string): void {
-    if (this.busy || this.loading || this.stageScreenActive || !this.process) return;
+    if (this.busy || this.loading || this.stageScreenActive || this.hasUnsavedConfiguration || !this.process) return;
     if (key === 'configuration' || key === 'stages' || (this.canManage && (key === 'reviewers' || key === 'decisions'))) this.adminSection = key;
   }
   newTitle = '';
@@ -330,7 +330,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   get canSaveConfiguration(): boolean {
     const terms = this.termsText.trim();
     const changedTerms = terms !== this.termsBaseline;
-    return this.canEdit && !this.revisionConflict && this.eligibilityValid
+    return this.canEdit && !this.revisionConflict && !!this.publicationCheck && this.eligibilityValid
       && (!changedTerms || (terms.length >= 20 && terms.length <= 12000))
       && (this.hasUnsavedConfiguration || !this.publicationCheck?.configuredEligibility);
   }
@@ -351,7 +351,13 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
 
   discardConfigurationChanges(): void {
-    if (!this.busy && this.publicationCheck) this.applyConfiguration(this.publicationCheck,false);
+    if (this.busy || !this.eligibilityLoaded) return;
+    this.eligibility = JSON.parse(this.eligibilityBaseline) as RecruitmentEligibility;
+    this.roleRequirementsOpen = !!this.eligibility.requiredRoleIds.length;
+    this.punishmentPeriodOpen = this.eligibility.punishmentFreeMonths > 0;
+    this.termsText = this.termsBaseline;
+    this.termsDirty = false;
+    this.confirmPublication = false;
   }
 
   confirmPublication = false;
@@ -826,6 +832,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           }
           this.publicationCheck = check;
           this.applyConfiguration(check,true);
+          if (this.hasUnsavedConfiguration) this.confirmPublication = false;
         },
         error: error => {
           if (current !== this.generation) return;

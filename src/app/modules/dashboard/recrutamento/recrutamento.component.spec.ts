@@ -472,6 +472,43 @@ describe('RecrutamentoComponent', () => {
     expect(component.process?.process.draftRevision).toBe(1);
   });
 
+  it('preserves both configuration edits after failure and blocks switching or publishing', () => {
+    component.openProcess(7);
+    component.eligibility.minMembershipDays = 45;
+    component.termsText = 'Novos termos completos da seleção.';
+    service.saveConfiguration.and.returnValue(throwError(() => ({status:400})));
+    component.saveConfiguration();
+    expect(component.eligibility.minMembershipDays).toBe(45);
+    expect(component.termsText).toBe('Novos termos completos da seleção.');
+    expect(component.hasUnsavedConfiguration).toBeTrue();
+    component.openProcess(8);
+    expect(service.detail).toHaveBeenCalledTimes(1);
+    component.selectAdminSection('stages');
+    expect(component.adminSection).toBe('configuration');
+    component.discardConfigurationChanges();
+    expect(component.hasUnsavedConfiguration).toBeFalse();
+    expect(component.eligibility.minMembershipDays).toBe(0);
+  });
+
+  it('sends exam policies in the same stage request and marks them saved only after success', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    const attempt = {maxAttempts:2,timeLimitSeconds:1800,deadlineAt:null,hardDeadline:true,maxFocusLosses:null,blockCopy:false};
+    const grade = {passingPercentage:75,resultStrategy:'BEST',scoreVisibility:'PRIVATE',scoreReleaseAt:null};
+    const exam = {canSaveCombined:true,combinedAttempt:()=>attempt,combinedGrade:()=>grade,
+      markCombinedSaved:jasmine.createSpy('markCombinedSaved'),hasUnsavedChanges:true};
+    Object.assign(component,{examPolicy:exam});
+    const response = new Subject<RecruitmentStageDefinition>();
+    service.saveStage.and.returnValue(response);
+    component.saveStage();
+    expect(service.saveStage).toHaveBeenCalledOnceWith(10,7,100,jasmine.objectContaining({expectedRevision:0}),null,
+      jasmine.objectContaining(attempt),jasmine.objectContaining(grade));
+    expect(exam.markCombinedSaved).not.toHaveBeenCalled();
+    response.next({...definition,draftRevision:3});
+    expect(exam.markCombinedSaved).toHaveBeenCalledOnceWith(true,true);
+    expect(component.process?.process.draftRevision).toBe(3);
+  });
+
   it('publishes only after confirmation and leaves intake closed', () => {
     state$.next({ ...authorized, activeAccess: {
       ...authorized.activeAccess!,
