@@ -1,0 +1,11 @@
+:host { display: flex; min-height: 0; height: 100%; flex: 1; min-width: 0; }
+.home-shell { min-width: 0; }
+.home-hero { background: linear-gradient(115deg, #242039 0%, #49316d 68%, #654090 100%); }
+.hero-orbit { position: absolute; right: -7rem; top: -9rem; width: 29rem; height: 29rem; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; box-shadow: 0 0 0 35px rgba(255,255,255,.04), 0 0 0 80px rgba(255,255,255,.025); pointer-events: none; z-index: -1; }
+.filter-active { @apply border-braPurple bg-purple-50 text-braPurple; }
+.home-icon svg { width: 1.3rem; height: 1.3rem; stroke-linecap: round; stroke-linejoin: round; }
+.agenda-highlight { @apply border-purple-200 bg-purple-50/50; }
+.metric p { @apply break-words text-xs font-semibold text-gray-600; }
+.metric strong { @apply mt-1 block break-words font-amaranth text-xl font-bold text-braDark; }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid #7043a0; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
