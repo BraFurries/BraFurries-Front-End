@@ -1,5 +1,6 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, QueryList, ViewChildren } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
+import { RecruitmentCandidateExamComponent } from './recruitment-candidate-exam.component';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import { RecruitmentTrackingService, OwnRecruitmentApplication } from '../../../core/services/recruitment-tracking.service';
 import {
@@ -13,6 +14,34 @@ import {
   templateUrl: './inscricoes.component.html'
 })
 export class InscricoesComponent implements OnInit, OnDestroy {
+  @ViewChildren(RecruitmentCandidateExamComponent) private examPanels?: QueryList<RecruitmentCandidateExamComponent>;
+  readonly candidateTabs = [{key:'selections',label:'Seleções'}, {key:'applications',label:'Candidaturas'}];
+  candidateView: 'selections' | 'applications' = 'selections';
+
+  get examNavigationLocked(): boolean {
+    return this.examPanels?.some(panel => !!panel.session || panel.busy || panel.appealBusy) ?? false;
+  }
+
+  selectView(key: string): void {
+    if (this.busy || this.examNavigationLocked || this.selected || (key !== 'selections' && key !== 'applications')) return;
+    this.candidateView = key;
+  }
+
+  showSubmittedApplication(): void {
+    if (!this.submitted || this.busy) return;
+    this.selected = null;
+    this.submitted = null;
+    this.candidateView = 'applications';
+  }
+
+  refreshView(): void {
+    if (this.busy || this.selected || this.examNavigationLocked) return;
+    if (this.candidateView === 'applications') this.loadReceipts();
+    else this.list();
+  }
+
+  trackApplication(_index: number, item: OwnRecruitmentApplication): number { return item.id; }
+
   communityId: number | null = null;
   processes: CandidateOpenProcess[] = [];
   ownApplications: OwnRecruitmentApplication[] = [];
@@ -34,6 +63,7 @@ export class InscricoesComponent implements OnInit, OnDestroy {
 
   private readonly destroyed$ = new Subject<void>();
   private generation = 0;
+  private receiptsGeneration = 0;
 
   constructor(
     private readonly context: CommunityContextService,
@@ -48,6 +78,8 @@ export class InscricoesComponent implements OnInit, OnDestroy {
         ? state.activeCommunity?.communityId ?? null : null;
       if (id === this.communityId) return;
       this.communityId = id;
+      this.candidateView = 'selections';
+      this.receiptsGeneration++;
       this.generation++;
       this.selected = null;
       this.processes = [];
@@ -69,6 +101,7 @@ export class InscricoesComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.generation++;
+    this.receiptsGeneration++;
     this.destroyed$.next();
     this.destroyed$.complete();
   }
@@ -96,17 +129,17 @@ export class InscricoesComponent implements OnInit, OnDestroy {
   loadReceipts(): void {
     if (this.communityId === null) return;
     const id = this.communityId;
-    const current = this.generation;
+    const current = ++this.receiptsGeneration;
     this.receiptsLoading = true;
     this.receiptsError = '';
     this.tracking.mine(id).pipe(takeUntil(this.destroyed$)).subscribe({
       next: receipts => {
-        if (current !== this.generation || this.communityId !== id) return;
+        if (current !== this.receiptsGeneration || this.communityId !== id) return;
         this.ownApplications = receipts;
         this.receiptsLoading = false;
       },
       error: () => {
-        if (current !== this.generation || this.communityId !== id) return;
+        if (current !== this.receiptsGeneration || this.communityId !== id) return;
         this.receiptsLoading = false;
         this.receiptsError = 'Não foi possível consultar suas candidaturas.';
       }

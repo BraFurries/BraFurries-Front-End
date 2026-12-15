@@ -36,7 +36,8 @@ html {
 }
 
 /* Commercial section picker: overlay is outside the dashboard header. */
-.commerce-section-menu.mat-mdc-menu-panel {
+.commerce-section-menu.mat-mdc-menu-panel ,
+.dashboard-section-menu.mat-mdc-menu-panel {
   min-width: min(16rem, calc(100vw - 32px));
   max-width: min(20rem, calc(100vw - 32px));
   max-height: min(70vh, 28rem);
@@ -46,11 +47,13 @@ html {
   box-shadow: 0 8px 28px rgba(38, 38, 38, 0.14);
 }
 
-.commerce-section-menu .mat-mdc-menu-content {
+.commerce-section-menu .mat-mdc-menu-content ,
+.dashboard-section-menu .mat-mdc-menu-content {
   padding: 6px;
 }
 
-.commerce-section-menu .mat-mdc-menu-item {
+.commerce-section-menu .mat-mdc-menu-item ,
+.dashboard-section-menu .mat-mdc-menu-item {
   min-height: 44px;
   padding: 0 12px;
   border-radius: 8px;
@@ -58,15 +61,18 @@ html {
 }
 
 .commerce-section-menu .mat-mdc-menu-item:hover,
-.commerce-section-menu .mat-mdc-menu-item.cdk-keyboard-focused {
+.commerce-section-menu .mat-mdc-menu-item.cdk-keyboard-focused ,
+.dashboard-section-menu .mat-mdc-menu-item.cdk-keyboard-focused {
   background: #f5eff7;
 }
 
-.commerce-section-menu .mat-mdc-menu-item.commerce-section-selected {
+.commerce-section-menu .mat-mdc-menu-item.commerce-section-selected ,
+.dashboard-section-menu .mat-mdc-menu-item.dashboard-section-selected {
   background: #f2e7f4;
   color: #8a3594;
 }
 
-.commerce-section-menu .mat-mdc-menu-item .mat-mdc-menu-item-text {
+.commerce-section-menu .mat-mdc-menu-item .mat-mdc-menu-item-text ,
+.dashboard-section-menu .mat-mdc-menu-item .mat-mdc-menu-item-text {
   width: 100%;
 }

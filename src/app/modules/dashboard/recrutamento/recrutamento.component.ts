@@ -45,6 +45,17 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   selectedStage: RecruitmentStageDefinition | null = null;
   audience: FormAudience = 'candidate';
   adminSection: 'configuration' | 'stages' | 'reviewers' | 'decisions' = 'configuration';
+  readonly basicAdminTabs = [{key:'configuration',label:'Configuração'}, {key:'stages',label:'Etapas e formulários'}];
+  readonly managementAdminTabs = [...this.basicAdminTabs, {key:'reviewers',label:'Avaliadores'}, {key:'decisions',label:'Mesa de decisões'}];
+
+  get adminTabs(): readonly {key:string;label:string}[] {
+    return this.canManage ? this.managementAdminTabs : this.basicAdminTabs;
+  }
+
+  selectAdminSection(key: string): void {
+    if (this.busy || !this.process) return;
+    if (key === 'configuration' || key === 'stages' || (this.canManage && (key === 'reviewers' || key === 'decisions'))) this.adminSection = key;
+  }
   newTitle = '';
   newDescription = '';
   newStageInternal = '';

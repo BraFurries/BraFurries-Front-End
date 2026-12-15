@@ -96,6 +96,17 @@ describe('RecrutamentoComponent', () => {
     expect(component.process?.process.status).toBe('DRAFT');
   });
 
+  it('exposes management tabs only with management permission', () => {
+    component.openProcess(7);
+    component.selectAdminSection('decisions');
+    expect(component.adminSection).toBe('decisions');
+    component.canManage = false;
+    component.adminSection = 'configuration';
+    expect(component.adminTabs.map(tab => tab.key)).toEqual(['configuration','stages']);
+    component.selectAdminSection('decisions');
+    expect(component.adminSection).toBe('configuration');
+  });
+
   it('resets the visible administration section when opening a process', () => {
     component.openProcess(7);
     component.adminSection = 'decisions';

@@ -28,6 +28,7 @@ import { CommerceAccessComponent } from './commerce/commerce-access.component';
 import { CommerceArtworkPreviewComponent } from './commerce/commerce-artwork-preview.component';
 import { CommerceCatalogComponent } from './commerce/commerce-catalog.component';
 import { CommerceFinanceComponent } from './commerce/commerce-finance.component';
+import { DashboardNavigationComponent } from './shared/dashboard-navigation.component';
 import { CommerceNavigationComponent } from './commerce/commerce-navigation.component';
 import { CommerceArtistPortalComponent } from './commerce/commerce-artist-portal.component';
 import { CreatorStudioComponent } from './creators/creator-studio.component';
@@ -75,6 +76,7 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     CommerceCatalogComponent,
     CommerceFinanceComponent,
     CommerceNavigationComponent,
+    DashboardNavigationComponent,
     CommerceArtistPortalComponent,
     CreatorStudioComponent,
     CreatorProductionComponent,

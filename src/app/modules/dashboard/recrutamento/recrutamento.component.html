@@ -1,12 +1,5 @@
-<section class="mx-auto w-full min-w-0 max-w-6xl px-3 py-3 sm:px-5 sm:py-5 md:p-8">
-  <header class="mb-3 sm:mb-6">
-    <p class="hidden text-xs font-bold uppercase tracking-wide text-braPurple sm:block">BraFurries · Administração</p>
-    <h1 class="font-amaranth text-2xl font-bold leading-tight text-braDark sm:text-3xl">Processos seletivos</h1>
-    <details class="mt-1 text-sm text-gray-600">
-      <summary class="min-h-[44px] cursor-pointer py-3 text-sm font-semibold text-braPurple sm:py-2"> Sobre esta página</summary>
-      <p class="mb-2 rounded-lg bg-gray-100 p-3 text-sm leading-relaxed">Prepare etapas, formulários e requisitos de elegibilidade; publique somente após a pré-validação. Gerencie as inscrições, os avaliadores e as decisões de cada seleção.</p>
-    </details>
-  </header>
+<section class="mx-auto min-w-0 max-w-7xl space-y-2 pb-4 md:space-y-3 md:p-4 xl:p-6">
+  <app-dashboard-navigation title="Gestão de recrutamento"></app-dashboard-navigation>
 
   <div *ngIf="communityId === null" class="rounded-2xl border border-gray-200 bg-white p-6 text-gray-600">
     A área de recrutamento está disponível apenas para responsáveis autorizados na BraFurries.
@@ -25,17 +18,17 @@
     <p *ngIf="notice" role="status" class="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 sm:p-4 text-green-800">{{ notice }}</p>
     <p *ngIf="loading" class="mb-4 text-sm text-gray-500">Carregando rascunho...</p>
 
-    <div class="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside class="min-w-0 self-start rounded-2xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
-        <h2 class="font-amaranth text-xl font-bold">Seleções</h2>
-        <label *ngIf="processes.length" class="mt-3 block text-sm lg:hidden">Processo selecionado
+    <div class="grid gap-2 px-2 md:gap-3 md:px-0 xl:grid-cols-[260px_minmax(0,1fr)]">
+      <aside class="min-w-0 self-start rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+        <h2 class="font-archivo text-sm font-bold text-braDark md:text-base">Seleções</h2>
+        <label *ngIf="processes.length" class="mt-3 block text-sm xl:hidden">Processo selecionado
           <select [ngModel]="process?.process?.id ?? null" (ngModelChange)="openProcess($event)" [disabled]="busy || loading"
             class="mt-1 w-full min-w-0 rounded-lg border bg-white p-3 text-base">
             <option [ngValue]="null" disabled>Selecione um processo</option>
             <option *ngFor="let item of processes" [ngValue]="item.id">{{ item.title }}</option>
           </select>
         </label>
-        <div class="hidden lg:block">
+        <div class="hidden xl:block">
         <button *ngFor="let item of processes" type="button"
           (click)="openProcess(item.id)"
           [disabled]="busy"
@@ -62,28 +55,17 @@
         </details>
       </aside>
 
-      <div class="min-w-0 space-y-5" *ngIf="process as selected">
-        <section class="rounded-2xl border border-gray-200 bg-white p-3 sm:p-5 shadow-sm">
-          <h2 class="font-amaranth text-2xl font-bold">{{ selected.process.title }}</h2>
-          <p class="mt-1 text-sm text-gray-500">{{ selected.process.description || 'Sem descrição.' }}</p>
+      <div class="min-w-0 space-y-2 md:space-y-3" *ngIf="process as selected">
+        <section class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+          <h2 class="break-words font-archivo text-base font-bold text-braDark md:text-lg">{{ selected.process.title }}</h2>
+          <p *ngIf="selected.process.description" class="mt-1 break-words text-sm text-gray-600">{{ selected.process.description }}</p>
           <p class="mt-2 text-xs text-gray-500">Versão {{ selected.process.draftVersion }} · Revisão {{ selected.process.draftRevision }} · {{ selected.process.status }} · {{ selected.process.visibility }}</p>
-          <p class="mt-2 text-sm text-amber-700">Após publicar, a versão fica congelada, mas inscrições permanecem fechadas e o processo privado.</p>
+          <p *ngIf="selected.process.status === 'DRAFT'" class="mt-2 text-xs text-amber-800">Publicar congela a versão; a abertura de inscrições é separada.</p>
         </section>
 
-        <nav aria-label="Áreas do processo seletivo" class="grid grid-cols-2 gap-2 rounded-xl border bg-white p-2 sm:flex sm:flex-wrap">
-          <button type="button" (click)="adminSection = 'configuration'" [attr.aria-pressed]="adminSection === 'configuration'"
-            [ngClass]="adminSection === 'configuration' ? 'bg-braPurple text-white' : 'bg-gray-50 text-gray-700'"
-            class="min-h-[44px] min-w-0 rounded-lg px-3 py-2 text-sm font-bold">Configuração</button>
-          <button type="button" (click)="adminSection = 'stages'" [attr.aria-pressed]="adminSection === 'stages'"
-            [ngClass]="adminSection === 'stages' ? 'bg-braPurple text-white' : 'bg-gray-50 text-gray-700'"
-            class="min-h-[44px] min-w-0 rounded-lg px-3 py-2 text-sm font-bold">Etapas e formulários</button>
-          <button *ngIf="canManage" type="button" (click)="adminSection = 'reviewers'" [attr.aria-pressed]="adminSection === 'reviewers'"
-            [ngClass]="adminSection === 'reviewers' ? 'bg-braPurple text-white' : 'bg-gray-50 text-gray-700'"
-            class="min-h-[44px] min-w-0 rounded-lg px-3 py-2 text-sm font-bold">Avaliadores</button>
-          <button *ngIf="canManage" type="button" (click)="adminSection = 'decisions'" [attr.aria-pressed]="adminSection === 'decisions'"
-            [ngClass]="adminSection === 'decisions' ? 'bg-braPurple text-white' : 'bg-gray-50 text-gray-700'"
-            class="min-h-[44px] min-w-0 rounded-lg px-3 py-2 text-sm font-bold">Mesa de decisões</button>
-        </nav>
+        <app-dashboard-navigation mode="sections" [tabs]="adminTabs" [selectedTab]="adminSection"
+          navigationLabel="Áreas do processo seletivo" [disabled]="busy" (sectionChange)="selectAdminSection($event)">
+        </app-dashboard-navigation>
         <div [class.hidden]="adminSection !== 'reviewers'">
         <app-recruitment-reviewers *ngIf="canManage"
           [communityId]="communityId" [processId]="selected.process.id">
@@ -99,7 +81,7 @@
             Esta seleção já foi publicada. Consulte as demais áreas para acompanhar as etapas e candidaturas.
           </p>
         <section *ngIf="selected.process.status === 'DRAFT'"
-          class="rounded-2xl border border-gray-200 bg-white p-3 sm:p-5 shadow-sm">
+          class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-amaranth text-xl font-bold">Validação e publicação</h2>
             <button type="button" (click)="refreshPublicationCheck()" [disabled]="busy"
@@ -181,7 +163,7 @@
         <section *ngIf="canPublish && selected.process.status === 'ACTIVE' &&
             selected.process.enrollmentStatus === 'CLOSED' &&
             selected.process.visibility === 'PRIVATE'"
-          class="rounded-2xl border border-gray-200 bg-white p-3 sm:p-5 shadow-sm">
+          class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <h2 class="font-amaranth text-xl font-bold">Abrir inscrições</h2>
           <p class="mt-2 text-sm text-gray-600">
             A versão está publicada e não pode mais ser editada. Ao abrir
@@ -201,7 +183,7 @@
         </section>
         </div>
         <div class="space-y-4" [class.hidden]="adminSection !== 'stages'">
-        <section class="rounded-2xl border border-gray-200 bg-white p-3 sm:p-5 shadow-sm">
+        <section class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <h2 class="font-amaranth text-xl font-bold">Etapas sequenciais</h2>
           <div *ngFor="let stage of selected.stages; let i = index" class="mt-3 flex flex-wrap items-center gap-2 rounded-xl border p-3">
             <button type="button" (click)="openStage(stage)" [disabled]="busy || !canManage"
@@ -248,7 +230,7 @@
           </div>
         </section>
 
-        <section *ngIf="canManage && selectedStage as editor" class="rounded-2xl border border-gray-200 bg-white p-3 sm:p-5 shadow-sm">
+        <section *ngIf="canManage && selectedStage as editor" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-amaranth text-xl font-bold">Editar etapa {{ editor.position }}</h2>
             <button type="button" (click)="selectedStage = null" class="rounded-lg border px-3 py-1 min-h-[44px]">Fechar</button>
