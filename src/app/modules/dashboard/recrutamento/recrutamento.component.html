@@ -16,7 +16,7 @@
     </div>
     <p *ngIf="error" role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 sm:p-4 text-red-700">{{ error }}</p>
     <p *ngIf="notice" role="status" class="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 sm:p-4 text-green-800">{{ notice }}</p>
-    <p *ngIf="loading" class="mb-4 text-sm text-gray-500">Carregando rascunho...</p>
+    <p *ngIf="loading && stageScreen !== 'edit'" role="status" class="mb-4 text-sm text-gray-500">Carregando rascunho...</p>
 
     <div class="grid gap-2 px-2 md:gap-3 md:px-0 xl:grid-cols-[260px_minmax(0,1fr)]">
       <aside class="min-w-0 self-start rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
@@ -250,6 +250,12 @@
             <span class="mt-0.5 block break-words text-xs font-normal opacity-80">{{ stageTypeLabel(stage.stageType) }}</span>
           </button>
         </nav>
+
+        <div *ngIf="loading && stageScreen === 'edit' && canManage" role="status"
+          class="flex min-h-32 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-500">
+          <span aria-hidden="true" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-purple-100 border-t-braPurple motion-reduce:animate-none"></span>
+          Carregando rascunho...
+        </div>
 
         <div *ngIf="pendingStageNavigation" role="alert" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <p class="font-semibold">Há alterações não salvas nesta etapa.</p>
