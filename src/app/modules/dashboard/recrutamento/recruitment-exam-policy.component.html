@@ -1,8 +1,5 @@
-<section *ngIf="stageType === 'AUTO_EVALUATION'" class="mt-6 rounded-xl border border-braPurple/30 bg-gray-50 p-3 sm:p-4">
-  <h3 class="font-bold font-amaranth text-lg sm:text-xl leading-snug">Política de execução da prova</h3>
-  <p class="mt-1 text-sm text-gray-600">
-    Estas regras pertencem à versão da etapa e ficam congeladas quando o processo é publicado.
-  </p>
+<section *ngIf="stageType === 'AUTO_EVALUATION'" class="space-y-3">
+  <h3 class="font-archivo text-sm font-bold text-braDark">Regras da prova</h3>
   <p *ngIf="loading" role="status" class="mt-2 text-sm">Consultando políticas...</p>
   <p *ngIf="error" role="alert" class="mt-2 text-sm text-red-700">{{error}}</p>
   <p *ngIf="notice" role="status" class="mt-2 text-sm text-green-700">{{notice}}</p>
@@ -13,7 +10,9 @@
   </div>
   <p *ngIf="readOnly && !loading && !attemptConfigured && !error" class="mt-3 text-sm text-gray-500">Política de tentativas não registrada nesta versão.</p>
   <ng-container *ngIf="!readOnly || (!loading && attemptConfigured)">
-  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+  <details open class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+    <summary class="cursor-pointer text-sm font-bold">Tentativas e duração</summary>
+  <div class="mt-3 grid gap-3 sm:grid-cols-2">
     <label class="block text-sm font-bold">
       Máximo de tentativas (1–5)
       <input type="number" min="1" max="5" step="1" [(ngModel)]="attempt.maxAttempts"
@@ -31,7 +30,7 @@
       <input type="datetime-local" [(ngModel)]="deadlineLocal" [disabled]="!editable || busy || loading || gradeLoading"
         class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
     </label>
-    <label class="block text-sm font-bold">
+    <label *ngIf="deadlineLocal" class="block text-sm font-bold">
       Política ao encerrar o prazo
       <select [(ngModel)]="attempt.hardDeadline" [disabled]="!editable || busy || loading || gradeLoading"
         class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
@@ -40,9 +39,12 @@
       </select>
     </label>
   </div>
-  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+  </details>
+  <details class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+    <summary class="cursor-pointer text-sm font-bold">Integridade da prova</summary>
+  <div class="mt-3 grid gap-3 sm:grid-cols-2">
     <label class="block text-sm font-bold">
-      Bloquear a prova após quantas saídas da tela
+      Limite de saídas da tela
       <select [(ngModel)]="attempt.maxFocusLosses" [disabled]="!editable || busy || loading || gradeLoading"
         class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
         <option [ngValue]="null">Desabilitado (padrão)</option>
@@ -58,21 +60,24 @@
         (texto não selecionável, copiar, recortar e menu de contexto)</span>
     </label>
   </div>
-  <p class="mt-3 text-xs text-amber-800">
+  <details class="mt-3 text-xs text-amber-800"><summary class="cursor-pointer font-semibold">Como funciona a proteção?</summary>
+  <p class="mt-2">
     Saídas de foco inferiores a 5 segundos não são contabilizadas. A partir de 5 segundos,
     o navegador envia um evento de integridade enquanto a tentativa estiver ativa.
     Ao atingir o limite, a tentativa é bloqueada e não poderá ser reiniciada nessa etapa.
     Essas medidas são dissuasivas e podem produzir falsos positivos; não impedem fotos,
     captura de tela, uso de outro dispositivo ou alterações no navegador.
   </p>
+  </details>
+  </details>
   <button *ngIf="!readOnly && !consolidated" type="button" (click)="saveAttempts()" [disabled]="!canSaveAttempt"
     class="mt-3 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
     {{busy ? 'Salvando...' : 'Salvar tentativas e prazos'}}
   </button>
 
   </ng-container>
-  <div class="mt-6 border-t pt-5">
-    <h4 class="font-bold font-amaranth text-base leading-snug">Correção e divulgação da nota</h4>
+  <details class="rounded-xl border border-gray-200 bg-gray-50 p-3">
+    <summary class="cursor-pointer text-sm font-bold">Correção e divulgação da nota</summary>
     <p class="mt-1 text-sm text-gray-600">
       A nota de cada prova é diferente da aprovação final do processo seletivo.
       O gabarito permanece privado em qualquer opção.
@@ -126,5 +131,5 @@
       {{busy ? 'Salvando...' : 'Salvar correção e divulgação'}}
     </button>
     </ng-container>
-  </div>
+  </details>
 </section>

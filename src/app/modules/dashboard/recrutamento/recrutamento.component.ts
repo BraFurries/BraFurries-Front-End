@@ -1,4 +1,5 @@
 import { AfterViewChecked, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
@@ -19,7 +20,19 @@ type StageScreen = 'list' | 'create' | 'edit';
 @Component({
   selector: 'app-recrutamento',
   standalone: false,
-  templateUrl: './recrutamento.component.html'
+  templateUrl: './recrutamento.component.html',
+  styles: [`
+    .recruitment-stage-list.cdk-drop-list-dragging .recruitment-stage-row:not(.cdk-drag-placeholder) {
+      transition: transform 180ms ease;
+    }
+    .recruitment-stage-row.cdk-drag-placeholder { opacity: .3; }
+    .recruitment-stage-row.cdk-drag-preview { box-sizing: border-box; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+    .recruitment-stage-row.cdk-drag-animating { transition: transform 180ms ease; }
+    @media (prefers-reduced-motion: reduce) {
+      .recruitment-stage-list.cdk-drop-list-dragging .recruitment-stage-row:not(.cdk-drag-placeholder),
+      .recruitment-stage-row.cdk-drag-animating { transition: none; }
+    }
+  `]
 })
 export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly stageTypes = recruitmentStageTypes;
@@ -105,7 +118,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
 
   private stageSnapshot(stage: RecruitmentStageDefinition): string {
     return JSON.stringify([stage.internalName, stage.publicName, stage.stageType,
-      stage.candidateForm?.questions ?? [], stage.staffForm?.questions ?? []]);
+      stage.candidateForm?.questions ?? null, stage.staffForm?.questions ?? null]);
   }
 
   get hasUnsavedStageChanges(): boolean {
@@ -166,12 +179,66 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.stageBaseline = '';
     this.railScrollPending = false;
     this.selectedStage = null;
+    this.editorTab = 'general';
+    this.expandedQuestion = null;
     this.newStageInternal = '';
     this.newStagePublic = '';
     this.newStageType = 'APPLICATION';
     this.removeStageId = null;
   }
   audience: FormAudience = 'candidate';
+  editorTab: 'general' | 'policy' | FormAudience = 'general';
+  expandedQuestion: RecruitmentQuestion | null = null;
+  get supportsCandidateForm(): boolean { return this.selectedStage?.stageType === 'APPLICATION' || this.isAutomatic; }
+  get supportsStaffForm(): boolean { return !!this.selectedStage && !this.isAutomatic; }
+  get incompatibleForms(): {audience:FormAudience;label:string;count:number}[] {
+    const stage=this.selectedStage;
+    if (!stage || this.process?.process.status!=='DRAFT') return [];
+    const result: {audience:FormAudience;label:string;count:number}[]=[];
+    if (!this.supportsCandidateForm && stage.candidateForm) result.push({audience:'candidate',label:'Formulário do candidato',count:stage.candidateForm.questions.length});
+    if (!this.supportsStaffForm && stage.staffForm) result.push({audience:'staff',label:'Formulário da Staff',count:stage.staffForm.questions.length});
+    return result;
+  }
+  get candidateHasExamScoring(): boolean {
+    return this.selectedStage?.stageType === 'APPLICATION' &&
+      (this.selectedStage.candidateForm?.questions ?? []).some(question =>
+        question.points != null || (question.correctAnswers?.length ?? 0) > 0);
+  }
+
+  clearCandidateExamScoring(): void {
+    if (!this.canEdit || !this.candidateHasExamScoring || !this.selectedStage?.candidateForm) return;
+    for (const question of this.selectedStage.candidateForm.questions) {
+      question.points = null;
+      question.correctAnswers = [];
+    }
+  }
+
+  get editorTabs(): {key:'general'|'policy'|FormAudience;label:string}[] {
+    const tabs: {key:'general'|'policy'|FormAudience;label:string}[]=[{key:'general',label:'Dados da etapa'}];
+    if (this.canManage) tabs.push({key:'policy',label:this.isAutomatic?'Regras da prova':'Avaliação e decisão'});
+    if (this.canManage && this.process?.process.status==='DRAFT') {
+      if (this.supportsCandidateForm) tabs.push({key:'candidate',label:this.isAutomatic?'Perguntas da prova':'Inscrição'});
+      if (this.supportsStaffForm) tabs.push({key:'staff',label:'Formulário da Staff'});
+    }
+    return tabs;
+  }
+  selectEditorTab(tab:'general'|'policy'|FormAudience):void {
+    if(this.busy || !this.editorTabs.some(item=>item.key===tab))return;
+    this.editorTab=tab;this.expandedQuestion=null;
+    if(tab==='candidate'||tab==='staff')this.audience=tab;
+  }
+  get stageTypeLocked():boolean {return !!this.stagePolicy?.hasUnsavedChanges || !!this.examPolicy?.hasUnsavedChanges;}
+  changeStageType(type:RecruitmentStageType):void {
+    if(!this.canEdit||!this.selectedStage||this.stageTypeLocked)return;
+    this.selectedStage.stageType=type;this.editorTab='general';this.expandedQuestion=null;
+    this.audience=this.supportsCandidateForm?'candidate':'staff';
+  }
+  removeIncompatibleForm(audience:FormAudience):void {
+    if(!this.canEdit||!this.selectedStage||!this.incompatibleForms.some(item=>item.audience===audience))return;
+    if(audience==='candidate')this.selectedStage.candidateForm=null;else this.selectedStage.staffForm=null;
+  }
+  questionTypeLabel(type:RecruitmentQuestionType):string {return this.questionTypes.find(item=>item.value===type)?.label??'Tipo não reconhecido';}
+  toggleQuestion(question:RecruitmentQuestion):void {this.expandedQuestion=this.expandedQuestion===question?null:question;}
   adminSection: 'configuration' | 'stages' | 'reviewers' | 'decisions' = 'configuration';
   readonly basicAdminTabs = [{key:'configuration',label:'Configuração'}, {key:'stages',label:'Etapas e formulários'}];
   readonly managementAdminTabs = [...this.basicAdminTabs, {key:'reviewers',label:'Avaliadores'}, {key:'decisions',label:'Mesa de decisões'}];
@@ -442,8 +509,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   get activeQuestions(): RecruitmentQuestion[] {
     if (!this.selectedStage) return [];
     return this.audience === 'candidate'
-      ? this.ensureForm('candidate').questions
-      : this.ensureForm('staff').questions;
+      ? (this.supportsCandidateForm ? this.selectedStage.candidateForm?.questions ?? [] : [])
+      : (this.supportsStaffForm ? this.selectedStage.staffForm?.questions ?? [] : []);
   }
 
   get availableQuestionTypes(): { value: RecruitmentQuestionType; label: string }[] {
@@ -582,6 +649,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     const processId = this.process.process.id;
     const current = ++this.generation;
     this.selectedStage = null;
+    this.editorTab = 'general';
+    this.expandedQuestion = null;
     this.removeStageId = null;
     this.error = '';
     this.notice = '';
@@ -605,7 +674,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           this.selectedStage = JSON.parse(JSON.stringify(result)) as RecruitmentStageDefinition;
           this.stageBaseline = this.stageSnapshot(this.selectedStage);
           this.questionSequence = Date.now();
-          this.audience = 'candidate';
+          this.audience = this.supportsCandidateForm ? 'candidate' : 'staff';
           this.loading = false;
         },
         error: error => {
@@ -617,12 +686,10 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       });
   }
 
-  setAudience(audience: FormAudience): void {
-    this.audience = audience;
-  }
+  setAudience(audience: FormAudience): void { this.selectEditorTab(audience); }
 
   addQuestion(): void {
-    if (!this.canEdit || !this.selectedStage) return;
+    if (!this.canEdit || !this.selectedStage || (this.audience==='candidate' ? !this.supportsCandidateForm : !this.supportsStaffForm)) return;
     const auto = this.audience === 'candidate' && this.isAutomatic;
     const type: RecruitmentQuestionType = auto ? 'SINGLE_CHOICE' : 'LONG_TEXT';
     const question: RecruitmentQuestion = {
@@ -638,11 +705,17 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       correctAnswers: auto ? ['a'] : []
     };
     this.ensureForm(this.audience).questions.push(question);
+    this.expandedQuestion=question;
   }
 
   deleteQuestion(index: number): void {
     if (!this.canEdit) return;
+    if(this.expandedQuestion===this.activeQuestions[index])this.expandedQuestion=null;
     this.activeQuestions.splice(index, 1);
+    if (!this.activeQuestions.length && this.selectedStage) {
+      if(this.audience==='candidate')this.selectedStage.candidateForm=null;
+      else this.selectedStage.staffForm=null;
+    }
   }
 
   moveQuestion(index: number, delta: number): void {
@@ -715,7 +788,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
 
   get canSaveStage(): boolean {
-    if (!this.canEdit || this.revisionConflict || this.stageNavigationLocked || !this.selectedStage) return false;
+    if (!this.canEdit || this.revisionConflict || this.stageNavigationLocked || !this.selectedStage || this.incompatibleForms.length || this.candidateHasExamScoring) return false;
     if (this.isAutomatic) return !this.examPolicy || this.examPolicy.canSaveCombined;
     return !this.stagePolicy || this.stagePolicy.canSave;
   }
@@ -745,6 +818,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
         if (current !== this.generation || !this.process) return;
         if (this.canManage && this.stageScreen === 'edit' && this.selectedStage?.id === stageId) {
           this.selectedStage = updated;
+          this.expandedQuestion=null;
           this.stageBaseline = this.stageSnapshot(updated);
           if (decision) this.stagePolicy?.markCombinedSaved();
           this.examPolicy?.markCombinedSaved(!!attempt,!!grade);
@@ -769,13 +843,31 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     });
   }
 
+  get canReorderStages(): boolean {
+    return this.canEdit && !this.loading && !this.revisionConflict && !this.hasUnsavedConfiguration
+      && this.adminSection === 'stages' && this.stageScreen === 'list'
+      && this.removeStageId === null && (this.process?.stages.length ?? 0) > 1;
+  }
+
+  trackStageById(_index: number, stage: RecruitmentStage): number { return stage.id; }
+
+  dropStage(event: Pick<CdkDragDrop<RecruitmentStage[]>, 'previousIndex' | 'currentIndex' | 'isPointerOverContainer' | 'container' | 'previousContainer'>): void {
+    if (!event.isPointerOverContainer || event.container !== event.previousContainer
+        || event.container.data !== this.process?.stages) return;
+    this.reorderStages(event.previousIndex, event.currentIndex);
+  }
+
   moveStage(index: number, delta: number): void {
-    if (!this.canEdit || !this.process || this.communityId === null) return;
+    this.reorderStages(index, index + delta);
+  }
+
+  private reorderStages(index: number, next: number): void {
+    if (!this.canReorderStages || !this.process || this.communityId === null) return;
     const stages = this.process.stages;
-    const next = index + delta;
-    if (next < 0 || next >= stages.length) return;
+    if (!Number.isInteger(index) || !Number.isInteger(next) || index === next
+        || index < 0 || index >= stages.length || next < 0 || next >= stages.length) return;
     const ordered = [...stages];
-    [ordered[index], ordered[next]] = [ordered[next], ordered[index]];
+    moveItemInArray(ordered, index, next);
     this.busy = true;
     this.error = '';
     const current = this.generation;
@@ -789,6 +881,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           this.confirmPublication = false;
           this.refreshPublicationCheck();
           this.busy = false;
+          this.notice = 'Ordem das etapas salva.';
         },
         error: error => {
           if (current !== this.generation) return;

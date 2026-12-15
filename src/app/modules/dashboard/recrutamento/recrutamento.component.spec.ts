@@ -1,6 +1,7 @@
+import { CdkDropList } from '@angular/cdk/drag-drop';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
-import { RecruitmentDraftsService, RecruitmentDraft, RecruitmentStageDefinition } from '../../../core/services/recruitment-drafts.service';
+import { RecruitmentDraftsService, RecruitmentDraft, RecruitmentStage, RecruitmentStageDefinition } from '../../../core/services/recruitment-drafts.service';
 import { RecrutamentoComponent } from './recrutamento.component';
 import { recruitmentVersionStatusLabel, recruitmentStageTypeLabel } from './recruitment-labels';
 
@@ -92,6 +93,70 @@ describe('RecrutamentoComponent', () => {
   });
 
   afterEach(() => component.ngOnDestroy());
+
+  describe('stage ordering', () => {
+    const stages: RecruitmentStage[] = [
+      {...stage, id: 101, position: 1, stageType: 'APPLICATION'},
+      {...stage, id: 102, position: 2},
+      {...stage, id: 103, position: 3},
+      {...stage, id: 104, position: 4}
+    ];
+
+    beforeEach(() => {
+      service.detail.and.returnValue(of({process: {...process}, stages: stages.map(item => ({...item}))}));
+      component.openProcess(7);
+      component.selectAdminSection('stages');
+    });
+
+    function drop(previousIndex: number, currentIndex: number, inside = true): void {
+      const container = {data: component.process!.stages} as CdkDropList<RecruitmentStage[]>;
+      component.dropStage({previousIndex, currentIndex, isPointerOverContainer: inside, container, previousContainer: container});
+    }
+
+    it('moves a stage across multiple positions with one revision-aware request', () => {
+      const response = [stages[0], stages[2], stages[3], stages[1]].map((item, i) => ({...item, position: i + 1}));
+      const pending = new Subject<RecruitmentStage[]>();
+      service.reorder.and.returnValue(pending);
+      drop(1, 3);
+      expect(service.reorder).toHaveBeenCalledOnceWith(10, 7, [101, 103, 104, 102], 0);
+      expect(component.process!.stages.map(item => item.id)).toEqual([101, 102, 103, 104]);
+      expect(component.canReorderStages).toBeFalse();
+      drop(2, 1);
+      expect(service.reorder.calls.count()).toBe(1);
+      pending.next(response);
+      expect(component.process!.stages.map(item => item.id)).toEqual([101, 103, 104, 102]);
+      expect(component.process!.process.draftRevision).toBe(1);
+    });
+
+    it('keeps the persisted ordering on failure and blocks stale revisions', () => {
+      service.reorder.and.returnValue(throwError(() => ({status: 409})));
+      drop(1, 3);
+      expect(component.process!.stages.map(item => item.id)).toEqual([101, 102, 103, 104]);
+      expect(component.process!.process.draftRevision).toBe(0);
+      expect(component.revisionConflict).toBeTrue();
+      drop(2, 1);
+      expect(service.reorder.calls.count()).toBe(1);
+    });
+
+    it('ignores no-op, outside, invalid and unauthorized drops', () => {
+      drop(1, 1);
+      drop(1, 3, false);
+      drop(-1, 3);
+      drop(1, 4);
+      component.canManage = false;
+      drop(1, 3);
+      component.canManage = true;
+      component.process!.process.status = 'ACTIVE';
+      drop(1, 3);
+      expect(service.reorder).not.toHaveBeenCalled();
+    });
+
+    it('keeps the accessible move buttons on the same ordering path', () => {
+      service.reorder.and.returnValue(of([stages[0], stages[2], stages[1], stages[3]]));
+      component.moveStage(1, 1);
+      expect(service.reorder).toHaveBeenCalledOnceWith(10, 7, [101, 103, 102, 104], 0);
+    });
+  });
 
   it('keeps the selected process highlighted while its detail is loading', () => {
     const pending = new Subject<RecruitmentDraft>();
@@ -383,20 +448,67 @@ describe('RecrutamentoComponent', () => {
     expect(component.hasUnsavedStageChanges).toBeFalse();
   });
 
-  it('provides independent candidate and staff questions', () => {
+  it('shows only applicable form tabs, preserving incompatible questions until explicit removal', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    expect(component.editorTabs.map(tab=>tab.key)).toEqual(['general','policy','candidate']);
+    expect(component.selectedStage?.candidateForm).toBeNull();
+    component.addQuestion();
+    expect(component.activeQuestions[0].type).toBe('SINGLE_CHOICE');
+    expect(component.expandedQuestion).toBe(component.activeQuestions[0]);
+    component.setAudience('staff');
+    expect(component.audience).toBe('candidate');
+    expect(component.selectedStage?.staffForm).toBeNull();
+    component.changeStageType('ANALYSIS');
+    expect(component.editorTabs.map(tab=>tab.key)).toEqual(['general','policy','staff']);
+    expect(component.incompatibleForms[0].count).toBe(1);
+    expect(component.canSaveStage).toBeFalse();
+    component.removeIncompatibleForm('candidate');
+    component.setAudience('staff');
+    component.addQuestion();
+    expect(component.activeQuestions[0].type).toBe('LONG_TEXT');
+    component.activeQuestions[0].label='Critério';
+    component.selectEditorTab('general');
+    component.setAudience('staff');
+    expect(component.activeQuestions[0].label).toBe('Critério');
+    expect(component.expandedQuestion).toBeNull();
+  });
+
+  it('preserves questions when explicitly clearing exam scoring for enrollment', () => {
     component.openProcess(7);
     component.openStage(stage);
     component.addQuestion();
-    expect(component.activeQuestions[0].type).toBe('SINGLE_CHOICE');
-    expect(component.activeQuestions[0].correctAnswers).toEqual(['a']);
+    const question = component.activeQuestions[0];
+    question.label = 'Pergunta de inscrição';
+    const options = JSON.parse(JSON.stringify(question.options));
+    component.changeStageType('APPLICATION');
+    expect(component.candidateHasExamScoring).toBeTrue();
+    expect(component.canSaveStage).toBeFalse();
+    expect(question.correctAnswers).toEqual(['a']);
+    component.changeStageType('AUTO_EVALUATION');
+    expect(component.candidateHasExamScoring).toBeFalse();
+    expect(question.correctAnswers).toEqual(['a']);
+    component.changeStageType('APPLICATION');
+    component.clearCandidateExamScoring();
+    expect(component.candidateHasExamScoring).toBeFalse();
+    expect(component.canSaveStage).toBeTrue();
+    expect(component.hasUnsavedStageChanges).toBeTrue();
+    expect(component.activeQuestions[0]).toBe(question);
+    expect(question.label).toBe('Pergunta de inscrição');
+    expect(question.options).toEqual(options);
+    expect(question.points).toBeNull();
+    expect(question.correctAnswers).toEqual([]);
+  });
 
-    component.setAudience('staff');
-    expect(component.activeQuestions).toEqual([]);
-    component.addQuestion();
-    expect(component.activeQuestions[0].type).toBe('LONG_TEXT');
-    expect(component.activeQuestions[0].correctAnswers).toEqual([]);
-    expect(component.selectedStage?.candidateForm?.questions.length).toBe(1);
-    expect(component.selectedStage?.staffForm?.questions.length).toBe(1);
+  it('treats removal of an incompatible empty legacy form as a saveable change', () => {
+    component.openProcess(7);
+    service.definition.and.returnValue(of({...definition,staffForm:{questions:[]}}));
+    component.openStage(stage);
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+    expect(component.incompatibleForms[0].count).toBe(0);
+    component.removeIncompatibleForm('staff');
+    expect(component.hasUnsavedStageChanges).toBeTrue();
+    expect(component.incompatibleForms.length).toBe(0);
   });
 
   it('preserves unsaved form and only reloads stale editor after explicit action', () => {
@@ -568,6 +680,7 @@ describe('RecrutamentoComponent', () => {
 
   it('submits exact stage permutation without modifying local stages first', () => {
     component.openProcess(7);
+    component.selectAdminSection('stages');
     const other = { ...stage, id: 101, position: 2 };
     component.process!.stages = [stage, other];
     service.reorder.and.returnValue(of([{ ...other, position: 1 }, { ...stage, position: 2 }]));
