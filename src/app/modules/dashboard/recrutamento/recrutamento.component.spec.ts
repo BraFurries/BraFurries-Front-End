@@ -430,6 +430,15 @@ describe('RecrutamentoComponent', () => {
     expect(service.create).not.toHaveBeenCalled();
   });
 
+  it('does not overwrite eligibility before the draft configuration has loaded', () => {
+    const pending = new Subject<import('../../../core/services/recruitment-drafts.service').RecruitmentPublicationCheck>();
+    service.previewPublication.and.returnValue(pending);
+    component.openProcess(7);
+    expect(component.eligibilityValid).toBeFalse();
+    component.saveEligibility();
+    expect(service.configureEligibility).not.toHaveBeenCalled();
+  });
+
   it('configures scoped roles, punishment history and verified network independently', () => {
     component.openProcess(7);
     component.setRoleRequirementsOpen(true);

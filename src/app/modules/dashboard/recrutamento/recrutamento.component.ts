@@ -200,6 +200,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   eligibility: RecruitmentEligibility = this.defaultEligibility();
   eligibilityOptions: RecruitmentEligibilityOptions | null = null;
   eligibilityOptionsLoading = false;
+  eligibilityLoaded = false;
   eligibilityOptionsError = '';
   roleRequirementsOpen = false;
   punishmentPeriodOpen = false;
@@ -222,6 +223,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
 
   private resetEligibilityOptions(): void {
     this.eligibilityOptions = null;
+    this.eligibilityLoaded = false;
     this.eligibilityOptionsLoading = false;
     this.eligibilityOptionsError = '';
     this.roleRequirementsOpen = false;
@@ -293,7 +295,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
 
   get eligibilityValid(): boolean {
-    if (!this.eligibilityOptions) return false;
+    if (!this.eligibilityOptions || !this.eligibilityLoaded) return false;
     const e = this.eligibility;
     const days = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
     const active = new Set(this.activeEligibilityRoles.map(role => role.id));
@@ -302,7 +304,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       && e.requiredRoleIds.every(id => active.has(id) && !e.excludedRoleIds.includes(id))
       && e.excludedRoleIds.every(id => active.has(id))
       && e.networkRequirements.every(item => days(item.minDays,3650) &&
-        this.eligibilityOptions?.networks.some(network => network.id === item.networkId && network.networkType === item.networkType));
+        this.eligibilityOptions?.networks.some(network => network.verifiable && network.id === item.networkId && network.networkType === item.networkType));
   }
   confirmPublication = false;
   termsText = '';
@@ -764,6 +766,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
             return;
           }
           this.publicationCheck = check;
+          this.eligibilityLoaded = true;
           if (check.configuredEligibility) {
             this.eligibility = this.normalizeEligibility(check.configuredEligibility);
             this.roleRequirementsOpen = !!(this.eligibility.requiredRoleIds.length || this.eligibility.excludedRoleIds.length);
