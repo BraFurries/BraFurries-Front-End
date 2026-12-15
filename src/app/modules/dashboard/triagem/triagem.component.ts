@@ -1,10 +1,12 @@
+import { recruitmentApplicationStatusLabel, recruitmentStageStatusLabel, recruitmentAnswerEntries, recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from '../recrutamento/recruitment-labels';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
   RecruitmentTrackingService, ReviewableRecruitmentProcess,
-  ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment
+  ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment, ReviewStageProgress
 } from '../../../core/services/recruitment-tracking.service';
+
 
 @Component({
   selector: 'app-triagem',
@@ -12,6 +14,8 @@ import {
   templateUrl: './triagem.component.html'
 })
 export class TriagemComponent implements OnInit, OnDestroy {
+  readonly applicationStatusLabel = recruitmentApplicationStatusLabel;
+  readonly stageStatusLabel = recruitmentStageStatusLabel;
   communityId: number | null = null;
   processes: ReviewableRecruitmentProcess[] = [];
   processId: number | null = null;
@@ -154,21 +158,41 @@ export class TriagemComponent implements OnInit, OnDestroy {
   }
 
   get answerEntries(): { question: string; answer: string }[] {
-    const answers = this.selected?.candidateAnswers;
-    if (!answers) return [];
-    return Object.entries(answers).map(([question, value]) => ({
-      question,
-      answer: typeof value === 'string' ? value : JSON.stringify(value)
+    return recruitmentAnswerEntries(this.selected?.candidateAnswers,this.selected?.candidateQuestions).map(entry=>({question:entry.question,answer:entry.value}));
+  }
+
+  get progressEntries(): { progress: ReviewStageProgress; assessment: ReviewStage | null }[] {
+    const stages = this.selected?.stages ?? [];
+    const progress = this.selected?.stageProgress ?? stages;
+    return progress.map(item => ({
+      progress: item,
+      assessment: stages.find(stage => stage.stageId === item.stageId) ?? null
     }));
   }
 
+  get completedStageCount(): number {
+    return this.progressEntries.filter(entry => entry.progress.internalStatus === 'COMPLETED').length;
+  }
+
+  get stageCompletionPercent(): number {
+    const total = this.progressEntries.length;
+    return total ? Math.round(this.completedStageCount * 100 / total) : 0;
+  }
+
+  readonly applicationStatusClass = recruitmentApplicationStatusClass;
+  readonly stageStatusClass = recruitmentStageStatusClass;
+  readonly stageMarkerClass = recruitmentStageMarkerClass;
+
   canAssess(stage: ReviewStage): boolean {
-    return stage.stageType !== 'AUTO_EVALUATION' &&
+    return !!this.selected?.stages.some(item => item.stageId === stage.stageId) && stage.stageType !== 'AUTO_EVALUATION' &&
       (stage.internalStatus === 'AWAITING_REVIEW' || stage.internalStatus === 'IN_PROGRESS');
   }
 
   openAssessment(stage: ReviewStage): void {
     if (this.communityId === null || !this.selected || !this.canAssess(stage)) return;
+    const assignedStage = this.selected.stages.find(item => item.stageId === stage.stageId)!;
+    if (!this.canAssess(assignedStage)) return;
+    stage = assignedStage;
     const communityId = this.communityId;
     const applicationId = this.selected.application.id;
     const current = ++this.generation;
@@ -243,6 +267,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
   }
 
   closeAssessment(): void {
+    if (this.assessmentBusy) return;
     this.generation++;
     this.resetAssessment();
   }

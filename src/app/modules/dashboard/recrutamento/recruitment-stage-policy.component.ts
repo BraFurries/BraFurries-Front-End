@@ -16,6 +16,7 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
   @Input() stageType = '';
   @Input() expectedRevision = 0;
   @Input() editable = false;
+  @Input() consolidated = false;
   @Output() saved = new EventEmitter<number>();
 
   policy: RecruitmentDecisionPolicy = {
@@ -29,6 +30,9 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
   private readonly destroyed$ = new Subject<void>();
   private generation = 0;
   private loadedIdentity: string | null = null;
+  private policyBaseline = JSON.stringify(this.policy);
+
+  get hasUnsavedChanges(): boolean { return JSON.stringify(this.policy) !== this.policyBaseline; }
 
   constructor(private readonly service: RecruitmentDecisionPolicyService) {}
 
@@ -40,6 +44,7 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
     this.loadedIdentity = identity;
     const generation = ++this.generation;
     this.policy = {reviewMode:'INDIVIDUAL', decisionMode:'MANUAL', minimumAssessments:1};
+    this.policyBaseline = JSON.stringify(this.policy);
     this.error = '';
     this.notice = '';
     this.versionStatus = '';
@@ -54,6 +59,7 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
       next: result => {
         if (generation !== this.generation) return;
         this.policy = {...result.policy};
+        this.policyBaseline = JSON.stringify(this.policy);
         this.versionStatus = result.versionStatus;
         this.loading = false;
       },
@@ -108,6 +114,8 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
     this.notice = '';
   }
 
+  markCombinedSaved(): void { this.policyBaseline = JSON.stringify(this.policy); }
+
   savePolicy(): void {
     if (!this.canSave || this.communityId === null ||
         this.processId === null || this.stageId === null) return;
@@ -126,6 +134,7 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
           this.busy = false;
           this.versionStatus = result.versionStatus;
           this.policy = {...result.policy};
+        this.policyBaseline = JSON.stringify(this.policy);
           this.notice = 'Política salva no rascunho.';
           this.saved.emit(result.draftRevision);
         },

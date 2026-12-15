@@ -1,7 +1,8 @@
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
 import { RecruitmentDraftsService, RecruitmentDraft, RecruitmentStageDefinition } from '../../../core/services/recruitment-drafts.service';
 import { RecrutamentoComponent } from './recrutamento.component';
+import { recruitmentVersionStatusLabel, recruitmentStageTypeLabel } from './recruitment-labels';
 
 describe('RecrutamentoComponent', () => {
   let state$: BehaviorSubject<CommunityContextState>;
@@ -51,7 +52,7 @@ describe('RecrutamentoComponent', () => {
     } as CommunityContextService;
     service = jasmine.createSpyObj('RecruitmentDraftsService',
       ['list', 'create', 'detail', 'appendStage', 'definition', 'saveStage', 'reorder', 'removeStage',
-        'previewPublication', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
+        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
     service.list.and.returnValue(of([{ ...process }]));
     service.detail.and.returnValue(of({ process: { ...process }, stages: [{ ...stage }] }));
     service.definition.and.returnValue(of(definition));
@@ -61,13 +62,18 @@ describe('RecrutamentoComponent', () => {
     service.previewPublication.and.returnValue(of({
       processId: 7, processVersionId: 30, draftRevision: 0, ready: true,
       stageCount: 1, blockers: [],
-      configuredEligibility: { minMembershipDays: 0, requireVip: false, requirePartner: false },
+      configuredEligibility: { minMembershipDays: 0, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] },
       configuredTermsText: null
     }));
-    service.configureEligibility.and.returnValue(of({
+    service.eligibilityOptions.and.returnValue(of({roles:[{id:1,name:'Staff',active:true},{id:2,name:'Coordenador',active:true}],networks:[{networkType:'DISCORD',id:8,name:'Servidor oficial',verifiable:true}]}));
+    service.publishedConfiguration.and.returnValue(of({
+      processVersionId:30, versionNumber:1, configuredEligibility:{minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: []},
+      configuredTermsText:'Termos publicados', enrollmentStartsAt:null, enrollmentEndsAt:null
+    }));
+    service.saveConfiguration.and.returnValue(of({
       processId: 7, processVersionId: 30, draftRevision: 1, ready: true,
       stageCount: 1, blockers: [],
-      configuredEligibility: { minMembershipDays: 30, requireVip: false, requirePartner: false },
+      configuredEligibility: { minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] },
       configuredTermsText: 'Termos atuais da seleção.'
     }));
     service.configureTerms.and.returnValue(of({
@@ -87,6 +93,44 @@ describe('RecrutamentoComponent', () => {
 
   afterEach(() => component.ngOnDestroy());
 
+  it('keeps the selected process highlighted while its detail is loading', () => {
+    const pending = new Subject<RecruitmentDraft>();
+    service.detail.and.returnValue(pending);
+    component.openProcess(7);
+    expect(component.activeProcessId).toBe(7);
+    expect(component.process).toBeNull();
+    expect(component.loading).toBeTrue();
+    pending.next({process:{...process},stages:[{...stage}]});
+    expect(component.activeProcessId).toBe(7);
+    expect(component.loading).toBeFalse();
+  });
+
+  it('reads published metadata and settings without requesting confidential forms or allowing edits', () => {
+    service.detail.and.returnValue(of({process:{...process,status:'ACTIVE'},stages:[{...stage}]}));
+    component.openProcess(7);
+    expect(component.publishedConfiguration?.configuredEligibility?.minMembershipDays).toBe(30);
+    expect(service.publishedConfiguration).toHaveBeenCalledOnceWith(10,7);
+    component.openStage(stage);
+    expect(component.selectedStage?.id).toBe(100);
+    expect(component.selectedStage?.candidateForm).toBeNull();
+    expect(component.selectedStage?.staffForm).toBeNull();
+    expect(service.definition).not.toHaveBeenCalled();
+    component.saveStage();
+    expect(service.saveStage).not.toHaveBeenCalled();
+  });
+
+  it('ignores old published configuration after switching process', () => {
+    const pending = new Subject<import('../../../core/services/recruitment-drafts.service').RecruitmentPublishedConfiguration>();
+    service.publishedConfiguration.and.returnValue(pending);
+    service.detail.and.returnValue(of({process:{...process,status:'ACTIVE'},stages:[{...stage}]}));
+    component.openProcess(7);
+    service.detail.and.returnValue(of({process:{...process,id:8},stages:[]}));
+    component.openProcess(8);
+    pending.next({processVersionId:30,versionNumber:1,configuredEligibility:null,configuredTermsText:'Antigos',enrollmentStartsAt:null,enrollmentEndsAt:null});
+    expect(component.publishedConfiguration).toBeNull();
+    expect(component.activeProcessId).toBe(8);
+  });
+
   it('loads only scoped process drafts when authorized', () => {
     expect(component.communityId).toBe(10);
     expect(component.processes.map(p => p.id)).toEqual([7]);
@@ -94,6 +138,249 @@ describe('RecrutamentoComponent', () => {
     component.openProcess(7);
     expect(service.detail).toHaveBeenCalledOnceWith(10, 7);
     expect(component.process?.process.status).toBe('DRAFT');
+  });
+
+  it('exposes management tabs only with management permission', () => {
+    component.openProcess(7);
+    component.selectAdminSection('decisions');
+    expect(component.adminSection).toBe('decisions');
+    component.canManage = false;
+    component.adminSection = 'configuration';
+    expect(component.adminTabs.map(tab => tab.key)).toEqual(['configuration','stages']);
+    component.selectAdminSection('decisions');
+    expect(component.adminSection).toBe('configuration');
+  });
+
+  it('resets the visible administration section when opening a process', () => {
+    component.openProcess(7);
+    component.adminSection = 'decisions';
+    component.openProcess(7);
+    expect(component.adminSection).toBe('configuration');
+  });
+
+  it('shows the first-stage form automatically only for an empty editable process', () => {
+    component.openProcess(7);
+    expect(component.showStageCreation).toBeFalse();
+    component.process!.stages = [];
+    expect(component.showStageCreation).toBeTrue();
+    const created = {...stage};
+    service.appendStage.and.returnValue(of(created));
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    expect(service.appendStage).toHaveBeenCalledOnceWith(10,7,'Prova','Avaliação','APPLICATION',0);
+    expect(component.stageScreen).toBe('edit');
+    expect(component.showStageCreation).toBeFalse();
+    component.backToStages();
+    expect(component.showStageCreation).toBeFalse();
+  });
+
+  it('does not show creation in an empty process without edit authorization', () => {
+    component.openProcess(7);
+    component.process!.stages = [];
+    state$.next({...authorized, activeAccess:{...authorized.activeAccess!, capabilities:['RECRUITMENT_PUBLISH_PROCESSES']}});
+    expect(component.showStageCreation).toBeFalse();
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    expect(service.appendStage).not.toHaveBeenCalled();
+  });
+
+  it('keeps the empty-process creation fields after a failed save', () => {
+    component.openProcess(7);
+    component.process!.stages = [];
+    service.appendStage.and.returnValue(throwError(() => ({status:400})));
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    expect(component.showStageCreation).toBeTrue();
+    expect(component.newStageInternal).toBe('Prova');
+    expect(component.stageScreen).toBe('list');
+  });
+
+  it('opens creation only on demand and resets fields when returning to the list', () => {
+    component.openProcess(7);
+    expect(component.stageScreen).toBe('list');
+    component.startStageCreation();
+    expect(component.stageScreen).toBe('create');
+    expect(component.adminSection).toBe('stages');
+    component.newStageInternal = 'Private draft';
+    component.newStagePublic = 'Public draft';
+    component.newStageType = 'INTERVIEW';
+    component.backToStages();
+    expect(component.stageScreen).toBe('list');
+    expect(component.newStageInternal).toBe('');
+    expect(component.newStagePublic).toBe('');
+    expect(component.newStageType).toBe('APPLICATION');
+    expect(service.appendStage).not.toHaveBeenCalled();
+  });
+
+  it('opens only the created stage and returns to the list on explicit navigation', () => {
+    component.openProcess(7);
+    const created = {...stage, id:101, position:2};
+    service.appendStage.and.returnValue(of(created));
+    service.definition.and.returnValue(of({...definition, id:101, position:2, draftRevision:1}));
+    component.startStageCreation();
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    expect(service.appendStage).toHaveBeenCalledOnceWith(10,7,'Prova','Avaliação','APPLICATION',0);
+    expect(component.stageScreen).toBe('edit');
+    expect(component.selectedStage?.id).toBe(101);
+    component.selectAdminSection('decisions');
+    expect(component.adminSection).toBe('stages');
+    component.backToStages();
+    expect(component.stageScreen).toBe('list');
+    expect(component.selectedStage).toBeNull();
+    expect(component.process?.stages.map(item => item.id)).toEqual([100,101]);
+  });
+
+  it('retains creation fields after a failed request and blocks cancellation while saving', () => {
+    component.openProcess(7);
+    const pending = new Subject<typeof stage>();
+    service.appendStage.and.returnValue(pending);
+    component.startStageCreation();
+    component.newStageInternal = 'Prova';
+    component.newStagePublic = 'Avaliação';
+    component.addStage();
+    component.backToStages();
+    expect(component.stageScreen).toBe('create');
+    pending.error({status:400});
+    expect(component.newStageInternal).toBe('Prova');
+    expect(component.newStagePublic).toBe('Avaliação');
+    expect(component.stageScreen).toBe('create');
+  });
+
+  it('isolates the editor during loading and restores the list on a definition error', () => {
+    component.openProcess(7);
+    const pending = new Subject<RecruitmentStageDefinition>();
+    service.definition.and.returnValue(pending);
+    component.openStage(stage);
+    expect(component.stageScreen).toBe('edit');
+    expect(component.selectedStage).toBeNull();
+    component.backToStages();
+    expect(component.stageScreen).toBe('edit');
+    pending.error({status:404});
+    expect(component.stageScreen).toBe('list');
+    expect(component.loading).toBeFalse();
+  });
+
+  it('clears the editor and ignores a late definition after losing management permission', () => {
+    component.openProcess(7);
+    const pending = new Subject<RecruitmentStageDefinition>();
+    service.definition.and.returnValue(pending);
+    component.openStage(stage);
+    state$.next({...authorized, activeAccess:{...authorized.activeAccess!, capabilities:['RECRUITMENT_PUBLISH_PROCESSES']}});
+    pending.next(definition);
+    expect(component.stageScreen).toBe('list');
+    expect(component.selectedStage).toBeNull();
+    expect(component.loading).toBeFalse();
+  });
+
+  it('does not restore a closed editor when a save completes after management access is lost', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    const pending = new Subject<RecruitmentStageDefinition>();
+    service.saveStage.and.returnValue(pending);
+    component.saveStage();
+    state$.next({...authorized, activeAccess:{...authorized.activeAccess!, capabilities:['RECRUITMENT_PUBLISH_PROCESSES']}});
+    state$.next(authorized);
+    pending.next(definition);
+    expect(component.stageScreen).toBe('list');
+    expect(component.selectedStage).toBeNull();
+    expect(component.busy).toBeFalse();
+  });
+
+  it('localizes every process status and visibility without exposing unknown enum values', () => {
+    const statuses = {DRAFT:'Rascunho', SCHEDULED:'Agendado', ACTIVE:'Ativo', PAUSED:'Pausado',
+      FINISHED:'Finalizado', CANCELLED:'Cancelado', ARCHIVED:'Arquivado'};
+    Object.entries(statuses).forEach(([key,label]) => expect(component.processStatusLabel(key)).toBe(label));
+    expect(component.visibilityLabel('PUBLIC')).toBe('Público');
+    expect(component.visibilityLabel('UNLISTED')).toBe('Não listado');
+    expect(component.visibilityLabel('PRIVATE')).toBe('Privado');
+    expect(component.processStatusLabel('FUTURE')).toBe('Situação não reconhecida');
+    expect(component.processStatusLabel('toString')).toBe('Situação não reconhecida');
+    expect(component.visibilityLabel('FUTURE')).toBe('Visibilidade não reconhecida');
+    expect(process.status).toBe('DRAFT');
+  });
+
+  it('shares localized labels for reviewer stage and version metadata', () => {
+    expect(recruitmentVersionStatusLabel('DRAFT')).toBe('Rascunho');
+    expect(recruitmentVersionStatusLabel('PUBLISHED')).toBe('Publicada');
+    expect(recruitmentVersionStatusLabel('SUPERSEDED')).toBe('Substituída');
+    expect(recruitmentVersionStatusLabel('FUTURE')).toBe('Situação não reconhecida');
+    expect(recruitmentStageTypeLabel('ANALYSIS')).toBe('Análise');
+    expect(recruitmentStageTypeLabel('FUTURE')).toBe('Tipo não reconhecido');
+  });
+
+  it('translates the stage type for display without changing the API value', () => {
+    expect(component.stageTypeLabel('ANALYSIS')).toBe('Análise');
+    expect(component.stageTypeLabel('AUTO_EVALUATION')).toBe('Avaliação automática');
+    expect(stage.stageType).toBe('AUTO_EVALUATION');
+  });
+
+  it('switches directly between stages of the same process without reloading the process', () => {
+    component.openProcess(7);
+    const other = {...stage, id:101, position:2};
+    component.process!.stages.push(other);
+    component.openStage(stage);
+    // Reading an empty form must not count as a change.
+    expect(component.activeQuestions).toEqual([]);
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+    service.definition.and.returnValue(of({...definition, id:101, position:2}));
+    component.openStage(other);
+    expect(component.activeStageId).toBe(101);
+    expect(component.selectedStage?.id).toBe(101);
+    expect(component.pendingStageNavigation).toBeNull();
+    expect(service.definition).toHaveBeenCalledWith(10,7,101);
+    expect(service.detail).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps unsaved edits until switching is explicitly confirmed', () => {
+    component.openProcess(7);
+    const other = {...stage, id:101, position:2};
+    component.process!.stages.push(other);
+    component.openStage(stage);
+    component.addQuestion();
+    component.openStage(other);
+    expect(component.pendingStageNavigation?.stageId).toBe(101);
+    expect(component.selectedStage?.id).toBe(100);
+    expect(service.definition).toHaveBeenCalledTimes(1);
+    component.pendingStageNavigation = null;
+    expect(component.activeQuestions.length).toBe(1);
+    component.openStage(other);
+    service.definition.and.returnValue(of({...definition,id:101,position:2}));
+    component.confirmStageNavigation();
+    expect(component.selectedStage?.id).toBe(101);
+    expect(component.pendingStageNavigation).toBeNull();
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+  });
+
+  it('warns when returning to the list would discard unsaved changes', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    component.selectedStage!.internalName = 'Alterado';
+    component.backToStages();
+    expect(component.pendingStageNavigation).toEqual({stageId:null});
+    expect(component.stageScreen).toBe('edit');
+    component.confirmStageNavigation();
+    expect(component.stageScreen).toBe('list');
+    expect(component.activeStageId).toBeNull();
+  });
+
+  it('blocks stage switching while a save is in flight', () => {
+    component.openProcess(7);
+    const other = {...stage, id:101, position:2};
+    component.process!.stages.push(other);
+    component.openStage(stage);
+    const pending = new Subject<RecruitmentStageDefinition>();
+    service.saveStage.and.returnValue(pending);
+    component.saveStage();
+    component.openStage(other);
+    expect(component.activeStageId).toBe(100);
+    expect(service.definition).toHaveBeenCalledTimes(1);
+    pending.next(definition);
+    expect(component.hasUnsavedStageChanges).toBeFalse();
   });
 
   it('provides independent candidate and staff questions', () => {
@@ -143,15 +430,110 @@ describe('RecrutamentoComponent', () => {
     expect(service.create).not.toHaveBeenCalled();
   });
 
-  it('configures eligibility with expected revision and refreshes preflight', () => {
+  it('does not overwrite eligibility before the draft configuration has loaded', () => {
+    const pending = new Subject<import('../../../core/services/recruitment-drafts.service').RecruitmentPublicationCheck>();
+    service.previewPublication.and.returnValue(pending);
+    component.openProcess(7);
+    expect(component.eligibilityValid).toBeFalse();
+    component.saveConfiguration();
+    expect(service.saveConfiguration).not.toHaveBeenCalled();
+  });
+
+  it('configures scoped roles, punishment history and verified network independently', () => {
+    component.openProcess(7);
+    component.setRoleRequirementMode('ANY');
+    expect(component.eligibilityValid).toBeFalse();
+    component.setRoleRequirement(1,true);
+    component.setRoleRequirementMode('ALL');
+    component.setRoleRequirement(2,true);
+    component.setPunishmentPeriodOpen(true);
+    component.addNetworkRequirement();
+    expect(component.eligibilityValid).toBeTrue();
+    expect(component.eligibility.requiredRoleIds).toEqual([1,2]);
+    expect(component.eligibility.requiredRoleMode).toBe('ALL');
+    expect(component.eligibility.punishmentFreeMonths).toBe(3);
+    expect(component.eligibility.networkRequirements).toEqual([{networkType:'DISCORD',networkId:8,minDays:30}]);
+    component.setRoleRequirementMode('NONE');
+    expect(component.eligibility.requiredRoleIds).toEqual([]);
+    expect(component.roleRequirementMode).toBe('NONE');
+    expect(component.eligibilityValid).toBeTrue();
+  });
+
+  it('saves terms and eligibility together with the current revision', () => {
     component.openProcess(7);
     expect(service.previewPublication).toHaveBeenCalledOnceWith(10, 7);
     component.eligibility.minMembershipDays = 30;
-    component.saveEligibility();
-    expect(service.configureEligibility).toHaveBeenCalledOnceWith(10, 7, 0, {
-      minMembershipDays: 30, requireVip: false, requirePartner: false
-    });
+    component.termsText = 'Termos atuais da seleção.';
+    component.saveConfiguration();
+    expect(service.saveConfiguration).toHaveBeenCalledOnceWith(10, 7, 0, {
+      minMembershipDays: 30, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: []
+    },'Termos atuais da seleção.');
+    expect(component.hasUnsavedConfiguration).toBeFalse();
     expect(component.process?.process.draftRevision).toBe(1);
+  });
+
+  it('keeps an untouched configuration clean and explicitly stages missing defaults', () => {
+    service.previewPublication.and.returnValue(of({processId:7,processVersionId:30,draftRevision:0,ready:false,
+      stageCount:1,blockers:[],configuredEligibility:null,configuredTermsText:null}));
+    component.openProcess(7);
+    expect(component.hasUnsavedConfiguration).toBeFalse();
+    expect(component.needsInitialEligibility).toBeTrue();
+    expect(component.canSaveConfiguration).toBeFalse();
+    component.useDefaultEligibility();
+    expect(component.hasUnsavedConfiguration).toBeTrue();
+    expect(component.canSaveConfiguration).toBeTrue();
+    component.discardConfigurationChanges();
+    expect(component.hasUnsavedConfiguration).toBeFalse();
+    expect(component.canSaveConfiguration).toBeFalse();
+  });
+
+  it('discards stage edits without leaving the stage editor', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    component.selectedStage!.internalName='Alterado';
+    expect(component.hasUnsavedStageChanges).toBeTrue();
+    component.discardStageChanges();
+    expect(component.activeStageId).toBe(stage.id);
+    expect(component.selectedStage?.internalName).toBe(definition.internalName);
+    expect(component.hasUnsavedStageChanges).toBeFalse();
+    expect(service.definition).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves both configuration edits after failure and blocks switching or publishing', () => {
+    component.openProcess(7);
+    component.eligibility.minMembershipDays = 45;
+    component.termsText = 'Novos termos completos da seleção.';
+    service.saveConfiguration.and.returnValue(throwError(() => ({status:400})));
+    component.saveConfiguration();
+    expect(component.eligibility.minMembershipDays).toBe(45);
+    expect(component.termsText).toBe('Novos termos completos da seleção.');
+    expect(component.hasUnsavedConfiguration).toBeTrue();
+    component.openProcess(8);
+    expect(service.detail).toHaveBeenCalledTimes(1);
+    component.selectAdminSection('stages');
+    expect(component.adminSection).toBe('configuration');
+    component.discardConfigurationChanges();
+    expect(component.hasUnsavedConfiguration).toBeFalse();
+    expect(component.eligibility.minMembershipDays).toBe(0);
+  });
+
+  it('sends exam policies in the same stage request and marks them saved only after success', () => {
+    component.openProcess(7);
+    component.openStage(stage);
+    const attempt = {maxAttempts:2,timeLimitSeconds:1800,deadlineAt:null,hardDeadline:true,maxFocusLosses:null,blockCopy:false};
+    const grade = {passingPercentage:75,resultStrategy:'BEST',scoreVisibility:'PRIVATE',scoreReleaseAt:null};
+    const exam = {canSaveCombined:true,combinedAttempt:()=>attempt,combinedGrade:()=>grade,
+      markCombinedSaved:jasmine.createSpy('markCombinedSaved'),hasUnsavedChanges:true};
+    Object.assign(component,{examPolicy:exam});
+    const response = new Subject<RecruitmentStageDefinition>();
+    service.saveStage.and.returnValue(response);
+    component.saveStage();
+    expect(service.saveStage).toHaveBeenCalledOnceWith(10,7,100,jasmine.objectContaining({expectedRevision:0}),null,
+      jasmine.objectContaining(attempt),jasmine.objectContaining(grade));
+    expect(exam.markCombinedSaved).not.toHaveBeenCalled();
+    response.next({...definition,draftRevision:3});
+    expect(exam.markCombinedSaved).toHaveBeenCalledOnceWith(true,true);
+    expect(component.process?.process.draftRevision).toBe(3);
   });
 
   it('publishes only after confirmation and leaves intake closed', () => {

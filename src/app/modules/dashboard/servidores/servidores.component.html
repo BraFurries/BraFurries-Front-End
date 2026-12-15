@@ -1193,19 +1193,19 @@
         }
         @if (pendingNavigation) { <section class="navigation-confirmation" role="dialog" aria-modal="true" aria-label="Alterações não salvas"><h3>Você possui alterações não salvas.</h3><p>Escolha continuar editando ou descartar as alterações antes de navegar.</p><div><button type="button" class="secondary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || backupSaving" (click)="continueEditing()">Continuar editando</button><button type="button" class="primary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || backupSaving" (click)="discardAndNavigate()">Descartar alterações</button></div></section> }
       }
-      @if (showUnifiedSaveBar) {
+      @if (showUnifiedSaveBar && unifiedSaveError) { <p class="error-message mt-2" role="alert">{{ unifiedSaveError }}</p> }
+      @if (showUnifiedSaveBar && activeSection === 'partners' && partnerPanel?.error) { <p class="error-message mt-2" role="alert">{{ partnerPanel?.error }}</p> }
+      @if (showUnifiedSaveBar && unifiedSaveMessage && !unifiedDirty && !unifiedBusy) { <p class="save-status success mt-2" role="status">{{ unifiedSaveMessage }}</p> }
+      @if (showUnifiedSaveBar && (unifiedDirty || unifiedSaveInProgress)) {
         <footer class="coddy-sticky-save sticky bottom-4 z-20 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white/95 p-4 shadow-lg backdrop-blur" aria-label="Salvar configurações da aba">
           <div class="min-w-0 flex-[1_1_18rem]">
-            <strong>{{ unifiedDirty ? 'Alterações não salvas' : 'Configuração sincronizada' }}</strong>
+            <strong>{{ unifiedSaveInProgress ? 'Salvando alterações…' : 'Alterações não salvas' }}</strong>
             <p class="help mt-1">As configurações são gravadas na sequência. Ações como publicar, reparar, testar logs e gerenciar bypasses continuam separadas.</p>
-            @if (unifiedSaveError) { <p class="error-message mt-2" role="alert">{{ unifiedSaveError }}</p> }
-            @if (activeSection === 'partners' && partnerPanel?.error) { <p class="error-message mt-2" role="alert">{{ partnerPanel?.error }}</p> }
-            @if (unifiedSaveMessage && !unifiedDirty) { <p class="save-status success mt-2" role="status">{{ unifiedSaveMessage }}</p> }
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="secondary-button" [disabled]="!unifiedDirty || unifiedBusy" (click)="discardActiveSection()">Descartar</button>
             <button type="button" class="primary-button" [disabled]="!unifiedCanSave" (click)="saveActiveSection()">
-              {{ unifiedBusy ? 'Salvando…' : 'Salvar alterações' }}
+              {{ unifiedSaveInProgress ? 'Salvando…' : 'Salvar alterações' }}
             </button>
           </div>
         </footer>

@@ -27,6 +27,13 @@ describe('RecruitmentStagePolicyComponent', () => {
   });
   afterEach(() => component.ngOnDestroy());
 
+  it('tracks unsaved policy changes until a successful save', () => {
+    expect(component.hasUnsavedChanges).toBeFalse();
+    component.policy.minimumAssessments=3;
+    expect(component.hasUnsavedChanges).toBeTrue();
+    component.savePolicy();
+    expect(component.hasUnsavedChanges).toBeFalse();
+  });
   it('loads current Community versioned policy', () => {
     expect(api.get).toHaveBeenCalledOnceWith(11,70,501);
     expect(component.policy.minimumAssessments).toBe(2);

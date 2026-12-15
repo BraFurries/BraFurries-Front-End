@@ -1,30 +1,30 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
   RecruitmentDraft, RecruitmentForm, RecruitmentOption, RecruitmentProcess,
   RecruitmentQuestion, RecruitmentQuestionType, RecruitmentStage,
   RecruitmentStageDefinition, RecruitmentStageType, RecruitmentDraftsService,
-  RecruitmentEligibility, RecruitmentPublicationCheck
+  RecruitmentEligibility, RecruitmentPublicationCheck, RecruitmentPublishedConfiguration, RecruitmentEligibilityOptions
 } from '../../../core/services/recruitment-drafts.service';
 
+import { RecruitmentStagePolicyComponent } from './recruitment-stage-policy.component';
+import { RecruitmentExamPolicyComponent } from './recruitment-exam-policy.component';
+
+import { recruitmentStageTypes, recruitmentStageTypeLabel, recruitmentProcessStatusLabel, recruitmentVisibilityLabel } from './recruitment-labels';
+
 type FormAudience = 'candidate' | 'staff';
+type StageScreen = 'list' | 'create' | 'edit';
 
 @Component({
   selector: 'app-recrutamento',
   standalone: false,
   templateUrl: './recrutamento.component.html'
 })
-export class RecrutamentoComponent implements OnInit, OnDestroy {
-  readonly stageTypes: { value: RecruitmentStageType; label: string }[] = [
-    { value: 'APPLICATION', label: 'Inscrição' },
-    { value: 'ANALYSIS', label: 'Análise' },
-    { value: 'HUMAN_EVALUATION', label: 'Avaliação humana' },
-    { value: 'AUTO_EVALUATION', label: 'Avaliação automática' },
-    { value: 'INTERVIEW', label: 'Entrevista' },
-    { value: 'DECISION', label: 'Decisão' },
-    { value: 'CUSTOM', label: 'Personalizada' }
-  ];
+export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecked {
+  readonly stageTypes = recruitmentStageTypes;
+  readonly processStatusLabel = recruitmentProcessStatusLabel;
+  readonly visibilityLabel = recruitmentVisibilityLabel;
 
   readonly questionTypes: { value: RecruitmentQuestionType; label: string }[] = [
     { value: 'SHORT_TEXT', label: 'Texto curto' },
@@ -42,8 +42,148 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   communityId: number | null = null;
   processes: RecruitmentProcess[] = [];
   process: RecruitmentDraft | null = null;
+  activeProcessId: number | null = null;
+  publishedConfiguration: RecruitmentPublishedConfiguration | null = null;
+  publishedConfigurationLoading = false;
+  publishedConfigurationError = '';
+  private publishedConfigurationGeneration = 0;
+
+  get canInspectStage(): boolean {
+    return this.canManage || (this.canPublish && !!this.process && this.process.process.status !== 'DRAFT');
+  }
+
+  private resetPublishedConfiguration(): void {
+    this.publishedConfigurationGeneration++;
+    this.publishedConfiguration = null;
+    this.publishedConfigurationLoading = false;
+    this.publishedConfigurationError = '';
+  }
+
+  loadPublishedConfiguration(): void {
+    const process = this.process;
+    const id = this.communityId;
+    if (id === null || !process || process.process.status === 'DRAFT' || this.publishedConfigurationLoading) return;
+    const current = ++this.publishedConfigurationGeneration;
+    this.publishedConfigurationLoading = true;
+    this.publishedConfigurationError = '';
+    this.recruitment.publishedConfiguration(id, process.process.id).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: result => {
+        if (current !== this.publishedConfigurationGeneration || this.process !== process || this.communityId !== id) return;
+        this.publishedConfiguration = result;
+        this.publishedConfigurationLoading = false;
+      },
+      error: () => {
+        if (current !== this.publishedConfigurationGeneration || this.process !== process || this.communityId !== id) return;
+        this.publishedConfigurationLoading = false;
+        this.publishedConfigurationError = 'Não foi possível consultar as configurações publicadas.';
+      }
+    });
+  }
   selectedStage: RecruitmentStageDefinition | null = null;
+  stageScreen: StageScreen = 'list';
+  activeStageId: number | null = null;
+  pendingStageNavigation: { stageId: number | null } | null = null;
+  private stageBaseline = '';
+  private railScrollPending = false;
+  @ViewChild('stageRail') private stageRail?: ElementRef<HTMLElement>;
+
+  stageTypeLabel(type: RecruitmentStageType): string {
+    return recruitmentStageTypeLabel(type);
+  }
+
+  ngAfterViewChecked(): void {
+    const rail = this.stageRail?.nativeElement;
+    if (!this.railScrollPending || !rail || typeof rail.getBoundingClientRect !== 'function') return;
+    const active = rail.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!active) return;
+    this.railScrollPending = false;
+    const bounds = rail.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    if (item.left < bounds.left) rail.scrollLeft += item.left - bounds.left;
+    else if (item.right > bounds.right) rail.scrollLeft += item.right - bounds.right;
+  }
+
+  private stageSnapshot(stage: RecruitmentStageDefinition): string {
+    return JSON.stringify([stage.internalName, stage.publicName, stage.stageType,
+      stage.candidateForm?.questions ?? [], stage.staffForm?.questions ?? []]);
+  }
+
+  get hasUnsavedStageChanges(): boolean {
+    return this.process?.process.status === 'DRAFT' && !!this.selectedStage
+      && (this.stageSnapshot(this.selectedStage) !== this.stageBaseline
+        || !!this.stagePolicy?.hasUnsavedChanges || !!this.examPolicy?.hasUnsavedChanges);
+  }
+
+  confirmStageNavigation(): void {
+    if (!this.pendingStageNavigation || this.stageNavigationLocked) return;
+    const targetId = this.pendingStageNavigation.stageId;
+    if (targetId === null) {
+      this.resetStageScreen();
+      this.error = '';
+      return;
+    }
+    const target = this.process?.stages.find(stage => stage.id === targetId);
+    if (target) this.openStage(target, true);
+    else this.pendingStageNavigation = null;
+  }
+  @ViewChild(RecruitmentStagePolicyComponent) private stagePolicy?: RecruitmentStagePolicyComponent;
+  @ViewChild(RecruitmentExamPolicyComponent) private examPolicy?: RecruitmentExamPolicyComponent;
+
+  get stageScreenActive(): boolean { return this.stageScreen !== 'list'; }
+
+  get showStageCreation(): boolean {
+    return this.canManage && this.process?.process.status === 'DRAFT'
+      && (this.stageScreen === 'create' || (this.stageScreen === 'list' && this.process.stages.length === 0));
+  }
+
+  get stageNavigationLocked(): boolean {
+    return this.busy || this.loading || !!this.stagePolicy?.busy || !!this.examPolicy?.busy;
+  }
+
+  startStageCreation(): void {
+    if (!this.canEdit || this.loading || this.stageScreenActive) return;
+    this.resetStageScreen();
+    this.adminSection = 'stages';
+    this.stageScreen = 'create';
+    this.error = '';
+    this.notice = '';
+  }
+
+  backToStages(): void {
+    if (!this.stageScreenActive || this.stageNavigationLocked) return;
+    if (this.stageScreen === 'edit' && this.hasUnsavedStageChanges) {
+      this.pendingStageNavigation = {stageId: null};
+      return;
+    }
+    this.resetStageScreen();
+    this.error = '';
+  }
+
+  private resetStageScreen(): void {
+    this.stageScreen = 'list';
+    this.activeStageId = null;
+    this.pendingStageNavigation = null;
+    this.stageBaseline = '';
+    this.railScrollPending = false;
+    this.selectedStage = null;
+    this.newStageInternal = '';
+    this.newStagePublic = '';
+    this.newStageType = 'APPLICATION';
+    this.removeStageId = null;
+  }
   audience: FormAudience = 'candidate';
+  adminSection: 'configuration' | 'stages' | 'reviewers' | 'decisions' = 'configuration';
+  readonly basicAdminTabs = [{key:'configuration',label:'Configuração'}, {key:'stages',label:'Etapas e formulários'}];
+  readonly managementAdminTabs = [...this.basicAdminTabs, {key:'reviewers',label:'Avaliadores'}, {key:'decisions',label:'Mesa de decisões'}];
+
+  get adminTabs(): readonly {key:string;label:string}[] {
+    return this.canManage ? this.managementAdminTabs : this.basicAdminTabs;
+  }
+
+  selectAdminSection(key: string): void {
+    if (this.busy || this.loading || this.stageScreenActive || this.hasUnsavedConfiguration || !this.process) return;
+    if (key === 'configuration' || key === 'stages' || (this.canManage && (key === 'reviewers' || key === 'decisions'))) this.adminSection = key;
+  }
   newTitle = '';
   newDescription = '';
   newStageInternal = '';
@@ -57,7 +197,183 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   canManage = false;
   canPublish = false;
   publicationCheck: RecruitmentPublicationCheck | null = null;
-  eligibility: RecruitmentEligibility = { minMembershipDays: 0, requireVip: false, requirePartner: false };
+  eligibility: RecruitmentEligibility = this.defaultEligibility();
+  private eligibilityBaseline = JSON.stringify(this.eligibility);
+  private termsBaseline = '';
+  eligibilityOptions: RecruitmentEligibilityOptions | null = null;
+  eligibilityOptionsLoading = false;
+  eligibilityLoaded = false;
+  eligibilityOptionsError = '';
+  roleRequirementsOpen = false;
+  punishmentPeriodOpen = false;
+
+  private defaultEligibility(): RecruitmentEligibility {
+    return { minMembershipDays: 0, requiredRoleMode: 'ANY', requiredRoleIds: [], noActivePunishments: false, punishmentFreeMonths: 0, networkRequirements: [] };
+  }
+
+  private normalizeEligibility(rules: RecruitmentEligibility): RecruitmentEligibility {
+    return {
+      minMembershipDays: rules.minMembershipDays ?? 0,
+      requiredRoleMode: rules.requiredRoleMode ?? 'ANY',
+      requiredRoleIds: [...(rules.requiredRoleIds ?? [])],
+      noActivePunishments: rules.noActivePunishments ?? false,
+      punishmentFreeMonths: rules.punishmentFreeMonths ?? 0,
+      networkRequirements: (rules.networkRequirements ?? []).map(item => ({...item}))
+    };
+  }
+
+  private resetEligibilityOptions(): void {
+    this.eligibilityOptions = null;
+    this.eligibilityLoaded = false;
+    this.eligibilityOptionsLoading = false;
+    this.eligibilityOptionsError = '';
+    this.roleRequirementsOpen = false;
+    this.punishmentPeriodOpen = false;
+    this.eligibility = this.defaultEligibility();
+    this.eligibilityBaseline = JSON.stringify(this.eligibility);
+    this.initialEligibilityPending = false;
+    this.termsBaseline = '';
+  }
+
+  loadEligibilityOptions(): void {
+    const process = this.process;
+    const id = this.communityId;
+    if (!process || id === null || this.eligibilityOptionsLoading) return;
+    this.eligibilityOptionsLoading = true;
+    this.eligibilityOptionsError = '';
+    this.recruitment.eligibilityOptions(id, process.process.id).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: options => {
+        if (this.process !== process || this.communityId !== id) return;
+        this.eligibilityOptions = options;
+        this.eligibilityOptionsLoading = false;
+      },
+      error: () => {
+        if (this.process !== process || this.communityId !== id) return;
+        this.eligibilityOptionsLoading = false;
+        this.eligibilityOptionsError = 'Não foi possível consultar os cargos e redes disponíveis.';
+      }
+    });
+  }
+
+  get activeEligibilityRoles() { return (this.eligibilityOptions?.roles ?? []).filter(role => role.active); }
+
+  roleLabel(id: number): string {
+    return this.eligibilityOptions?.roles.find(role => role.id === id)?.name ?? 'Cargo #' + id;
+  }
+
+  networkLabel(type: string, id: number): string {
+    return this.eligibilityOptions?.networks.find(network => network.networkType === type && network.id === id)?.name ?? type + ' #' + id;
+  }
+
+  get roleRequirementMode(): 'NONE' | 'ANY' | 'ALL' {
+    return this.roleRequirementsOpen ? this.eligibility.requiredRoleMode : 'NONE';
+  }
+
+  setRoleRequirement(id: number, checked: boolean): void {
+    if (!this.canEdit || !this.roleRequirementsOpen || !this.activeEligibilityRoles.some(role => role.id === id)) return;
+    const ids = this.eligibility.requiredRoleIds;
+    this.eligibility.requiredRoleIds = checked ? [...new Set([...ids,id])] : ids.filter(value => value !== id);
+  }
+
+  setRoleRequirementMode(mode: 'NONE' | 'ANY' | 'ALL'): void {
+    if (!this.canEdit) return;
+    this.roleRequirementsOpen = mode !== 'NONE';
+    if (mode === 'NONE') {
+      this.eligibility.requiredRoleIds = [];
+      this.eligibility.requiredRoleMode = 'ANY';
+    } else {
+      this.eligibility.requiredRoleMode = mode;
+    }
+  }
+
+  setPunishmentPeriodOpen(open: boolean): void {
+    if (!this.canEdit) return;
+    this.punishmentPeriodOpen = open;
+    this.eligibility.punishmentFreeMonths = open ? (this.eligibility.punishmentFreeMonths || 3) : 0;
+  }
+
+  get availableEligibilityNetworks() {
+    return (this.eligibilityOptions?.networks ?? []).filter(network => network.verifiable &&
+      !this.eligibility.networkRequirements.some(item => item.networkType === network.networkType && item.networkId === network.id));
+  }
+
+  addNetworkRequirement(): void {
+    if (!this.canEdit) return;
+    const network = this.availableEligibilityNetworks[0];
+    if (network) this.eligibility.networkRequirements.push({networkType:network.networkType,networkId:network.id,minDays:30});
+  }
+
+  removeNetworkRequirement(index: number): void {
+    if (this.canEdit) this.eligibility.networkRequirements.splice(index,1);
+  }
+
+  get eligibilityValid(): boolean {
+    if (!this.eligibilityOptions || !this.eligibilityLoaded) return false;
+    const e = this.eligibility;
+    const days = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
+    const active = new Set(this.activeEligibilityRoles.map(role => role.id));
+    return days(e.minMembershipDays,3650) && days(e.punishmentFreeMonths,120)
+      && (!this.punishmentPeriodOpen || e.punishmentFreeMonths > 0)
+      && (!this.roleRequirementsOpen || e.requiredRoleIds.length > 0)
+      && e.requiredRoleIds.every(id => active.has(id))
+      && e.networkRequirements.every(item => days(item.minDays,3650) &&
+        this.eligibilityOptions?.networks.some(network => network.verifiable && network.id === item.networkId && network.networkType === item.networkType));
+  }
+  private initialEligibilityPending = false;
+
+  get needsInitialEligibility(): boolean {
+    return this.canManage && this.process?.process.status === 'DRAFT' && this.eligibilityLoaded
+      && !!this.publicationCheck && !this.publicationCheck.configuredEligibility;
+  }
+
+  useDefaultEligibility(): void {
+    if (this.canEdit && this.needsInitialEligibility && this.eligibilityValid) this.initialEligibilityPending = true;
+  }
+
+  private get eligibilityChanged(): boolean {
+    return this.initialEligibilityPending || JSON.stringify(this.eligibility) !== this.eligibilityBaseline || (this.roleRequirementsOpen && !this.eligibility.requiredRoleIds.length);
+  }
+
+  get hasUnsavedConfiguration(): boolean {
+    return this.process?.process.status === 'DRAFT' && this.canManage && this.eligibilityLoaded
+      && (this.eligibilityChanged || this.termsText.trim() !== this.termsBaseline);
+  }
+
+  get canSaveConfiguration(): boolean {
+    const terms = this.termsText.trim();
+    const changedTerms = terms !== this.termsBaseline;
+    return this.canEdit && !this.revisionConflict && !!this.publicationCheck && this.eligibilityValid
+      && (!changedTerms || (terms.length >= 20 && terms.length <= 12000))
+      && this.hasUnsavedConfiguration;
+  }
+
+  private applyConfiguration(check: RecruitmentPublicationCheck, preserveEdits: boolean): void {
+    const keepEligibility = preserveEdits && this.eligibilityLoaded && this.eligibilityChanged;
+    const keepTerms = preserveEdits && this.eligibilityLoaded && this.termsText.trim() !== this.termsBaseline;
+    const rules = check.configuredEligibility ? this.normalizeEligibility(check.configuredEligibility) : this.defaultEligibility();
+    this.eligibilityBaseline = JSON.stringify(rules);
+    this.termsBaseline = (check.configuredTermsText ?? '').trim();
+    if (!keepEligibility) {
+      this.initialEligibilityPending = false;
+      this.eligibility = rules;
+      this.roleRequirementsOpen = !!rules.requiredRoleIds.length;
+      this.punishmentPeriodOpen = rules.punishmentFreeMonths > 0;
+    }
+    if (!keepTerms) { this.termsText = check.configuredTermsText ?? ''; this.termsDirty = false; }
+    this.eligibilityLoaded = true;
+  }
+
+  discardConfigurationChanges(): void {
+    if (this.busy || !this.eligibilityLoaded) return;
+    this.initialEligibilityPending = false;
+    this.eligibility = JSON.parse(this.eligibilityBaseline) as RecruitmentEligibility;
+    this.roleRequirementsOpen = !!this.eligibility.requiredRoleIds.length;
+    this.punishmentPeriodOpen = this.eligibility.punishmentFreeMonths > 0;
+    this.termsText = this.termsBaseline;
+    this.termsDirty = false;
+    this.confirmPublication = false;
+  }
+
   confirmPublication = false;
   termsText = '';
   termsDirty = false;
@@ -77,12 +393,17 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     this.context.state$.pipe(takeUntil(this.destroyed$)).subscribe(state => {
       this.canManage = state.activeAccess?.capabilities.includes('RECRUITMENT_MANAGE_PROCESSES') === true;
       this.canPublish = state.activeAccess?.capabilities.includes('RECRUITMENT_PUBLISH_PROCESSES') === true;
-      if (!this.canManage) this.selectedStage = null;
+      if (!this.canManage) {
+        if (this.stageScreen === 'edit' && this.loading) this.loading = false;
+        this.resetStageScreen();
+        if (this.adminSection === 'reviewers' || this.adminSection === 'decisions') this.adminSection = 'configuration';
+      }
       const id = state.status === 'ready'
         && this.context.canAccessFeature('recrutamento', state)
         ? state.activeCommunity?.communityId ?? null : null;
       if (id === this.communityId) return;
       this.communityId = id;
+      this.adminSection = 'configuration';
       this.publicationCheck = null;
       this.confirmPublication = false;
       this.termsText = '';
@@ -90,7 +411,10 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
       this.enrollmentClosesLocal = '';
       this.generation++;
       this.process = null;
-      this.selectedStage = null;
+      this.activeProcessId = null;
+      this.resetPublishedConfiguration();
+      this.resetEligibilityOptions();
+      this.resetStageScreen();
       this.processes = [];
       this.busy = false;
       this.loading = false;
@@ -151,7 +475,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
 
   createProcess(): void {
     const id = this.communityId;
-    if (id === null || !this.canManage || this.busy || !this.newTitle.trim()) return;
+    if (id === null || !this.canManage || this.stageNavigationLocked || this.stageScreenActive || this.hasUnsavedConfiguration || !this.newTitle.trim()) return;
     this.busy = true;
     this.error = '';
     const current = this.generation;
@@ -173,16 +497,21 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
       });
   }
 
-  openProcess(processId: number): void {
+  openProcess(processId: number, discardChanges = false): void {
     const id = this.communityId;
-    if (id === null) return;
-    this.selectedStage = null;
+    if (id === null || this.stageNavigationLocked || this.stageScreenActive || (!discardChanges && this.hasUnsavedConfiguration)) return;
+    this.adminSection = 'configuration';
+    this.resetStageScreen();
     this.process = null;
+    this.activeProcessId = processId;
+    this.resetPublishedConfiguration();
     this.publicationCheck = null;
     this.confirmPublication = false;
     this.termsText = '';
     this.termsDirty = false;
     this.enrollmentClosesLocal = '';
+    this.resetEligibilityOptions();
+    this.notice = '';
     this.error = '';
     this.revisionConflict = false;
     const current = ++this.generation;
@@ -192,18 +521,21 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
         if (current !== this.generation) return;
         this.process = result;
         this.loading = false;
+        this.loadEligibilityOptions();
         if (result.process.status === 'DRAFT') this.refreshPublicationCheck();
+        else this.loadPublishedConfiguration();
       },
       error: error => {
         if (current !== this.generation) return;
         this.error = this.apiError(error);
+        this.activeProcessId = null;
         this.loading = false;
       }
     });
   }
 
   addStage(): void {
-    if (!this.canEdit || !this.newStageInternal.trim() || !this.newStagePublic.trim()
+    if (!this.showStageCreation || !this.canEdit || this.loading || !this.newStageInternal.trim() || !this.newStagePublic.trim()
         || this.communityId === null || !this.process) return;
     const communityId = this.communityId;
     const processId = this.process.process.id;
@@ -220,8 +552,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
           this.process.stages.push(stage);
           this.process.process.draftRevision++;
           this.confirmPublication = false;
-          this.newStageInternal = '';
-          this.newStagePublic = '';
+          this.resetStageScreen();
           this.openStage(stage);
           this.refreshPublicationCheck();
         },
@@ -233,27 +564,54 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
       });
   }
 
-  openStage(stage: RecruitmentStage): void {
-    if (!this.canManage || !this.process || this.communityId === null) return;
+  openStage(stage: RecruitmentStage, discardChanges = false): void {
+    if (!this.canInspectStage || !this.process || this.communityId === null || this.stageNavigationLocked
+        || this.stageScreen === 'create' || this.activeStageId === stage.id
+        || !this.process.stages.some(item => item.id === stage.id)) return;
+    if (this.stageScreen === 'edit' && !discardChanges && this.hasUnsavedStageChanges) {
+      this.pendingStageNavigation = {stageId: stage.id};
+      return;
+    }
+    this.pendingStageNavigation = null;
+    this.adminSection = 'stages';
+    this.stageScreen = 'edit';
+    this.activeStageId = stage.id;
+    this.railScrollPending = true;
+    this.stageBaseline = '';
     const communityId = this.communityId;
     const processId = this.process.process.id;
     const current = ++this.generation;
     this.selectedStage = null;
     this.removeStageId = null;
-    this.loading = true;
     this.error = '';
+    this.notice = '';
+    if (this.process.process.status !== 'DRAFT') {
+      // Use metadata from the scoped process response. Never request confidential forms.
+      const item = this.process.stages.find(entry => entry.id === stage.id)!;
+      this.selectedStage = {
+        id: item.id, processId: item.processId, versionId: item.processVersionId,
+        position: item.position, internalName: item.internalName, publicName: item.publicName,
+        stageType: item.stageType, candidateForm: null, staffForm: null,
+        draftRevision: this.process.process.draftRevision
+      };
+      this.stageBaseline = this.stageSnapshot(this.selectedStage);
+      return;
+    }
+    this.loading = true;
     this.recruitment.definition(communityId, processId, stage.id)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: result => {
-          if (current !== this.generation) return;
+          if (current !== this.generation || !this.canManage || this.stageScreen !== 'edit') return;
           this.selectedStage = JSON.parse(JSON.stringify(result)) as RecruitmentStageDefinition;
+          this.stageBaseline = this.stageSnapshot(this.selectedStage);
           this.questionSequence = Date.now();
           this.audience = 'candidate';
           this.loading = false;
         },
         error: error => {
-          if (current !== this.generation) return;
+          if (current !== this.generation || !this.canManage || this.stageScreen !== 'edit') return;
           this.loading = false;
+          this.resetStageScreen();
           this.error = this.apiError(error);
         }
       });
@@ -347,12 +705,30 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     this.notice = 'Política desta etapa salva. Revalide antes de publicar.';
   }
 
+  discardStageChanges(): void {
+    if (this.stageNavigationLocked || !this.hasUnsavedStageChanges || !this.process || !this.selectedStage) return;
+    const stage = this.process.stages.find(item => item.id === this.selectedStage?.id);
+    if (!stage) return;
+    // Re-read the persisted definition and child policies instead of reconstructing confidential forms.
+    this.activeStageId = null;
+    this.openStage(stage, true);
+  }
+
+  get canSaveStage(): boolean {
+    if (!this.canEdit || this.revisionConflict || this.stageNavigationLocked || !this.selectedStage) return false;
+    if (this.isAutomatic) return !this.examPolicy || this.examPolicy.canSaveCombined;
+    return !this.stagePolicy || this.stagePolicy.canSave;
+  }
+
   saveStage(): void {
-    if (!this.canEdit || !this.selectedStage || !this.process || this.communityId === null) return;
+    if (!this.canSaveStage || this.stageNavigationLocked || this.stageScreen !== 'edit' || !this.selectedStage || !this.process || this.communityId === null) return;
     const communityId = this.communityId;
     const processId = this.process.process.id;
     const stageId = this.selectedStage.id;
     const definition: RecruitmentStageDefinition = JSON.parse(JSON.stringify(this.selectedStage));
+    const decision = !this.isAutomatic && this.stagePolicy?.hasUnsavedChanges ? {...this.stagePolicy.policy} : null;
+    const attempt = this.isAutomatic ? this.examPolicy?.combinedAttempt() ?? null : null;
+    const grade = this.isAutomatic ? this.examPolicy?.combinedGrade() ?? null : null;
     this.busy = true;
     this.error = '';
     this.notice = '';
@@ -364,10 +740,15 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
       stageType: definition.stageType,
       candidateForm: definition.candidateForm,
       staffForm: definition.staffForm
-    }).pipe(takeUntil(this.destroyed$)).subscribe({
+    }, decision, attempt, grade).pipe(takeUntil(this.destroyed$)).subscribe({
       next: updated => {
         if (current !== this.generation || !this.process) return;
-        this.selectedStage = updated;
+        if (this.canManage && this.stageScreen === 'edit' && this.selectedStage?.id === stageId) {
+          this.selectedStage = updated;
+          this.stageBaseline = this.stageSnapshot(updated);
+          if (decision) this.stagePolicy?.markCombinedSaved();
+          this.examPolicy?.markCombinedSaved(!!attempt,!!grade);
+        }
         this.process.process.draftRevision = updated.draftRevision;
         this.confirmPublication = false;
         this.refreshPublicationCheck();
@@ -378,7 +759,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
           item.stageType = updated.stageType;
         }
         this.busy = false;
-        this.notice = 'Etapa e formulários salvos no rascunho.';
+        this.notice = 'Todas as configurações da etapa foram salvas.';
       },
       error: error => {
         if (current !== this.generation) return;
@@ -429,7 +810,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
           if (current !== this.generation || !this.process) return;
           this.process.stages = this.process.stages.filter(stage => stage.id !== stageId)
             .map((stage, index) => ({ ...stage, position: index + 1 }));
-          if (this.selectedStage?.id === stageId) this.selectedStage = null;
+          if (this.selectedStage?.id === stageId) this.resetStageScreen();
           this.removeStageId = null;
           this.process.process.draftRevision++;
           this.confirmPublication = false;
@@ -449,8 +830,9 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
    * grading configuration. Clicking this intentionally discards local changes.
    */
   reloadAfterConflict(): void {
-    if (!this.revisionConflict || !this.process || this.busy) return;
-    this.openProcess(this.process.process.id);
+    if (!this.revisionConflict || !this.process || this.stageNavigationLocked) return;
+    this.resetStageScreen();
+    this.openProcess(this.process.process.id, true);
   }
 
   refreshPublicationCheck(): void {
@@ -472,10 +854,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
             return;
           }
           this.publicationCheck = check;
-          if (check.configuredEligibility) {
-            this.eligibility = { ...check.configuredEligibility };
-          }
-          if (!this.termsDirty) this.termsText = check.configuredTermsText ?? '';
+          this.applyConfiguration(check,true);
+          if (this.hasUnsavedConfiguration) this.confirmPublication = false;
         },
         error: error => {
           if (current !== this.generation) return;
@@ -485,23 +865,28 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
       });
   }
 
-  saveEligibility(): void {
-    if (!this.canEdit || !this.process || this.communityId === null) return;
+  saveConfiguration(): void {
+    if (!this.canSaveConfiguration || !this.process || this.communityId === null) return;
     const processId = this.process.process.id;
     const revision = this.process.process.draftRevision;
     const communityId = this.communityId;
+    const rules = this.eligibilityChanged || !this.publicationCheck?.configuredEligibility
+      ? this.normalizeEligibility(this.eligibility) : null;
+    const terms = this.termsText.trim() !== this.termsBaseline ? this.termsText.trim() : null;
     this.busy = true;
     this.error = '';
+    this.notice = '';
     const current = this.generation;
-    this.recruitment.configureEligibility(communityId, processId, revision, { ...this.eligibility })
+    this.recruitment.saveConfiguration(communityId,processId,revision,rules,terms)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: check => {
           if (current !== this.generation || !this.process) return;
           this.process.process.draftRevision = check.draftRevision;
           this.publicationCheck = check;
+          this.applyConfiguration(check,false);
           this.confirmPublication = false;
           this.busy = false;
-          this.notice = 'Requisitos de elegibilidade salvos.';
+          this.notice = 'Configurações salvas no rascunho.';
         },
         error: error => {
           if (current !== this.generation) return;
@@ -509,34 +894,6 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
           this.error = this.apiError(error);
         }
       });
-  }
-
-  saveTerms(): void {
-    if (!this.canEdit || !this.process || this.communityId === null
-        || this.termsText.trim().length < 20 || this.termsText.trim().length > 12000) return;
-    const processId = this.process.process.id;
-    const current = this.generation;
-    this.busy = true;
-    this.error = '';
-    this.recruitment.configureTerms(
-      this.communityId, processId, this.process.process.draftRevision,
-      this.termsText.trim()
-    ).pipe(takeUntil(this.destroyed$)).subscribe({
-      next: check => {
-        if (current !== this.generation || !this.process) return;
-        this.process.process.draftRevision = check.draftRevision;
-        this.publicationCheck = check;
-        this.termsDirty = false;
-        this.confirmPublication = false;
-        this.busy = false;
-        this.notice = 'Termos salvos na versão do rascunho.';
-      },
-      error: error => {
-        if (current !== this.generation) return;
-        this.busy = false;
-        this.error = this.apiError(error);
-      }
-    });
   }
 
   openEnrollment(): void {
@@ -560,11 +917,13 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
     ).pipe(takeUntil(this.destroyed$)).subscribe({
       next: () => {
         if (current !== this.generation || !this.process) return;
+        this.resetPublishedConfiguration();
         this.process.process.enrollmentStatus = 'OPEN';
         this.process.process.visibility = 'PUBLIC';
         this.process.process.draftRevision++;
         this.busy = false;
         this.notice = 'Inscrições abertas até o prazo configurado.';
+        this.loadPublishedConfiguration();
       },
       error: error => {
         if (current !== this.generation) return;
@@ -575,7 +934,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
   }
 
   publishProcess(): void {
-    if (!this.canPublish || this.busy || !this.confirmPublication
+    if (!this.canPublish || this.busy || this.hasUnsavedConfiguration || !this.confirmPublication
         || !this.process || this.communityId === null
         || this.process.process.status !== 'DRAFT'
         || !this.publicationCheck?.ready
@@ -600,11 +959,12 @@ export class RecrutamentoComponent implements OnInit, OnDestroy {
           });
           const item = this.processes.find(p => p.id === processId);
           if (item) Object.assign(item, this.process.process);
-          this.selectedStage = null;
+          this.resetStageScreen();
           this.publicationCheck = null;
           this.confirmPublication = false;
           this.busy = false;
           this.notice = 'Versão publicada. O processo permanece privado e com inscrições fechadas.';
+          this.loadPublishedConfiguration();
         },
         error: error => {
           if (current !== this.generation) return;

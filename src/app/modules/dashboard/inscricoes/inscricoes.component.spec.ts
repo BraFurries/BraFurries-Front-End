@@ -1,10 +1,10 @@
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
 import {
   RecruitmentCandidatesService, CandidateApplicationForm
 } from '../../../core/services/recruitment-candidates.service';
 import { InscricoesComponent } from './inscricoes.component';
-import { RecruitmentTrackingService } from '../../../core/services/recruitment-tracking.service';
+import { OwnRecruitmentApplication, RecruitmentTrackingService } from '../../../core/services/recruitment-tracking.service';
 
 describe('InscricoesComponent', () => {
   let subject: BehaviorSubject<CommunityContextState>;
@@ -67,6 +67,68 @@ describe('InscricoesComponent', () => {
   });
 
   afterEach(() => component.ngOnDestroy());
+
+  it('switches tabs without clearing receipts or reloading the selection', () => {
+    component.selectView('applications');
+    expect(component.candidateView).toBe('applications');
+    component.selectView('selections');
+    expect(component.candidateView).toBe('selections');
+    expect(component.ownApplications[0].id).toBe(400);
+    expect(api.list).toHaveBeenCalledTimes(1);
+    expect(tracking.mine).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not switch away from the application form or an active exam', () => {
+    component.open(70);
+    component.selectView('applications');
+    expect(component.candidateView).toBe('selections');
+    component.back();
+    component.selectView('applications');
+    spyOnProperty(component, 'examNavigationLocked', 'get').and.returnValue(true);
+    component.selectView('selections');
+    expect(component.candidateView).toBe('applications');
+  });
+
+  it('does not navigate away while the selected form is loading', () => {
+    const delayed = new Subject<CandidateApplicationForm>();
+    api.form.and.returnValue(delayed);
+    component.open(70);
+    component.selectView('applications');
+    expect(component.candidateView).toBe('selections');
+    delayed.next(application);
+    expect(component.selected).not.toBeNull();
+  });
+
+  it('resets the selected tab and ignores stale receipts on community access loss', () => {
+    component.selectView('applications');
+    const delayed = new Subject<OwnRecruitmentApplication[]>();
+    tracking.mine.and.returnValue(delayed);
+    component.loadReceipts();
+    subject.next({...state, activeAccess:{...state.activeAccess!,activeMember:false}});
+    delayed.next([{id:401,processId:70,processTitle:'Staff',submittedAt:'2026-10-20T11:00:00Z',publicStatus:'RECEIVED'}]);
+    expect(component.candidateView).toBe('selections');
+    expect(component.ownApplications).toEqual([]);
+  });
+
+  it('keeps a receipt request valid when opening a form in the same community', () => {
+    const delayed = new Subject<OwnRecruitmentApplication[]>();
+    tracking.mine.and.returnValue(delayed);
+    component.loadReceipts();
+    component.open(70);
+    delayed.next([]);
+    expect(component.receiptsLoading).toBeFalse();
+    expect(component.ownApplications).toEqual([]);
+  });
+
+  it('ignores an older receipt response after a newer request', () => {
+    const delayed = new Subject<OwnRecruitmentApplication[]>();
+    tracking.mine.and.returnValue(delayed);
+    component.loadReceipts();
+    tracking.mine.and.returnValue(of([]));
+    component.loadReceipts();
+    delayed.next([{id:401,processId:70,processTitle:'Staff',submittedAt:'2026-10-20T11:00:00Z',publicStatus:'RECEIVED'}]);
+    expect(component.ownApplications).toEqual([]);
+  });
 
   it('shows only open recruitment processes to eligible community members', () => {
     expect(api.list).toHaveBeenCalledOnceWith(11);

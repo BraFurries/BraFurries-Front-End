@@ -1155,6 +1155,11 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Keep the bar while a consolidated save finishes, not during unrelated operational actions. */
+  get unifiedSaveInProgress(): boolean {
+    return this.unifiedSaving || (this.activeSection === 'partners' && this.partnerDiscordSaving);
+  }
+
   get unifiedBusy(): boolean {
     return this.unifiedSaving || this.mutationInFlight || this.partnerDiscordSaving
       || this.bumpMutationInFlight || !!this.clarificationPanel?.saving;

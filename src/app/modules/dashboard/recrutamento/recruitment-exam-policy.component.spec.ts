@@ -19,6 +19,33 @@ describe('RecruitmentExamPolicyComponent',()=>{
   });
   afterEach(()=>component.ngOnDestroy());
 
+  it('only stages missing default policies after explicit selection',()=>{
+    component.consolidated=true;
+    expect(component.needsInitialPolicies).toBeTrue();
+    expect(component.hasUnsavedChanges).toBeFalse();
+    component.useDefaultPolicies();
+    expect(component.hasUnsavedChanges).toBeTrue();
+    component.markCombinedSaved(true,true);
+    expect(component.hasUnsavedChanges).toBeFalse();
+    expect(component.needsInitialPolicies).toBeFalse();
+  });
+
+  it('keeps independent unsaved-change indicators for attempt and grade policies',()=>{
+    expect(component.hasUnsavedChanges).toBeFalse();
+    component.attempt.maxAttempts=2;
+    component.grade.passingPercentage=80;
+    api.saveAttemptPolicy.and.returnValue(of({
+      stageId:501,versionId:80,draftRevision:5,policy:{...component.attempt}
+    }));
+    component.saveAttempts();
+    expect(component.hasUnsavedChanges).toBeTrue();
+    api.saveGradePolicy.and.returnValue(of({
+      processVersionId:80,stageId:501,revision:6,policy:{...component.grade}
+    }));
+    component.saveGrades();
+    expect(component.hasUnsavedChanges).toBeFalse();
+  });
+
   it('defaults numeric score disclosure to PRIVATE and disabled grading until attempts exist',()=>{
     expect(component.grade.scoreVisibility).toBe('PRIVATE');
     expect(component.grade.passingPercentage).toBe(70);

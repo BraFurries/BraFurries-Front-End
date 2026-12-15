@@ -34,6 +34,13 @@ describe('RecruitmentExamReviewComponent',()=>{
   });
   afterEach(()=>component.ngOnDestroy());
 
+  it('localizes incident states and focus signals',()=>{
+    expect(component.attemptStatusLabel('BLOCKED')).toBe('Bloqueada');
+    expect(component.appealStatusLabel('PENDING')).toBe('Aguardando análise');
+    expect(component.eventLabel('FOCUS_LOST')).toBe('Perda de foco');
+    expect(component.signalSourceLabel('TAB_HIDDEN')).toBe('Aba ocultada');
+  });
+
   it('loads evidence only on explicit manager click',()=>{
     expect(api.panel).not.toHaveBeenCalled();
     component.toggle();

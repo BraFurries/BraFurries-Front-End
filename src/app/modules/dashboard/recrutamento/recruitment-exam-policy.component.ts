@@ -17,6 +17,8 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   @Input() stageType = '';
   @Input() expectedRevision = 0;
   @Input() editable = false;
+  @Input() readOnly = false;
+  @Input() consolidated = false;
   @Output() saved = new EventEmitter<number>();
 
   attempt: AttemptPolicy = this.defaultAttempt();
@@ -26,9 +28,30 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   deadlineLocal = '';
   scoreReleaseLocal = '';
   loading = false;
+  gradeLoading = false;
   busy = false;
   error = '';
   notice = '';
+  private initialPoliciesPending = false;
+  private attemptBaseline = this.attemptSnapshot();
+  private gradeBaseline = this.gradeSnapshot();
+
+  private attemptSnapshot(): string { return JSON.stringify([this.attempt, this.deadlineLocal]); }
+  private gradeSnapshot(): string { return JSON.stringify([this.grade, this.scoreReleaseLocal]); }
+
+  get needsInitialPolicies(): boolean {
+    return this.consolidated && !this.readOnly && this.editable && !this.loading && !this.gradeLoading && !this.error
+      && (!this.attemptConfigured || !this.gradeConfigured);
+  }
+
+  useDefaultPolicies(): void {
+    if (this.needsInitialPolicies && this.canSaveCombined) this.initialPoliciesPending = true;
+  }
+
+  get hasUnsavedChanges(): boolean {
+    return this.initialPoliciesPending || this.attemptSnapshot() !== this.attemptBaseline || this.gradeSnapshot() !== this.gradeBaseline;
+  }
+
   private identity = '';
   private generation = 0;
   private readonly destroyed$ = new Subject<void>();
@@ -44,9 +67,13 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
     this.grade=this.defaultGrade();
     this.attemptConfigured=false;
     this.gradeConfigured=false;
+    this.initialPoliciesPending=false;
     this.deadlineLocal='';
     this.scoreReleaseLocal='';
+    this.attemptBaseline=this.attemptSnapshot();
+    this.gradeBaseline=this.gradeSnapshot();
     this.loading=false;
+    this.gradeLoading=false;
     this.busy=false;
     this.error='';
     this.notice='';
@@ -59,6 +86,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
     const communityId=this.communityId,processId=this.processId,stageId=this.stageId;
     const generation=++this.generation;
     this.loading=true;
+    this.gradeLoading=true;
     this.error='';
     this.api.attemptPolicy(communityId,processId,stageId)
       .pipe(takeUntil(this.destroyed$)).subscribe({
@@ -68,6 +96,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.deadlineLocal=result.policy.deadlineAt
             ?this.toLocal(result.policy.deadlineAt):'';
           this.attemptConfigured=true;
+          this.attemptBaseline=this.attemptSnapshot();
           this.loading=false;
         },
         error:e=>{
@@ -84,16 +113,19 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.scoreReleaseLocal=result.policy.scoreReleaseAt
             ?this.toLocal(result.policy.scoreReleaseAt):'';
           this.gradeConfigured=true;
+          this.gradeLoading=false;
+          this.gradeBaseline=this.gradeSnapshot();
         },
         error:e=>{
           if(generation!==this.generation)return;
+          this.gradeLoading=false;
           if(e.status!==404)this.error=this.failure(e);
         }
       });
   }
 
   get canSaveAttempt():boolean {
-    return this.editable && !this.busy && !this.loading &&
+    return !this.readOnly && this.editable && !this.busy && !this.loading &&
       this.stageType==='AUTO_EVALUATION' &&
       Number.isInteger(this.attempt.maxAttempts) &&
       this.attempt.maxAttempts>=1 && this.attempt.maxAttempts<=5 &&
@@ -104,7 +136,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.attempt.maxFocusLosses>=1 && this.attempt.maxFocusLosses<=10));
   }
   get canSaveGrade():boolean {
-    return this.canSaveAttempt && this.attemptConfigured &&
+    return this.canSaveAttempt && (this.consolidated || this.attemptConfigured) &&
       Number.isFinite(this.grade.passingPercentage) &&
       this.grade.passingPercentage>=1 && this.grade.passingPercentage<=100 &&
       Math.round(this.grade.passingPercentage*100)/100===this.grade.passingPercentage &&
@@ -114,6 +146,30 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
         (this.grade.scoreVisibility==='AT_TIME' && !!this.scoreReleaseLocal &&
           Number.isFinite(new Date(this.scoreReleaseLocal).getTime()) &&
           new Date(this.scoreReleaseLocal).getTime()>Date.now()));
+  }
+
+  get canSaveCombined(): boolean {
+    if (this.error || this.loading || this.gradeLoading || !this.canSaveAttempt) return false;
+    const attemptChanged = !this.attemptConfigured || this.attemptSnapshot() !== this.attemptBaseline;
+    const gradeChanged = !this.gradeConfigured || this.gradeSnapshot() !== this.gradeBaseline;
+    return (!attemptChanged || !this.deadlineLocal || (Number.isFinite(new Date(this.deadlineLocal).getTime()) && new Date(this.deadlineLocal).getTime() > Date.now()))
+      && (!gradeChanged || this.canSaveGrade);
+  }
+
+  combinedAttempt(): AttemptPolicy | null {
+    if (this.attemptConfigured && this.attemptSnapshot() === this.attemptBaseline) return null;
+    return {...this.attempt,deadlineAt:this.deadlineLocal ? new Date(this.deadlineLocal).toISOString() : null};
+  }
+
+  combinedGrade(): GradePolicy | null {
+    if (this.gradeConfigured && this.gradeSnapshot() === this.gradeBaseline) return null;
+    return {...this.grade,scoreReleaseAt:this.grade.scoreVisibility==='AT_TIME' ? new Date(this.scoreReleaseLocal).toISOString() : null};
+  }
+
+  markCombinedSaved(attemptSaved: boolean, gradeSaved: boolean): void {
+    if (attemptSaved || gradeSaved) this.initialPoliciesPending = false;
+    if (attemptSaved) { this.attemptConfigured = true; this.attemptBaseline = this.attemptSnapshot(); }
+    if (gradeSaved) { this.gradeConfigured = true; this.gradeBaseline = this.gradeSnapshot(); }
   }
 
   saveAttempts():void {
@@ -133,6 +189,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.busy=false;
           this.attemptConfigured=true;
           this.attempt={...receipt.policy};
+          this.attemptBaseline=this.attemptSnapshot();
           this.expectedRevision=receipt.draftRevision;
           this.saved.emit(receipt.draftRevision);
           this.notice='Política de tentativas salva. Confira a correção antes de publicar.';
@@ -162,6 +219,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           if(generation!==this.generation)return;
           this.busy=false;
           this.grade={...receipt.policy};
+          this.gradeBaseline=this.gradeSnapshot();
           this.gradeConfigured=true;
           this.expectedRevision=receipt.revision;
           this.saved.emit(receipt.revision);

@@ -1,3 +1,5 @@
+import { recruitmentAnswerEntries, recruitmentApplicationStatusLabel, recruitmentStageStatusLabel, recruitmentStageTypeLabel,
+  recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from './recruitment-labels';
 import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { RecruitmentVotingDecision } from '../../../core/services/recruitment-collective-voting.service';
@@ -19,10 +21,26 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
 
   queue: DecisionQueueItem[]=[];
   examNotices: RecruitmentExamNotice[]=[];
+
+  get unreadExamNoticeCount(): number { return this.examNotices.filter(item => !item.read).length; }
   noticesLoading=false;
   noticesError='';
   selected: DecisionApplicationDetail|null=null;
   evidence: DecisionStageEvidence|null=null;
+  expandedStageId:number|null=null;
+  readonly applicationStatusLabel=recruitmentApplicationStatusLabel;
+  readonly stageStatusLabel=recruitmentStageStatusLabel;
+  readonly stageTypeLabel=recruitmentStageTypeLabel;
+  readonly applicationStatusClass=recruitmentApplicationStatusClass;
+  readonly stageStatusClass=recruitmentStageStatusClass;
+  readonly stageMarkerClass=recruitmentStageMarkerClass;
+
+  get completedStages():number { return this.selected?.stages.filter(stage=>stage.internalStatus==='COMPLETED').length ?? 0; }
+  get progressPercent():number { const total=this.selected?.stages.length ?? 0; return total ? Math.round(this.completedStages*100/total) : 0; }
+  candidateName(item:DecisionQueueItem):string { return item.candidateName?.trim() || 'Pessoa #'+item.candidateUserId; }
+  reviewModeLabel(stage:DecisionStageSummary):string { return stage.policy.reviewMode==='COLLECTIVE'?'Coletiva':stage.policy.reviewMode==='INDIVIDUAL'?'Individual':'Não reconhecida'; }
+  decisionModeLabel(stage:DecisionStageSummary):string { return stage.policy.decisionMode==='AUTOMATIC_VOTE'?'Por votação':stage.policy.decisionMode==='MANUAL'?'Manual':'Não reconhecida'; }
+  assessmentPercent(stage:DecisionStageSummary):number { return stage.policy.minimumAssessments>0?Math.min(100,Math.round(stage.assessmentCount*100/stage.policy.minimumAssessments)):0; }
   loading=false;
   detailLoading=false;
   evidenceLoading=false;
@@ -176,9 +194,20 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   }
 
   close(): void {
+    if (this.deciding) return;
     this.detailGeneration++;
     this.evidenceGeneration++;
     this.clearDetail();
+  }
+
+  toggleEvidence(stage:DecisionStageSummary):void {
+    if (this.deciding) return;
+    if (this.expandedStageId===stage.stageId) {
+      this.evidenceGeneration++;
+      this.clearEvidence();
+      return;
+    }
+    this.openEvidence(stage);
   }
 
   openEvidence(stage: DecisionStageSummary): void {
@@ -191,14 +220,16 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     const detail=this.detailGeneration;
     const request=++this.evidenceGeneration;
     this.clearEvidence();
+    this.expandedStageId=stage.stageId;
     this.evidenceLoading=true;
     this.service.evidence(communityId,processId,applicationId,stage.stageId)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: result => {
           if (context!==this.contextGeneration ||
               detail!==this.detailGeneration || request!==this.evidenceGeneration) return;
-          this.evidence=result;
           this.evidenceLoading=false;
+          if (result.stage.stageId!==stage.stageId) { this.evidenceError='Pareceres indisponíveis para esta etapa.'; return; }
+          this.evidence=result;
         },
         error: err => {
           if (context!==this.contextGeneration ||
@@ -292,21 +323,15 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   }
 
   get candidateAnswerEntries(): {question:string;value:string}[] {
-    const data=this.selected?.candidateAnswers;
-    if (!data) return [];
-    return Object.entries(data).map(([question,value])=>({
-      question,value:typeof value==='string'?value:JSON.stringify(value)
-    }));
+    return recruitmentAnswerEntries(this.selected?.candidateAnswers,this.selected?.candidateQuestions);
   }
 
   assessmentAnswers(answers: Record<string,unknown>|null): {question:string;value:string}[] {
-    if (!answers) return [];
-    return Object.entries(answers).map(([question,value])=>({
-      question,value:typeof value==='string'?value:JSON.stringify(value)
-    }));
+    return recruitmentAnswerEntries(answers,this.evidence?.staffQuestions);
   }
 
   private clearEvidence(): void {
+    this.expandedStageId=null;
     this.evidence=null;
     this.evidenceLoading=false;
     this.evidenceError='';

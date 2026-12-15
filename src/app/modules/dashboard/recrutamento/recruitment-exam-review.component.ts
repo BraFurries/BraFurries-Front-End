@@ -1,3 +1,4 @@
+import { recruitmentExamAttemptStatusLabel, recruitmentExamAppealStatusLabel, recruitmentExamEventLabel, recruitmentExamSignalSourceLabel } from './recruitment-labels';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import {
@@ -18,6 +19,10 @@ export class RecruitmentExamReviewComponent implements OnChanges,OnDestroy {
   @Input() applicationStatus='';
   @Output() restored=new EventEmitter<void>();
 
+  readonly attemptStatusLabel=recruitmentExamAttemptStatusLabel;
+  readonly appealStatusLabel=recruitmentExamAppealStatusLabel;
+  readonly eventLabel=recruitmentExamEventLabel;
+  readonly signalSourceLabel=recruitmentExamSignalSourceLabel;
   panel:ExamReviewPanel|null=null;
   open=false;
   loading=false;

@@ -257,6 +257,12 @@ describe('ServidoresComponent', () => {
 
     create();
     component.activeSection = 'bump';
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.coddy-sticky-save')).toBeNull();
+    component.mutationInFlight = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.coddy-sticky-save')).toBeNull();
+    component.mutationInFlight = false;
     component.bumpDraft!.processing.channelId = '2';
     component.bumpDraft!.warning.messages = ['novo aviso'];
     fixture.detectChanges();
@@ -274,6 +280,15 @@ describe('ServidoresComponent', () => {
     expect(service.updateBumpIndividualReward).not.toHaveBeenCalled();
     expect(service.updateBumpMonthlyRanking).not.toHaveBeenCalled();
     expect(component.unifiedDirty).toBeFalse();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.coddy-sticky-save')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('salvo com sucesso.');
+    component.bumpDraft!.processing.channelId = '3';
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.coddy-sticky-save')).not.toBeNull();
+    component.discardActiveSection();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.coddy-sticky-save')).toBeNull();
   }));
 
   it('stages Portaria activation instead of applying it immediately', fakeAsync(() => {

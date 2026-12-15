@@ -6,6 +6,8 @@ import {
   RecruitmentReviewerAssignmentsService
 } from '../../../core/services/recruitment-reviewer-assignments.service';
 
+import { recruitmentStageTypeLabel, recruitmentVersionStatusLabel } from './recruitment-labels';
+
 /** A manage-processes-only UI: the API remains the authority for every grant. */
 @Component({
   selector: 'app-recruitment-reviewers',
@@ -13,6 +15,8 @@ import {
   templateUrl: './recruitment-reviewers.component.html'
 })
 export class RecruitmentReviewersComponent implements OnChanges, OnDestroy {
+  readonly stageTypeLabel = recruitmentStageTypeLabel;
+  readonly versionStatusLabel = recruitmentVersionStatusLabel;
   @Input() communityId: number | null = null;
   @Input() processId: number | null = null;
 

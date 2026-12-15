@@ -43,7 +43,11 @@ describe('TriagemComponent', () => {
       completedAt: null
     }],
     submittedStageId: 90,
-    candidateAnswers: { motivation: 'Quero ajudar', availability: ['sáb','dom'] }
+    candidateAnswers: { motivation: 'Quero ajudar', availability: ['sáb','dom'] },
+    candidateQuestions: [
+      {id:'motivation',label:'Por que quer ajudar?',type:'SHORT_TEXT',options:[]},
+      {id:'availability',label:'Quais dias?',type:'MULTIPLE_CHOICE',options:[{id:'sáb',label:'Sábado'},{id:'dom',label:'Domingo'}]}
+    ]
   };
 
   beforeEach(() => {
@@ -82,9 +86,53 @@ describe('TriagemComponent', () => {
     expect(tracking.reviewDetail).toHaveBeenCalledOnceWith(11,50);
     expect(component.selected?.stages[0].internalStatus).toBe('AWAITING_REVIEW');
     expect(component.answerEntries).toEqual([
-      {question:'motivation',answer:'Quero ajudar'},
-      {question:'availability',answer:'["sáb","dom"]'}
+      {question:'Por que quer ajudar?',answer:'Quero ajudar'},
+      {question:'Quais dias?',answer:'Sábado, Domingo'}
     ]);
+  });
+
+  it('translates statuses and preserves question order, booleans and legacy answers', () => {
+    tracking.reviewDetail.and.returnValue(of({...details,
+      candidateQuestions:[{id:'consent',label:'Aceita os termos?',type:'CONSENT',options:[]},
+        {id:'optional',label:'Observação',type:'SHORT_TEXT',options:[]}],
+      candidateAnswers:{consent:true, old:false}
+    }));
+    component.detail(queueItem);
+    expect(component.applicationStatusLabel('IN_PROGRESS')).toBe('Em andamento');
+    expect(component.stageStatusLabel('COMPLETED')).toBe('Concluída');
+    expect(component.stageStatusLabel('PENDING')).toBe('Pendente');
+    expect(component.answerEntries).toEqual([
+      {question:'Aceita os termos?',answer:'Sim'},
+      {question:'Observação',answer:'Não respondida'},
+      {question:'Pergunta indisponível (old)',answer:'Não'}
+    ]);
+  });
+
+  it('counts completed stages without treating pending, skipped or unknown records as completed', () => {
+    expect(component.stageCompletionPercent).toBe(0);
+    tracking.reviewDetail.and.returnValue(of({...details,stageProgress:[
+      {stageId:90,position:1,publicName:'Inscrição',internalStatus:'COMPLETED'},
+      {stageId:91,position:2,publicName:'Análise',internalStatus:'COMPLETED'},
+      {stageId:92,position:3,publicName:'Prova',internalStatus:'PENDING'},
+      {stageId:93,position:4,publicName:'Entrevista',internalStatus:'SKIPPED'},
+      {stageId:94,position:5,publicName:'Decisão',internalStatus:null}
+    ]}));
+    component.detail(queueItem);
+    expect(component.completedStageCount).toBe(2);
+    expect(component.stageCompletionPercent).toBe(40);
+  });
+
+  it('shows future progress without granting a staff assessment', () => {
+    tracking.reviewDetail.and.returnValue(of({...details,stageProgress:[
+      {stageId:90,position:1,publicName:'Inscrição',internalStatus:'AWAITING_REVIEW'},
+      {stageId:91,position:2,publicName:'Entrevista',internalStatus:'PENDING'}
+    ]}));
+    component.detail(queueItem);
+    expect(component.progressEntries.length).toBe(2);
+    expect(component.progressEntries[1].assessment).toBeNull();
+    expect(component.progressEntries[0].assessment?.stageId).toBe(90);
+    component.openAssessment({...details.stages[0],stageId:91});
+    expect(tracking.assessmentForm).not.toHaveBeenCalled();
   });
 
   it('drops sensitive review content immediately after losing reviewer access', () => {
