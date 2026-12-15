@@ -7,6 +7,8 @@
   <p *ngIf="error" role="alert" class="mt-2 text-sm text-red-700">{{error}}</p>
   <p *ngIf="notice" role="status" class="mt-2 text-sm text-green-700">{{notice}}</p>
 
+  <p *ngIf="readOnly && !loading && !attemptConfigured && !error" class="mt-3 text-sm text-gray-500">Política de tentativas não registrada nesta versão.</p>
+  <ng-container *ngIf="!readOnly || (!loading && attemptConfigured)">
   <div class="mt-4 grid gap-4 sm:grid-cols-2">
     <label class="block text-sm font-bold">
       Máximo de tentativas (1–5)
@@ -59,17 +61,21 @@
     Essas medidas são dissuasivas e podem produzir falsos positivos; não impedem fotos,
     captura de tela, uso de outro dispositivo ou alterações no navegador.
   </p>
-  <button type="button" (click)="saveAttempts()" [disabled]="!canSaveAttempt"
+  <button *ngIf="!readOnly" type="button" (click)="saveAttempts()" [disabled]="!canSaveAttempt"
     class="mt-3 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
     {{busy ? 'Salvando...' : 'Salvar tentativas e prazos'}}
   </button>
 
+  </ng-container>
   <div class="mt-6 border-t pt-5">
     <h4 class="font-bold font-amaranth text-base leading-snug">Correção e divulgação da nota</h4>
     <p class="mt-1 text-sm text-gray-600">
       A nota de cada prova é diferente da aprovação final do processo seletivo.
       O gabarito permanece privado em qualquer opção.
     </p>
+    <p *ngIf="readOnly && gradeLoading" role="status" class="mt-3 text-sm text-gray-500">Consultando política de correção...</p>
+    <p *ngIf="readOnly && !gradeLoading && !gradeConfigured && !error" class="mt-3 text-sm text-gray-500">Política de correção não registrada nesta versão.</p>
+    <ng-container *ngIf="!readOnly || (!gradeLoading && gradeConfigured)">
     <div class="mt-3 grid gap-4 sm:grid-cols-2">
       <label class="block text-sm font-bold">
         Nota de corte (%)
@@ -108,12 +114,13 @@
       Mesmo com divulgação imediata da nota, o resultado final da seleção
       continuará sujeito à publicação manual da Staff.
     </p>
-    <p *ngIf="!attemptConfigured" class="mt-2 text-xs text-amber-800">
+    <p *ngIf="!readOnly && !attemptConfigured" class="mt-2 text-xs text-amber-800">
       Salve primeiro as tentativas e prazos para habilitar a política de correção.
     </p>
-    <button type="button" (click)="saveGrades()" [disabled]="!canSaveGrade"
+    <button *ngIf="!readOnly" type="button" (click)="saveGrades()" [disabled]="!canSaveGrade"
       class="mt-3 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
       {{busy ? 'Salvando...' : 'Salvar correção e divulgação'}}
     </button>
+    </ng-container>
   </div>
 </section>

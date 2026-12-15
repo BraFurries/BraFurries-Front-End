@@ -51,7 +51,7 @@ describe('RecrutamentoComponent', () => {
     } as CommunityContextService;
     service = jasmine.createSpyObj('RecruitmentDraftsService',
       ['list', 'create', 'detail', 'appendStage', 'definition', 'saveStage', 'reorder', 'removeStage',
-        'previewPublication', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
+        'previewPublication', 'publishedConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
     service.list.and.returnValue(of([{ ...process }]));
     service.detail.and.returnValue(of({ process: { ...process }, stages: [{ ...stage }] }));
     service.definition.and.returnValue(of(definition));
@@ -63,6 +63,10 @@ describe('RecrutamentoComponent', () => {
       stageCount: 1, blockers: [],
       configuredEligibility: { minMembershipDays: 0, requireVip: false, requirePartner: false },
       configuredTermsText: null
+    }));
+    service.publishedConfiguration.and.returnValue(of({
+      processVersionId:30, versionNumber:1, configuredEligibility:{minMembershipDays:30,requireVip:true,requirePartner:false},
+      configuredTermsText:'Termos publicados', enrollmentStartsAt:null, enrollmentEndsAt:null
     }));
     service.configureEligibility.and.returnValue(of({
       processId: 7, processVersionId: 30, draftRevision: 1, ready: true,
@@ -86,6 +90,44 @@ describe('RecrutamentoComponent', () => {
   });
 
   afterEach(() => component.ngOnDestroy());
+
+  it('keeps the selected process highlighted while its detail is loading', () => {
+    const pending = new Subject<RecruitmentDraft>();
+    service.detail.and.returnValue(pending);
+    component.openProcess(7);
+    expect(component.activeProcessId).toBe(7);
+    expect(component.process).toBeNull();
+    expect(component.loading).toBeTrue();
+    pending.next({process:{...process},stages:[{...stage}]});
+    expect(component.activeProcessId).toBe(7);
+    expect(component.loading).toBeFalse();
+  });
+
+  it('reads published metadata and settings without requesting confidential forms or allowing edits', () => {
+    service.detail.and.returnValue(of({process:{...process,status:'ACTIVE'},stages:[{...stage}]}));
+    component.openProcess(7);
+    expect(component.publishedConfiguration?.configuredEligibility?.minMembershipDays).toBe(30);
+    expect(service.publishedConfiguration).toHaveBeenCalledOnceWith(10,7);
+    component.openStage(stage);
+    expect(component.selectedStage?.id).toBe(100);
+    expect(component.selectedStage?.candidateForm).toBeNull();
+    expect(component.selectedStage?.staffForm).toBeNull();
+    expect(service.definition).not.toHaveBeenCalled();
+    component.saveStage();
+    expect(service.saveStage).not.toHaveBeenCalled();
+  });
+
+  it('ignores old published configuration after switching process', () => {
+    const pending = new Subject<import('../../../core/services/recruitment-drafts.service').RecruitmentPublishedConfiguration>();
+    service.publishedConfiguration.and.returnValue(pending);
+    service.detail.and.returnValue(of({process:{...process,status:'ACTIVE'},stages:[{...stage}]}));
+    component.openProcess(7);
+    service.detail.and.returnValue(of({process:{...process,id:8},stages:[]}));
+    component.openProcess(8);
+    pending.next({processVersionId:30,versionNumber:1,configuredEligibility:null,configuredTermsText:'Antigos',enrollmentStartsAt:null,enrollmentEndsAt:null});
+    expect(component.publishedConfiguration).toBeNull();
+    expect(component.activeProcessId).toBe(8);
+  });
 
   it('loads only scoped process drafts when authorized', () => {
     expect(component.communityId).toBe(10);

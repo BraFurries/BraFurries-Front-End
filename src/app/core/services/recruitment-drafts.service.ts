@@ -100,6 +100,15 @@ export interface RecruitmentPublicationCheck {
   configuredTermsText: string | null;
 }
 
+export interface RecruitmentPublishedConfiguration {
+  processVersionId: number;
+  versionNumber: number;
+  configuredEligibility: RecruitmentEligibility | null;
+  configuredTermsText: string | null;
+  enrollmentStartsAt: string | null;
+  enrollmentEndsAt: string | null;
+}
+
 export interface RecruitmentPublicationResult {
   processId: number;
   versionId: number;
@@ -170,6 +179,12 @@ export class RecruitmentDraftsService {
   previewPublication(communityId: number, processId: number): Observable<RecruitmentPublicationCheck> {
     return this.http.get<RecruitmentPublicationCheck>(
       `${this.processesUrl(communityId)}/${processId}/publication/preview`
+    );
+  }
+
+  publishedConfiguration(communityId: number, processId: number): Observable<RecruitmentPublishedConfiguration> {
+    return this.http.get<RecruitmentPublishedConfiguration>(
+      `${this.processesUrl(communityId)}/${processId}/publication/configuration`
     );
   }
 

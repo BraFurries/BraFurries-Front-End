@@ -17,6 +17,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   @Input() stageType = '';
   @Input() expectedRevision = 0;
   @Input() editable = false;
+  @Input() readOnly = false;
   @Output() saved = new EventEmitter<number>();
 
   attempt: AttemptPolicy = this.defaultAttempt();
@@ -26,6 +27,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   deadlineLocal = '';
   scoreReleaseLocal = '';
   loading = false;
+  gradeLoading = false;
   busy = false;
   error = '';
   notice = '';
@@ -59,6 +61,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
     this.attemptBaseline=this.attemptSnapshot();
     this.gradeBaseline=this.gradeSnapshot();
     this.loading=false;
+    this.gradeLoading=false;
     this.busy=false;
     this.error='';
     this.notice='';
@@ -71,6 +74,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
     const communityId=this.communityId,processId=this.processId,stageId=this.stageId;
     const generation=++this.generation;
     this.loading=true;
+    this.gradeLoading=true;
     this.error='';
     this.api.attemptPolicy(communityId,processId,stageId)
       .pipe(takeUntil(this.destroyed$)).subscribe({
@@ -97,17 +101,19 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
           this.scoreReleaseLocal=result.policy.scoreReleaseAt
             ?this.toLocal(result.policy.scoreReleaseAt):'';
           this.gradeConfigured=true;
+          this.gradeLoading=false;
           this.gradeBaseline=this.gradeSnapshot();
         },
         error:e=>{
           if(generation!==this.generation)return;
+          this.gradeLoading=false;
           if(e.status!==404)this.error=this.failure(e);
         }
       });
   }
 
   get canSaveAttempt():boolean {
-    return this.editable && !this.busy && !this.loading &&
+    return !this.readOnly && this.editable && !this.busy && !this.loading &&
       this.stageType==='AUTO_EVALUATION' &&
       Number.isInteger(this.attempt.maxAttempts) &&
       this.attempt.maxAttempts>=1 && this.attempt.maxAttempts<=5 &&

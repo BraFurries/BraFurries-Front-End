@@ -5,7 +5,7 @@ import {
   RecruitmentDraft, RecruitmentForm, RecruitmentOption, RecruitmentProcess,
   RecruitmentQuestion, RecruitmentQuestionType, RecruitmentStage,
   RecruitmentStageDefinition, RecruitmentStageType, RecruitmentDraftsService,
-  RecruitmentEligibility, RecruitmentPublicationCheck
+  RecruitmentEligibility, RecruitmentPublicationCheck, RecruitmentPublishedConfiguration
 } from '../../../core/services/recruitment-drafts.service';
 
 import { RecruitmentStagePolicyComponent } from './recruitment-stage-policy.component';
@@ -46,6 +46,43 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   communityId: number | null = null;
   processes: RecruitmentProcess[] = [];
   process: RecruitmentDraft | null = null;
+  activeProcessId: number | null = null;
+  publishedConfiguration: RecruitmentPublishedConfiguration | null = null;
+  publishedConfigurationLoading = false;
+  publishedConfigurationError = '';
+  private publishedConfigurationGeneration = 0;
+
+  get canInspectStage(): boolean {
+    return this.canManage || (this.canPublish && !!this.process && this.process.process.status !== 'DRAFT');
+  }
+
+  private resetPublishedConfiguration(): void {
+    this.publishedConfigurationGeneration++;
+    this.publishedConfiguration = null;
+    this.publishedConfigurationLoading = false;
+    this.publishedConfigurationError = '';
+  }
+
+  loadPublishedConfiguration(): void {
+    const process = this.process;
+    const id = this.communityId;
+    if (id === null || !process || process.process.status === 'DRAFT' || this.publishedConfigurationLoading) return;
+    const current = ++this.publishedConfigurationGeneration;
+    this.publishedConfigurationLoading = true;
+    this.publishedConfigurationError = '';
+    this.recruitment.publishedConfiguration(id, process.process.id).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: result => {
+        if (current !== this.publishedConfigurationGeneration || this.process !== process || this.communityId !== id) return;
+        this.publishedConfiguration = result;
+        this.publishedConfigurationLoading = false;
+      },
+      error: () => {
+        if (current !== this.publishedConfigurationGeneration || this.process !== process || this.communityId !== id) return;
+        this.publishedConfigurationLoading = false;
+        this.publishedConfigurationError = 'Não foi possível consultar as configurações publicadas.';
+      }
+    });
+  }
   selectedStage: RecruitmentStageDefinition | null = null;
   stageScreen: StageScreen = 'list';
   activeStageId: number | null = null;
@@ -202,6 +239,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       this.enrollmentClosesLocal = '';
       this.generation++;
       this.process = null;
+      this.activeProcessId = null;
+      this.resetPublishedConfiguration();
       this.resetStageScreen();
       this.processes = [];
       this.busy = false;
@@ -291,11 +330,15 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.adminSection = 'configuration';
     this.resetStageScreen();
     this.process = null;
+    this.activeProcessId = processId;
+    this.resetPublishedConfiguration();
     this.publicationCheck = null;
     this.confirmPublication = false;
     this.termsText = '';
     this.termsDirty = false;
     this.enrollmentClosesLocal = '';
+    this.eligibility = { minMembershipDays: 0, requireVip: false, requirePartner: false };
+    this.notice = '';
     this.error = '';
     this.revisionConflict = false;
     const current = ++this.generation;
@@ -306,10 +349,12 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
         this.process = result;
         this.loading = false;
         if (result.process.status === 'DRAFT') this.refreshPublicationCheck();
+        else this.loadPublishedConfiguration();
       },
       error: error => {
         if (current !== this.generation) return;
         this.error = this.apiError(error);
+        this.activeProcessId = null;
         this.loading = false;
       }
     });
@@ -346,7 +391,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
 
   openStage(stage: RecruitmentStage, discardChanges = false): void {
-    if (!this.canManage || !this.process || this.communityId === null || this.stageNavigationLocked
+    if (!this.canInspectStage || !this.process || this.communityId === null || this.stageNavigationLocked
         || this.stageScreen === 'create' || this.activeStageId === stage.id
         || !this.process.stages.some(item => item.id === stage.id)) return;
     if (this.stageScreen === 'edit' && !discardChanges && this.hasUnsavedStageChanges) {
@@ -364,9 +409,21 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     const current = ++this.generation;
     this.selectedStage = null;
     this.removeStageId = null;
-    this.loading = true;
     this.error = '';
     this.notice = '';
+    if (this.process.process.status !== 'DRAFT') {
+      // Use metadata from the scoped process response. Never request confidential forms.
+      const item = this.process.stages.find(entry => entry.id === stage.id)!;
+      this.selectedStage = {
+        id: item.id, processId: item.processId, versionId: item.processVersionId,
+        position: item.position, internalName: item.internalName, publicName: item.publicName,
+        stageType: item.stageType, candidateForm: null, staffForm: null,
+        draftRevision: this.process.process.draftRevision
+      };
+      this.stageBaseline = this.stageSnapshot(this.selectedStage);
+      return;
+    }
+    this.loading = true;
     this.recruitment.definition(communityId, processId, stage.id)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: result => {
@@ -691,11 +748,13 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     ).pipe(takeUntil(this.destroyed$)).subscribe({
       next: () => {
         if (current !== this.generation || !this.process) return;
+        this.resetPublishedConfiguration();
         this.process.process.enrollmentStatus = 'OPEN';
         this.process.process.visibility = 'PUBLIC';
         this.process.process.draftRevision++;
         this.busy = false;
         this.notice = 'Inscrições abertas até o prazo configurado.';
+        this.loadPublishedConfiguration();
       },
       error: error => {
         if (current !== this.generation) return;
@@ -736,6 +795,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           this.confirmPublication = false;
           this.busy = false;
           this.notice = 'Versão publicada. O processo permanece privado e com inscrições fechadas.';
+          this.loadPublishedConfiguration();
         },
         error: error => {
           if (current !== this.generation) return;

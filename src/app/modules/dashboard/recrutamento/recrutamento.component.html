@@ -16,13 +16,12 @@
     </div>
     <p *ngIf="error" role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 sm:p-4 text-red-700">{{ error }}</p>
     <p *ngIf="notice" role="status" class="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 sm:p-4 text-green-800">{{ notice }}</p>
-    <p *ngIf="loading && stageScreen !== 'edit'" role="status" class="mb-4 text-sm text-gray-500">Carregando rascunho...</p>
 
     <div class="grid gap-2 px-2 md:gap-3 md:px-0 xl:grid-cols-[260px_minmax(0,1fr)]">
       <aside class="min-w-0 self-start rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
         <h2 class="font-archivo text-sm font-bold text-braDark md:text-base">Seleções</h2>
         <label *ngIf="processes.length" class="mt-3 block text-sm xl:hidden">Processo selecionado
-          <select [ngModel]="process?.process?.id ?? null" (ngModelChange)="openProcess($event)" [disabled]="stageNavigationLocked || stageScreenActive"
+          <select [ngModel]="activeProcessId" (ngModelChange)="openProcess($event)" [disabled]="stageNavigationLocked || stageScreenActive"
             class="mt-1 w-full min-w-0 rounded-lg border bg-white p-3 text-base">
             <option [ngValue]="null" disabled>Selecione um processo</option>
             <option *ngFor="let item of processes" [ngValue]="item.id">{{ item.title }}</option>
@@ -33,11 +32,12 @@
           (click)="openProcess(item.id)"
           [disabled]="stageNavigationLocked || stageScreenActive"
           class="mt-2 w-full rounded-xl border p-3 text-left text-sm hover:border-braPurple min-w-0 min-h-[44px]"
-          [class.border-braPurple]="process?.process?.id === item.id">
+          [class.border-braPurple]="activeProcessId === item.id">
           <span class="block font-bold">{{ item.title }}</span>
           <span class="text-xs text-gray-500">{{ item.status === 'DRAFT' ? 'Rascunho' : item.status }}</span>
         </button>
         </div>
+        <p *ngIf="loading && activeProcessId === null" role="status" class="mt-3 text-sm text-gray-500">Carregando seleções...</p>
         <p *ngIf="!processes.length && !loading" class="mt-3 text-sm text-gray-500">Nenhum processo cadastrado.</p>
 
         <details *ngIf="canManage" [class.hidden]="stageScreenActive" class="mt-4 border-t border-gray-200 pt-4">
@@ -55,11 +55,18 @@
         </details>
       </aside>
 
+      <div *ngIf="loading && activeProcessId !== null && !process" role="status"
+        class="flex min-h-32 items-center justify-center gap-2 self-start rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-500">
+        <span aria-hidden="true" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-purple-100 border-t-braPurple motion-reduce:animate-none"></span>
+        Carregando rascunho...
+      </div>
       <div class="min-w-0 space-y-2 md:space-y-3" *ngIf="process as selected">
         <section class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <h2 class="break-words font-archivo text-base font-bold text-braDark md:text-lg">{{ selected.process.title }}</h2>
           <p *ngIf="selected.process.description" class="mt-1 break-words text-sm text-gray-600">{{ selected.process.description }}</p>
-          <p class="mt-2 text-xs text-gray-500">Versão {{ selected.process.draftVersion }} · Revisão {{ selected.process.draftRevision }} · {{ selected.process.status }} · {{ selected.process.visibility }}</p>
+          <p class="mt-2 text-xs text-gray-500"><ng-container *ngIf="selected.process.status === 'DRAFT'; else publishedVersion">Versão {{ selected.process.draftVersion }} · Revisão {{ selected.process.draftRevision }}</ng-container>
+            <ng-template #publishedVersion>Versão publicada{{ publishedConfiguration ? ' ' + publishedConfiguration.versionNumber : '' }}</ng-template>
+            · {{ selected.process.status }} · {{ selected.process.visibility }}</p>
           <p *ngIf="selected.process.status === 'DRAFT'" class="mt-2 text-xs text-amber-800">Publicar congela a versão; a abertura de inscrições é separada.</p>
         </section>
 
@@ -77,9 +84,36 @@
         </app-recruitment-decision-desk>
         </div>
         <div class="space-y-4" [class.hidden]="adminSection !== 'configuration'">
-          <p *ngIf="selected.process.status !== 'DRAFT'" class="rounded-xl border bg-white p-3 text-sm text-gray-600">
-            Esta seleção já foi publicada. Consulte as demais áreas para acompanhar as etapas e candidaturas.
-          </p>
+          <section *ngIf="selected.process.status !== 'DRAFT'" class="space-y-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-archivo text-base font-bold text-braDark">Configuração publicada</h2>
+              <span class="rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">Somente leitura</span>
+            </div>
+            <p *ngIf="publishedConfigurationLoading" role="status" class="text-sm text-gray-500">Carregando configurações...</p>
+            <div *ngIf="publishedConfigurationError" role="alert" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+              {{ publishedConfigurationError }}
+              <button type="button" (click)="loadPublishedConfiguration()" class="ml-2 min-h-11 font-bold text-braPurple">Tentar novamente</button>
+            </div>
+            <ng-container *ngIf="publishedConfiguration as config">
+              <div class="grid gap-2 rounded-lg bg-gray-50 p-3 text-sm sm:grid-cols-2">
+                <div><p class="text-xs text-gray-500">Início das inscrições</p><p class="font-semibold">{{ config.enrollmentStartsAt ? (config.enrollmentStartsAt | date:'dd/MM/yyyy HH:mm') : 'Não definido' }}</p></div>
+                <div><p class="text-xs text-gray-500">Fim das inscrições</p><p class="font-semibold">{{ config.enrollmentEndsAt ? (config.enrollmentEndsAt | date:'dd/MM/yyyy HH:mm') : 'Não definido' }}</p></div>
+              </div>
+              <div class="rounded-lg border border-gray-200 p-3">
+                <h3 class="font-archivo text-sm font-bold text-braDark">Elegibilidade dos membros</h3>
+                <dl *ngIf="config.configuredEligibility as rules; else missingEligibility" class="mt-2 grid gap-3 text-sm sm:grid-cols-3">
+                  <div><dt class="text-xs text-gray-500">Tempo mínimo na Community</dt><dd class="font-semibold">{{ rules.minMembershipDays }} dias</dd></div>
+                  <div><dt class="text-xs text-gray-500">Exige VIP</dt><dd class="font-semibold">{{ rules.requireVip ? 'Sim' : 'Não' }}</dd></div>
+                  <div><dt class="text-xs text-gray-500">Exige membro parceiro</dt><dd class="font-semibold">{{ rules.requirePartner ? 'Sim' : 'Não' }}</dd></div>
+                </dl>
+                <ng-template #missingEligibility><p class="mt-2 text-sm text-gray-500">Requisitos não registrados nesta versão.</p></ng-template>
+              </div>
+              <div class="rounded-lg border border-gray-200 p-3">
+                <h3 class="font-archivo text-sm font-bold text-braDark">Termos de participação</h3>
+                <p class="mt-2 whitespace-pre-wrap break-words text-sm text-gray-600">{{ config.configuredTermsText || 'Termos não registrados nesta versão.' }}</p>
+              </div>
+            </ng-container>
+          </section>
         <section *ngIf="selected.process.status === 'DRAFT'"
           class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -193,16 +227,16 @@
           </div>
         <ng-container *ngIf="stageScreen === 'list' && !showStageCreation">
           <div *ngFor="let stage of selected.stages; let i = index" class="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-            <button type="button" (click)="openStage(stage)" [disabled]="busy || loading || !canManage"
+            <button type="button" (click)="openStage(stage)" [disabled]="busy || loading || !canInspectStage"
               class="min-w-0 flex-1 text-left hover:text-braPurple min-h-[44px]">
               <span class="block break-words font-archivo text-sm font-bold text-braDark md:text-base">{{ i + 1 }}. {{ stage.publicName }}</span>
               <span class="text-xs text-gray-500">{{ stage.internalName }} · {{ stageTypeLabel(stage.stageType) }}</span>
             </button>
-            <button type="button" (click)="moveStage(i,-1)" [disabled]="!canEdit || i === 0"
+            <button *ngIf="canManage && selected.process.status === 'DRAFT'" type="button" (click)="moveStage(i,-1)" [disabled]="!canEdit || i === 0"
               class="rounded-lg border px-3 py-2 disabled:opacity-40 min-h-[44px]" [attr.aria-label]="'Subir ' + stage.publicName">↑</button>
-            <button type="button" (click)="moveStage(i,1)" [disabled]="!canEdit || i === selected.stages.length - 1"
+            <button *ngIf="canManage && selected.process.status === 'DRAFT'" type="button" (click)="moveStage(i,1)" [disabled]="!canEdit || i === selected.stages.length - 1"
               class="rounded-lg border px-3 py-2 disabled:opacity-40 min-h-[44px]" [attr.aria-label]="'Descer ' + stage.publicName">↓</button>
-            <button type="button" (click)="removeStageId = stage.id" [disabled]="!canEdit"
+            <button *ngIf="canManage && selected.process.status === 'DRAFT'" type="button" (click)="removeStageId = stage.id" [disabled]="!canEdit"
               class="rounded-lg border border-red-200 px-3 py-2 text-red-600 disabled:opacity-40 min-h-[44px]">Excluir</button>
             <div *ngIf="removeStageId === stage.id" class="w-full rounded-lg bg-red-50 p-3 text-sm">
               Confirma remover esta etapa do rascunho?
@@ -239,7 +273,7 @@
           </div>
         </section>
 
-        <nav *ngIf="stageScreen === 'edit' && canManage" #stageRail aria-label="Alternar etapa em edição"
+        <nav *ngIf="stageScreen === 'edit' && canInspectStage" #stageRail aria-label="Alternar etapa em edição"
           class="flex min-w-0 gap-2 overflow-x-auto px-0.5 py-1">
           <button *ngFor="let stage of selected.stages; let i = index" type="button"
             (click)="openStage(stage)" [disabled]="stageNavigationLocked"
@@ -251,7 +285,7 @@
           </button>
         </nav>
 
-        <div *ngIf="loading && stageScreen === 'edit' && canManage" role="status"
+        <div *ngIf="loading && stageScreen === 'edit' && canInspectStage" role="status"
           class="flex min-h-32 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-500">
           <span aria-hidden="true" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-purple-100 border-t-braPurple motion-reduce:animate-none"></span>
           Carregando rascunho...
@@ -267,13 +301,13 @@
           </div>
         </div>
 
-        <section *ngIf="stageScreen === 'edit' && canManage && selectedStage as editor" class="overflow-hidden rounded-xl border border-braPurple/40 bg-white shadow-sm">
+        <section *ngIf="stageScreen === 'edit' && canInspectStage && selectedStage as editor" class="overflow-hidden rounded-xl border border-braPurple/40 bg-white shadow-sm">
           <header class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 bg-purple-50 px-3 py-3 md:px-4">
             <div class="min-w-0 flex-1">
               <h3 class="break-words font-archivo text-base font-bold text-braPurple">{{ editor.position }}. {{ editor.publicName }}</h3>
               <p class="mt-0.5 break-words text-xs text-gray-600">{{ editor.internalName }} · {{ stageTypeLabel(editor.stageType) }}</p>
             </div>
-            <span class="rounded-md bg-white px-2 py-1 text-xs font-semibold text-braPurple">{{ selected.process.status === 'DRAFT' ? 'Em edição' : 'Selecionada' }}</span>
+            <span class="rounded-md bg-white px-2 py-1 text-xs font-semibold text-braPurple">{{ selected.process.status === 'DRAFT' ? 'Em edição' : 'Somente leitura' }}</span>
           </header>
           <div class="p-3 md:p-4">
           <div class="mt-4 grid gap-3 sm:grid-cols-2">
@@ -293,7 +327,7 @@
             </label>
           </div>
 
-          <app-recruitment-stage-policy
+          <app-recruitment-stage-policy *ngIf="canManage && (selected.process.status === 'DRAFT' || editor.stageType !== 'AUTO_EVALUATION')"
             [communityId]="communityId"
             [processId]="selected.process.id"
             [stageId]="editor.id"
@@ -303,7 +337,8 @@
             (saved)="policySaved($event)">
           </app-recruitment-stage-policy>
           <app-recruitment-exam-policy
-            *ngIf="editor.stageType === 'AUTO_EVALUATION'"
+            *ngIf="canManage && editor.stageType === 'AUTO_EVALUATION'"
+            [readOnly]="selected.process.status !== 'DRAFT'"
             [communityId]="communityId"
             [processId]="selected.process.id"
             [stageId]="editor.id"
@@ -313,6 +348,9 @@
             (saved)="policySaved($event)">
           </app-recruitment-exam-policy>
 
+          <p *ngIf="selected.process.status !== 'DRAFT' && !canManage" class="mt-3 text-sm text-gray-500">A consulta às políticas internas exige permissão de gestão.</p>
+          <p *ngIf="selected.process.status !== 'DRAFT'" class="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Formulários e gabaritos confidenciais não são exibidos em seleções publicadas.</p>
+          <ng-container *ngIf="selected.process.status === 'DRAFT'">
           <div class="mt-6 flex flex-wrap gap-2 border-b pb-3">
             <button type="button" (click)="setAudience('candidate')" [attr.aria-pressed]="audience === 'candidate'"
               [class.bg-braPurple]="audience === 'candidate'" [class.text-white]="audience === 'candidate'"
@@ -430,6 +468,7 @@
               Salvar etapa
             </button>
           </div>
+          </ng-container>
           </div>
         </section>
         </div>
