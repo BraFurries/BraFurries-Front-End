@@ -1,3 +1,4 @@
+import type { ReviewAnswerQuestion } from '../../../core/services/recruitment-tracking.service';
 import { RecruitmentStageType } from '../../../core/services/recruitment-drafts.service';
 
 const processStatuses: Readonly<Record<string, string>> = {
@@ -60,4 +61,53 @@ export function recruitmentApplicationStatusLabel(value: string): string {
 
 export function recruitmentStageStatusLabel(value: string | null): string {
   return value === null ? 'Sem registro de andamento' : labelFor(stageStatuses, value, 'Situação não reconhecida');
+}
+
+export function recruitmentAnswerEntries(answers: Record<string,unknown> | null | undefined, questions: ReviewAnswerQuestion[] = []): {question:string;value:string}[] {
+  if (!answers) return [];
+  const known = new Set(questions.map(question => question.id));
+  const entries = questions.map(question => ({
+    question: question.label || 'Pergunta sem título',
+    value: formatRecruitmentAnswer(Object.prototype.hasOwnProperty.call(answers,question.id) ? answers[question.id] : null,question)
+  }));
+  for (const [id,value] of Object.entries(answers)) {
+    if (!known.has(id)) entries.push({question:'Pergunta indisponível ('+id+')',value:formatRecruitmentAnswer(value)});
+  }
+  return entries;
+}
+
+function formatRecruitmentAnswer(value: unknown, question?: ReviewAnswerQuestion): string {
+  if (value === null || value === undefined || value === '') return 'Não respondida';
+  if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
+  if (Array.isArray(value)) return value.length ? value.map(item => formatRecruitmentAnswer(item,question)).join(', ') : 'Não respondida';
+  if (typeof value === 'string') return question?.options?.find(option => option.id === value)?.label ?? value;
+  return typeof value === 'number' ? String(value) : JSON.stringify(value);
+}
+
+export function recruitmentApplicationStatusClass(status:string):string {
+  switch(status) {
+    case 'APPROVED': return 'bg-green-50 text-green-800';
+    case 'REJECTED': case 'CANCELLED': return 'bg-red-50 text-red-800';
+    case 'IN_PROGRESS': return 'bg-purple-50 text-braPurple';
+    case 'ON_HOLD': case 'AWAITING_PUBLICATION': return 'bg-amber-50 text-amber-800';
+    default: return 'bg-gray-100 text-gray-600';
+  }
+}
+
+export function recruitmentStageStatusClass(status:string|null):string {
+  switch(status) {
+    case 'COMPLETED': return 'bg-green-50 text-green-800';
+    case 'IN_PROGRESS': case 'AWAITING_CANDIDATE': case 'AWAITING_REVIEW': return 'bg-purple-50 text-braPurple';
+    case 'AWAITING_PUBLICATION': case 'BLOCKED': return 'bg-amber-50 text-amber-800';
+    default: return 'bg-gray-100 text-gray-600';
+  }
+}
+
+export function recruitmentStageMarkerClass(status:string|null):string {
+  switch(status) {
+    case 'COMPLETED': return 'border-green-200 bg-green-50 text-green-700';
+    case 'IN_PROGRESS': case 'AWAITING_CANDIDATE': case 'AWAITING_REVIEW': return 'border-braPurple/30 bg-purple-50 text-braPurple';
+    case 'AWAITING_PUBLICATION': case 'BLOCKED': return 'border-amber-200 bg-amber-50 text-amber-800';
+    default: return 'border-gray-200 bg-white text-gray-500';
+  }
 }

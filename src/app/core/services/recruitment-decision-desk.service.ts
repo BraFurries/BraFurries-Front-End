@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import type { ReviewAnswerQuestion } from './recruitment-tracking.service';
 import { RecruitmentDecisionPolicy } from './recruitment-decision-policy.service';
 
 /** Never use these privileged DTOs in candidate or reviewer-facing views. */
@@ -10,6 +11,7 @@ export interface DecisionQueueItem {
   processId: number;
   processVersionId: number;
   candidateUserId: number;
+  candidateName?: string | null;
   processTitle: string;
   internalStatus: string;
   submittedAt: string;
@@ -31,10 +33,12 @@ export interface DecisionApplicationDetail {
   application: DecisionQueueItem;
   stages: DecisionStageSummary[];
   candidateAnswers: Record<string, unknown> | null;
+  candidateQuestions?: ReviewAnswerQuestion[];
 }
 export interface DecisionAssessment {
   id: number;
   evaluatorUserId: number;
+  evaluatorName?: string | null;
   score: number | null;
   opinion: string | null;
   staffAnswers: Record<string, unknown> | null;
@@ -44,6 +48,7 @@ export interface DecisionStageEvidence {
   stage: DecisionStageSummary;
   assessments: DecisionAssessment[];
   truncated: boolean;
+  staffQuestions?: ReviewAnswerQuestion[];
 }
 export interface DecisionReceipt {
   decision: {

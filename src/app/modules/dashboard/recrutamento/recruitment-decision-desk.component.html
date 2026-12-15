@@ -51,120 +51,124 @@
     </div>
   </details>
 
-  <div class="space-y-2">
-    <aside *ngIf="!selected" class="min-w-0 space-y-2">
-      <h3 class="px-2 py-1 font-archivo text-sm font-bold text-braDark">Candidaturas</h3>
-      <p *ngIf="!loading && !queue.length" class="text-sm text-gray-500">
-        Não há candidaturas disponíveis nesta seleção.
-      </p>
-      <button *ngFor="let item of queue" type="button" (click)="open(item)"
-        [disabled]="deciding"
-        class="block min-h-11 w-full min-w-0 rounded-xl border border-gray-200 bg-white p-3 text-left shadow-sm disabled:opacity-40 md:p-4">
-        <strong class="block text-sm">#{{item.id}} · Pessoa #{{item.candidateUserId}}</strong>
-        <span class="mt-1 block text-xs text-gray-500">{{item.internalStatus}}</span>
-        <span class="mt-1 block text-xs text-gray-500">{{item.submittedAt | date:'dd/MM/yyyy HH:mm'}}</span>
+  <div *ngIf="!selected && !detailLoading" class="space-y-2">
+    <div class="flex items-center justify-between px-1">
+      <h3 class="font-archivo text-sm font-bold text-braDark">Candidaturas</h3>
+      <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-600">{{queue.length}}{{hasMore ? '+' : ''}}</span>
+    </div>
+    <p *ngIf="!loading && !queue.length && !error" class="rounded-xl bg-white p-4 text-sm text-gray-500">Não há candidaturas disponíveis nesta seleção.</p>
+    <div class="grid gap-2 xl:grid-cols-2">
+      <button *ngFor="let item of queue" type="button" (click)="open(item)" [disabled]="deciding"
+        class="flex min-w-0 items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 text-left shadow-sm transition hover:border-braPurple disabled:opacity-40 md:p-4">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-braPurple" aria-hidden="true">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block break-words font-semibold text-braDark">{{candidateName(item)}}</span>
+          <span class="mt-0.5 block text-xs text-gray-500">Candidatura #{{item.id}} · {{item.submittedAt | date:'dd/MM/yyyy HH:mm'}}</span>
+          <span class="mt-2 inline-flex rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="applicationStatusClass(item.internalStatus)">{{applicationStatusLabel(item.internalStatus)}}</span>
+        </span>
+        <span class="shrink-0 text-lg text-braPurple" aria-hidden="true">›</span>
       </button>
-      <button *ngIf="hasMore" type="button" (click)="loadMore()"
-        [disabled]="loading || deciding" class="rounded-lg border px-3 py-2 text-sm disabled:opacity-40 min-h-[44px]">
-        Carregar mais
-      </button>
-    </aside>
+    </div>
+    <button *ngIf="hasMore" type="button" (click)="loadMore()" [disabled]="loading || deciding" class="min-h-11 rounded-lg border bg-white px-3 py-2 text-sm disabled:opacity-40">Carregar mais</button>
+  </div>
 
-    <div class="min-w-0">
-      <p *ngIf="detailLoading" role="status" class="text-sm text-gray-500">Abrindo candidatura...</p>
-      <p *ngIf="detailError" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-800">{{detailError}}</p>
-      <div *ngIf="selected as application" class="space-y-3 rounded-xl border border-gray-200 bg-white p-3 md:p-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 class="font-archivo text-base font-bold text-braDark">Candidatura #{{application.application.id}}</h3>
-            <p class="mt-1 text-xs text-gray-500">
-              Pessoa #{{application.application.candidateUserId}} · {{application.application.internalStatus}}
-            </p>
+  <p *ngIf="detailLoading" role="status" class="rounded-xl bg-white p-4 text-sm text-gray-500">Abrindo candidatura...</p>
+  <p *ngIf="detailError" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-800">{{detailError}}</p>
+  <div *ngIf="selected as application" class="min-w-0 space-y-3">
+    <header class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex min-w-0 flex-1 items-center gap-3">
+          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-braPurple" aria-hidden="true">
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2" stroke-linecap="round"/></svg>
+          </span>
+          <div class="min-w-0">
+            <h3 class="break-words font-archivo text-base font-bold text-braDark">{{candidateName(application.application)}}</h3>
+            <p class="mt-1 break-words text-xs text-gray-500">{{application.application.processTitle}} · Candidatura #{{application.application.id}}</p>
+            <p class="mt-1 text-xs text-gray-500">{{application.application.submittedAt | date:'dd/MM/yyyy HH:mm'}}</p>
           </div>
-          <button type="button" (click)="close()" [disabled]="deciding"
-            class="min-h-11 rounded-lg border border-purple-200 bg-white px-3 py-2 text-sm font-bold text-braPurple disabled:opacity-40">
-            Voltar
-          </button>
         </div>
+        <button type="button" (click)="close()" [disabled]="deciding" class="min-h-11 rounded-lg border border-purple-200 bg-white px-3 py-2 text-sm font-bold text-braPurple disabled:opacity-40">← Voltar</button>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="applicationStatusClass(application.application.internalStatus)">{{applicationStatusLabel(application.application.internalStatus)}}</span>
+        <span class="text-xs font-semibold text-gray-600">{{completedStages}} de {{application.stages.length}} etapas concluídas</span>
+      </div>
+      <div *ngIf="application.stages.length" role="progressbar" aria-label="Etapas concluídas" [attr.aria-valuenow]="progressPercent" aria-valuemin="0" aria-valuemax="100" class="mt-2 h-2 overflow-hidden rounded-full bg-gray-100">
+        <div class="h-full rounded-full bg-braPurple" [style.width.%]="progressPercent"></div>
+      </div>
+    </header>
 
-        <section class="rounded-xl border p-3 sm:p-4">
-          <h4 class="font-bold font-amaranth text-base leading-snug">Respostas da inscrição</h4>
-          <p class="mt-1 text-xs text-gray-500">Consulta confidencial de informações enviadas pelo candidato.</p>
-          <p *ngIf="!candidateAnswerEntries.length" class="mt-3 text-sm text-gray-500">
-            Nenhuma resposta de inscrição disponível.
-          </p>
-          <div *ngFor="let answer of candidateAnswerEntries" class="mt-3 rounded-lg bg-gray-50 p-3">
-            <strong class="block break-words text-xs">{{answer.question}}</strong>
-            <p class="mt-1 whitespace-pre-wrap break-words text-sm">{{answer.value}}</p>
+    <section class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+      <div class="flex items-center justify-between gap-2">
+        <h4 class="font-archivo text-sm font-bold text-braDark">Respostas da inscrição</h4>
+        <span class="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">Confidencial</span>
+      </div>
+      <p *ngIf="!candidateAnswerEntries.length" class="mt-3 text-sm text-gray-500">Nenhuma resposta de inscrição disponível.</p>
+      <div class="mt-3 grid gap-3 md:grid-cols-2">
+        <article *ngFor="let answer of candidateAnswerEntries; let i=index" class="min-w-0 rounded-lg border border-gray-100 p-3">
+          <div class="flex items-start gap-2"><span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-purple-50 text-xs font-semibold text-braPurple">{{i+1}}</span><strong class="min-w-0 break-words text-sm">{{answer.question}}</strong></div>
+          <p class="mt-2 whitespace-pre-wrap break-words rounded-md bg-gray-50 p-2.5 text-sm text-gray-800">{{answer.value}}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+      <h4 class="font-archivo text-sm font-bold text-braDark">Etapas e pareceres</h4>
+      <p *ngIf="!application.stages.length" class="mt-3 text-sm text-gray-500">Nenhuma etapa disponível.</p>
+      <div class="mt-4 space-y-0">
+        <div *ngFor="let stage of application.stages; let last=last" class="relative flex min-w-0 items-stretch gap-2 sm:gap-3">
+          <div class="relative flex w-8 shrink-0 flex-col items-center">
+            <div *ngIf="!last" class="absolute bottom-0 top-8 w-px bg-gray-200" aria-hidden="true"></div>
+            <span class="relative z-10 flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold" [ngClass]="stageMarkerClass(stage.internalStatus)" aria-hidden="true">{{stage.internalStatus==='COMPLETED'?'✓':stage.internalStatus==='SKIPPED'?'–':stage.position}}</span>
           </div>
-        </section>
-
-        <section class="rounded-xl border p-3 sm:p-4">
-          <h4 class="font-bold font-amaranth text-base leading-snug">Etapas e pareceres</h4>
-          <div *ngFor="let stage of application.stages" class="mt-3 rounded-lg border p-3">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="min-w-0">
-                <strong class="block text-sm">{{stage.position}}. {{stage.publicName}}</strong>
-                <p class="mt-1 text-xs text-gray-600">{{stage.stageType}} · {{stage.internalStatus}}</p>
-                <p class="mt-1 text-xs text-gray-600">
-                  {{stage.assessmentCount}} de {{stage.policy.minimumAssessments}} pareceres mínimos
-                  · {{stage.policy.reviewMode === 'COLLECTIVE' ? 'Coletiva' : 'Individual'}}
-                  · {{stage.policy.decisionMode === 'MANUAL' ? 'Manual' : 'Automática (indisponível)'}}
-                </p>
-                <p *ngIf="stage.decisionOutcome" class="mt-1 text-xs font-semibold text-gray-700">
-                  Decisão administrativa: {{stage.decisionOutcome === 'APPROVE' ? 'Aprovada' : 'Reprovada'}}
-                  · Ainda não significa resultado publicado
-                </p>
+          <article class="mb-3 min-w-0 flex-1 rounded-xl border border-gray-200 bg-white" [class.border-braPurple]="expandedStageId===stage.stageId">
+            <div class="p-3 sm:p-4">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <h5 class="break-words text-sm font-bold text-braDark">{{stage.publicName}}</h5>
+                  <p class="mt-1 text-xs text-gray-500">{{stageTypeLabel(stage.stageType)}}</p>
+                </div>
+                <span class="rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="stageStatusClass(stage.internalStatus)">{{stageStatusLabel(stage.internalStatus)}}</span>
               </div>
-              <button *ngIf="canInspect(stage)" type="button" (click)="openEvidence(stage)"
-                [disabled]="deciding || evidenceLoading"
-                class="rounded-lg border border-braPurple px-3 py-2 text-xs font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
-                Consultar pareceres
+              <div *ngIf="stage.stageType!=='AUTO_EVALUATION'" class="mt-3 rounded-lg bg-gray-50 p-2.5">
+                <div class="flex flex-wrap justify-between gap-1 text-xs"><strong>{{stage.assessmentCount}} / {{stage.policy.minimumAssessments}} pareceres mínimos</strong><span class="text-gray-600">{{reviewModeLabel(stage)}} · {{decisionModeLabel(stage)}}</span></div>
+                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-200"><div class="h-full rounded-full bg-braPurple" [style.width.%]="assessmentPercent(stage)"></div></div>
+              </div>
+              <div *ngIf="stage.decisionOutcome" class="mt-3 rounded-lg border p-2.5" [ngClass]="stage.decisionOutcome==='APPROVE'?'border-green-100 bg-green-50 text-green-800':'border-red-100 bg-red-50 text-red-800'">
+                <p class="text-xs font-bold">Decisão da etapa: {{stage.decisionOutcome==='APPROVE'?'Aprovada':'Reprovada'}}</p>
+                <p class="mt-1 text-xs">Decisão interna, não equivale à publicação do resultado.</p>
+                <p *ngIf="stage.decisionReason" class="mt-2 whitespace-pre-wrap break-words text-sm">{{stage.decisionReason}}</p>
+                <p *ngIf="stage.decidedAt" class="mt-1 text-xs">{{stage.decidedAt | date:'dd/MM/yyyy HH:mm'}}</p>
+              </div>
+              <button *ngIf="canInspect(stage)" type="button" (click)="toggleEvidence(stage)" [disabled]="deciding" [attr.aria-expanded]="expandedStageId===stage.stageId"
+                class="mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-purple-200 px-3 py-2 text-left text-sm font-semibold text-braPurple disabled:opacity-40">
+                <span>{{expandedStageId===stage.stageId?'Ocultar pareceres':'Consultar pareceres'}} <span class="text-xs">({{stage.assessmentCount}})</span></span><span aria-hidden="true">{{expandedStageId===stage.stageId?'⌃':'⌄'}}</span>
               </button>
+              <app-recruitment-exam-review *ngIf="stage.stageType==='AUTO_EVALUATION' && stage.internalStatus==='AWAITING_CANDIDATE'"
+                [communityId]="communityId" [applicationId]="application.application.id" [stageId]="stage.stageId" [stageStatus]="stage.internalStatus" [applicationStatus]="application.application.internalStatus" (restored)="examRestored()"></app-recruitment-exam-review>
             </div>
-            <app-recruitment-exam-review
-              *ngIf="stage.stageType === 'AUTO_EVALUATION' &&
-                stage.internalStatus === 'AWAITING_CANDIDATE'"
-              [communityId]="communityId"
-              [applicationId]="application.application.id"
-              [stageId]="stage.stageId"
-              [stageStatus]="stage.internalStatus"
-              [applicationStatus]="application.application.internalStatus"
-              (restored)="examRestored()">
-            </app-recruitment-exam-review>
-          </div>
-        </section>
-
-        <section *ngIf="evidenceLoading || evidence || evidenceError"
-          class="rounded-xl border border-braPurple p-3 sm:p-4">
-          <p *ngIf="evidenceLoading" role="status" class="text-sm text-gray-500">Consultando pareceres...</p>
-          <p *ngIf="evidenceError" role="alert" class="text-sm text-red-700">{{evidenceError}}</p>
-          <ng-container *ngIf="evidence as assessment">
-            <h4 class="font-bold font-amaranth text-base leading-snug">Pareceres · {{assessment.stage.publicName}}</h4>
-            <p class="mt-1 text-xs text-gray-600">
-              {{assessment.stage.assessmentCount}} pareceres registrados.
-              Os pareceres são individuais, não representam votos ou decisão automática.
-            </p>
-            <p *ngIf="assessment.truncated" class="mt-2 text-sm text-amber-800">
-              Há mais pareceres do que os exibidos nesta consulta.
-            </p>
-            <p *ngIf="!assessment.assessments.length" class="mt-3 text-sm text-gray-600">
-              Nenhum parecer registrado nesta etapa.
-            </p>
-            <article *ngFor="let item of assessment.assessments" class="mt-3 rounded-lg bg-gray-50 p-4">
-              <p class="text-sm font-bold">
-                Avaliador interno #{{item.evaluatorUserId}}
-                · Nota {{item.score === null ? 'não informada' : item.score}}
-              </p>
-              <p class="mt-1 text-xs text-gray-500">{{item.submittedAt | date:'dd/MM/yyyy HH:mm'}}</p>
-              <p *ngIf="item.opinion" class="mt-3 whitespace-pre-wrap break-words text-sm">{{item.opinion}}</p>
-              <div *ngFor="let answer of assessmentAnswers(item.staffAnswers)"
-                class="mt-2 rounded-lg border bg-white p-2 text-sm">
-                <strong class="block break-words text-xs">{{answer.question}}</strong>
-                <p class="mt-1 whitespace-pre-wrap break-words">{{answer.value}}</p>
-              </div>
-            </article>
-
+            <div *ngIf="expandedStageId===stage.stageId" class="border-t border-purple-100 bg-purple-50/40 p-3 sm:p-4">
+              <p *ngIf="evidenceLoading" role="status" class="text-sm text-gray-500">Consultando pareceres...</p>
+              <div *ngIf="evidenceError" class="rounded-lg bg-red-50 p-3 text-sm text-red-800"><p role="alert">{{evidenceError}}</p><button type="button" (click)="openEvidence(stage)" class="mt-2 min-h-11 font-semibold text-braPurple">Tentar novamente</button></div>
+              <ng-container *ngIf="evidence as assessment">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h6 class="text-sm font-bold text-braDark">Pareceres registrados</h6>
+                  <span class="rounded-full bg-white px-2 py-1 text-xs font-semibold text-gray-600">{{assessment.stage.assessmentCount}} · Confidencial</span>
+                </div>
+                <p *ngIf="assessment.truncated" class="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">A consulta está incompleta: há mais pareceres do que os exibidos.</p>
+                <p *ngIf="!assessment.assessments.length" class="mt-3 text-sm text-gray-600">Nenhum parecer registrado nesta etapa.</p>
+                <article *ngFor="let item of assessment.assessments" class="mt-3 min-w-0 rounded-xl border border-gray-200 bg-white p-3">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0"><p class="break-words text-sm font-bold">{{item.evaluatorName || 'Avaliador #'+item.evaluatorUserId}}</p><p class="mt-1 text-xs text-gray-500">{{item.submittedAt | date:'dd/MM/yyyy HH:mm'}}</p></div>
+                    <span class="rounded-lg bg-purple-50 px-2 py-1 text-xs font-semibold text-braPurple">{{item.score===null?'Sem nota':'Nota '+item.score}}</span>
+                  </div>
+                  <div *ngIf="item.opinion" class="mt-3 rounded-lg bg-gray-50 p-3"><p class="text-xs font-bold text-gray-600">Parecer</p><p class="mt-1 whitespace-pre-wrap break-words text-sm">{{item.opinion}}</p></div>
+                  <div *ngFor="let answer of assessmentAnswers(item.staffAnswers)" class="mt-3 border-t border-gray-100 pt-2">
+                    <strong class="block break-words text-xs">{{answer.question}}</strong><p class="mt-1 whitespace-pre-wrap break-words rounded-md bg-gray-50 p-2 text-sm">{{answer.value}}</p>
+                  </div>
+                </article>
             <app-recruitment-vote-tally
               *ngIf="assessment.stage.policy.decisionMode === 'AUTOMATIC_VOTE' &&
                 assessment.stage.internalStatus === 'AWAITING_REVIEW' &&
@@ -180,7 +184,7 @@
               (completed)="voteFinalized($event)">
             </app-recruitment-vote-tally>
 
-            <section *ngIf="canDecide" class="mt-5 border-t pt-4">
+            <section *ngIf="canDecide" class="mt-4 rounded-xl border border-purple-200 bg-white p-3 sm:p-4">
               <h5 class="font-bold font-amaranth text-base leading-snug">Registrar decisão administrativa</h5>
               <p class="mt-1 text-sm text-gray-600">
                 A decisão é definitiva para esta etapa, mas não publica o resultado ao candidato.
@@ -207,17 +211,16 @@
                 {{deciding ? 'Registrando...' : 'Confirmar decisão da etapa'}}
               </button>
             </section>
-            <p *ngIf="!canDecide && assessment.stage.policy.decisionMode === 'MANUAL'"
+            <p *ngIf="!canDecide && assessment.stage.internalStatus === 'AWAITING_REVIEW' && !assessment.stage.decisionOutcome && assessment.stage.stageType !== 'AUTO_EVALUATION' && assessment.stage.policy.decisionMode === 'MANUAL'"
               class="mt-4 text-sm text-amber-800">
               A decisão não está disponível: confira status, pareceres mínimos,
               etapas anteriores ou política de aprovação.
             </p>
-          </ng-container>
-        </section>
+              </ng-container>
+            </div>
+          </article>
+        </div>
       </div>
-      <p *ngIf="!selected && !detailLoading && !detailError" class="text-sm text-gray-500">
-        Abra uma candidatura para consultar as etapas e registrar decisões autorizadas.
-      </p>
-    </div>
+    </section>
   </div>
 </section>

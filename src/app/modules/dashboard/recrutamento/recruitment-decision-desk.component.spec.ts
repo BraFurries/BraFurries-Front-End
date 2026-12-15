@@ -22,7 +22,8 @@ describe('RecruitmentDecisionDeskComponent', () => {
   };
   const detail:DecisionApplicationDetail={
     application:applicant,
-    candidateAnswers:{why:'Quero ajudar'},
+    candidateAnswers:{why:'Quero ajudar',available:true},
+    candidateQuestions:[{id:'why',label:'Por que deseja participar?',type:'LONG_TEXT',options:[]},{id:'available',label:'Tem disponibilidade?',type:'YES_NO',options:[]}],
     stages:[{
       stageId:501,position:1,publicName:'Inscrição',stageType:'APPLICATION',
       internalStatus:'AWAITING_REVIEW',assessmentCount:1,
@@ -37,6 +38,7 @@ describe('RecruitmentDecisionDeskComponent', () => {
   };
   const evidence:DecisionStageEvidence={
     stage:detail.stages[0],truncated:false,
+    staffQuestions:[{id:'communication',label:'Comunicação',type:'SINGLE_CHOICE',options:[{id:'clara',label:'Clara'}]}],
     assessments:[{
       id:900,evaluatorUserId:77,score:82,opinion:'Bom parecer',
       staffAnswers:{communication:'clara'},submittedAt:'2026-10-22T11:30:00Z'
@@ -109,8 +111,31 @@ describe('RecruitmentDecisionDeskComponent', () => {
     component.openEvidence(detail.stages[0]);
     expect(service.evidence).toHaveBeenCalledOnceWith(11,70,100,501);
     expect(component.assessmentAnswers(component.evidence!.assessments[0].staffAnswers)[0].value)
-      .toBe('clara');
+      .toBe('Clara');
     expect(component.canDecide).toBeTrue();
+  });
+
+  it('localizes statuses, participant names and frozen questions without exposing raw ids',()=>{
+    component.open(applicant);
+    expect(component.candidateName({...applicant,candidateName:'Patinha'})).toBe('Patinha');
+    expect(component.candidateAnswerEntries).toEqual([{question:'Por que deseja participar?',value:'Quero ajudar'},{question:'Tem disponibilidade?',value:'Sim'}]);
+    expect(component.applicationStatusLabel('IN_PROGRESS')).toBe('Em andamento');
+    expect(component.stageTypeLabel('APPLICATION')).toBe('Inscrição');
+    component.openEvidence(detail.stages[0]);
+    expect(component.assessmentAnswers(component.evidence!.assessments[0].staffAnswers)).toEqual([{question:'Comunicação',value:'Clara'}]);
+  });
+
+  it('collapses stage evidence and ignores a late private response',()=>{
+    component.open(applicant);
+    const pending=new Subject<DecisionStageEvidence>();
+    service.evidence.and.returnValue(pending);
+    component.toggleEvidence(detail.stages[0]);
+    expect(component.expandedStageId).toBe(501);
+    component.toggleEvidence(detail.stages[0]);
+    pending.next(evidence);
+    expect(component.expandedStageId).toBeNull();
+    expect(component.evidence).toBeNull();
+    expect(component.evidenceLoading).toBeFalse();
   });
 
   it('requires deliberate confirmation and rejection justification',()=>{

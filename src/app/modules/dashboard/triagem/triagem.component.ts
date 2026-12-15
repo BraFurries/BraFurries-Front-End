@@ -1,9 +1,10 @@
+import { recruitmentAnswerEntries, recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from '../recrutamento/recruitment-labels';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
   RecruitmentTrackingService, ReviewableRecruitmentProcess,
-  ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment, ReviewAnswerQuestion, ReviewStageProgress
+  ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment, ReviewStageProgress
 } from '../../../core/services/recruitment-tracking.service';
 
 import { recruitmentApplicationStatusLabel, recruitmentStageStatusLabel } from '../recrutamento/recruitment-labels';
@@ -158,30 +159,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
   }
 
   get answerEntries(): { question: string; answer: string }[] {
-    const answers = this.selected?.candidateAnswers;
-    if (!answers) return [];
-    const questions = this.selected?.candidateQuestions ?? [];
-    const known = new Set(questions.map(question => question.id));
-    const entries = questions.map(question => ({
-      question: question.label || 'Pergunta sem título',
-      answer: this.formatAnswer(Object.prototype.hasOwnProperty.call(answers, question.id)
-        ? answers[question.id] : null, question)
-    }));
-    for (const [id, value] of Object.entries(answers)) {
-      if (!known.has(id)) entries.push({question: 'Pergunta indisponível (' + id + ')', answer: this.formatAnswer(value)});
-    }
-    return entries;
-  }
-
-  private formatAnswer(value: unknown, question?: ReviewAnswerQuestion): string {
-    if (value === null || value === undefined || value === '') return 'Não respondida';
-    if (typeof value === 'boolean') return value ? 'Sim' : 'Não';
-    if (Array.isArray(value)) return value.length
-      ? value.map(item => this.formatAnswer(item, question)).join(', ') : 'Não respondida';
-    if (typeof value === 'string') {
-      return question?.options?.find(option => option.id === value)?.label ?? value;
-    }
-    return typeof value === 'number' ? String(value) : JSON.stringify(value);
+    return recruitmentAnswerEntries(this.selected?.candidateAnswers,this.selected?.candidateQuestions).map(entry=>({question:entry.question,answer:entry.value}));
   }
 
   get progressEntries(): { progress: ReviewStageProgress; assessment: ReviewStage | null }[] {
@@ -202,33 +180,9 @@ export class TriagemComponent implements OnInit, OnDestroy {
     return total ? Math.round(this.completedStageCount * 100 / total) : 0;
   }
 
-  applicationStatusClass(status: string): string {
-    switch (status) {
-      case 'APPROVED': return 'bg-green-50 text-green-800';
-      case 'REJECTED': case 'CANCELLED': return 'bg-red-50 text-red-800';
-      case 'IN_PROGRESS': return 'bg-purple-50 text-braPurple';
-      case 'ON_HOLD': case 'AWAITING_PUBLICATION': return 'bg-amber-50 text-amber-800';
-      default: return 'bg-gray-100 text-gray-600';
-    }
-  }
-
-  stageStatusClass(status: string | null): string {
-    switch (status) {
-      case 'COMPLETED': return 'bg-green-50 text-green-800';
-      case 'IN_PROGRESS': case 'AWAITING_CANDIDATE': case 'AWAITING_REVIEW': return 'bg-purple-50 text-braPurple';
-      case 'AWAITING_PUBLICATION': case 'BLOCKED': return 'bg-amber-50 text-amber-800';
-      default: return 'bg-gray-100 text-gray-600';
-    }
-  }
-
-  stageMarkerClass(status: string | null): string {
-    switch (status) {
-      case 'COMPLETED': return 'border-green-200 bg-green-50 text-green-700';
-      case 'IN_PROGRESS': case 'AWAITING_CANDIDATE': case 'AWAITING_REVIEW': return 'border-braPurple/30 bg-purple-50 text-braPurple';
-      case 'AWAITING_PUBLICATION': case 'BLOCKED': return 'border-amber-200 bg-amber-50 text-amber-800';
-      default: return 'border-gray-200 bg-white text-gray-500';
-    }
-  }
+  readonly applicationStatusClass = recruitmentApplicationStatusClass;
+  readonly stageStatusClass = recruitmentStageStatusClass;
+  readonly stageMarkerClass = recruitmentStageMarkerClass;
 
   canAssess(stage: ReviewStage): boolean {
     return !!this.selected?.stages.some(item => item.stageId === stage.stageId) && stage.stageType !== 'AUTO_EVALUATION' &&
