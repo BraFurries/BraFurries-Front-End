@@ -19,6 +19,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
 
   queue: DecisionQueueItem[]=[];
   examNotices: RecruitmentExamNotice[]=[];
+
+  get unreadExamNoticeCount(): number { return this.examNotices.filter(item => !item.read).length; }
   noticesLoading=false;
   noticesError='';
   selected: DecisionApplicationDetail|null=null;
