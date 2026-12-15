@@ -111,3 +111,16 @@ export function recruitmentStageMarkerClass(status:string|null):string {
     default: return 'border-gray-200 bg-white text-gray-500';
   }
 }
+
+export function recruitmentExamAttemptStatusLabel(value:string):string {
+  return labelFor({STARTED:'Iniciada',BLOCKED:'Bloqueada',EXPIRED:'Expirada',SUBMITTED:'Enviada'},value,'Situação não reconhecida');
+}
+export function recruitmentExamAppealStatusLabel(value:string):string {
+  return labelFor({PENDING:'Aguardando análise',APPROVED:'Aprovada',DENIED:'Negada'},value,'Situação não reconhecida');
+}
+export function recruitmentExamEventLabel(value:string):string {
+  return labelFor({FOCUS_LOST:'Perda de foco',COPY_PREVENTED:'Cópia impedida'},value,'Evento não reconhecido');
+}
+export function recruitmentExamSignalSourceLabel(value:string):string {
+  return labelFor({TAB_HIDDEN:'Aba ocultada',WINDOW_BLUR:'Janela perdeu o foco',COPY:'Copiar',CUT:'Recortar',CONTEXT_MENU:'Menu de contexto'},value,'Origem não reconhecida');
+}

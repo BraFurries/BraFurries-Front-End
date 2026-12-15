@@ -1,4 +1,4 @@
-import { recruitmentAnswerEntries, recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from '../recrutamento/recruitment-labels';
+import { recruitmentApplicationStatusLabel, recruitmentStageStatusLabel, recruitmentAnswerEntries, recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from '../recrutamento/recruitment-labels';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
@@ -7,7 +7,6 @@ import {
   ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment, ReviewStageProgress
 } from '../../../core/services/recruitment-tracking.service';
 
-import { recruitmentApplicationStatusLabel, recruitmentStageStatusLabel } from '../recrutamento/recruitment-labels';
 
 @Component({
   selector: 'app-triagem',
