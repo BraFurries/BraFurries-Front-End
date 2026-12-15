@@ -1,6 +1,7 @@
+import { CdkDropList } from '@angular/cdk/drag-drop';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
-import { RecruitmentDraftsService, RecruitmentDraft, RecruitmentStageDefinition } from '../../../core/services/recruitment-drafts.service';
+import { RecruitmentDraftsService, RecruitmentDraft, RecruitmentStage, RecruitmentStageDefinition } from '../../../core/services/recruitment-drafts.service';
 import { RecrutamentoComponent } from './recrutamento.component';
 import { recruitmentVersionStatusLabel, recruitmentStageTypeLabel } from './recruitment-labels';
 
@@ -92,6 +93,70 @@ describe('RecrutamentoComponent', () => {
   });
 
   afterEach(() => component.ngOnDestroy());
+
+  describe('stage ordering', () => {
+    const stages: RecruitmentStage[] = [
+      {...stage, id: 101, position: 1, stageType: 'APPLICATION'},
+      {...stage, id: 102, position: 2},
+      {...stage, id: 103, position: 3},
+      {...stage, id: 104, position: 4}
+    ];
+
+    beforeEach(() => {
+      service.detail.and.returnValue(of({process: {...process}, stages: stages.map(item => ({...item}))}));
+      component.openProcess(7);
+      component.selectAdminSection('stages');
+    });
+
+    function drop(previousIndex: number, currentIndex: number, inside = true): void {
+      const container = {data: component.process!.stages} as CdkDropList<RecruitmentStage[]>;
+      component.dropStage({previousIndex, currentIndex, isPointerOverContainer: inside, container, previousContainer: container});
+    }
+
+    it('moves a stage across multiple positions with one revision-aware request', () => {
+      const response = [stages[0], stages[2], stages[3], stages[1]].map((item, i) => ({...item, position: i + 1}));
+      const pending = new Subject<RecruitmentStage[]>();
+      service.reorder.and.returnValue(pending);
+      drop(1, 3);
+      expect(service.reorder).toHaveBeenCalledOnceWith(10, 7, [101, 103, 104, 102], 0);
+      expect(component.process!.stages.map(item => item.id)).toEqual([101, 102, 103, 104]);
+      expect(component.canReorderStages).toBeFalse();
+      drop(2, 1);
+      expect(service.reorder.calls.count()).toBe(1);
+      pending.next(response);
+      expect(component.process!.stages.map(item => item.id)).toEqual([101, 103, 104, 102]);
+      expect(component.process!.process.draftRevision).toBe(1);
+    });
+
+    it('keeps the persisted ordering on failure and blocks stale revisions', () => {
+      service.reorder.and.returnValue(throwError(() => ({status: 409})));
+      drop(1, 3);
+      expect(component.process!.stages.map(item => item.id)).toEqual([101, 102, 103, 104]);
+      expect(component.process!.process.draftRevision).toBe(0);
+      expect(component.revisionConflict).toBeTrue();
+      drop(2, 1);
+      expect(service.reorder.calls.count()).toBe(1);
+    });
+
+    it('ignores no-op, outside, invalid and unauthorized drops', () => {
+      drop(1, 1);
+      drop(1, 3, false);
+      drop(-1, 3);
+      drop(1, 4);
+      component.canManage = false;
+      drop(1, 3);
+      component.canManage = true;
+      component.process!.process.status = 'ACTIVE';
+      drop(1, 3);
+      expect(service.reorder).not.toHaveBeenCalled();
+    });
+
+    it('keeps the accessible move buttons on the same ordering path', () => {
+      service.reorder.and.returnValue(of([stages[0], stages[2], stages[1], stages[3]]));
+      component.moveStage(1, 1);
+      expect(service.reorder).toHaveBeenCalledOnceWith(10, 7, [101, 103, 102, 104], 0);
+    });
+  });
 
   it('keeps the selected process highlighted while its detail is loading', () => {
     const pending = new Subject<RecruitmentDraft>();

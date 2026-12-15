@@ -1,4 +1,5 @@
 import { AfterViewChecked, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
@@ -19,7 +20,19 @@ type StageScreen = 'list' | 'create' | 'edit';
 @Component({
   selector: 'app-recrutamento',
   standalone: false,
-  templateUrl: './recrutamento.component.html'
+  templateUrl: './recrutamento.component.html',
+  styles: [`
+    .recruitment-stage-list.cdk-drop-list-dragging .recruitment-stage-row:not(.cdk-drag-placeholder) {
+      transition: transform 180ms ease;
+    }
+    .recruitment-stage-row.cdk-drag-placeholder { opacity: .3; }
+    .recruitment-stage-row.cdk-drag-preview { box-sizing: border-box; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+    .recruitment-stage-row.cdk-drag-animating { transition: transform 180ms ease; }
+    @media (prefers-reduced-motion: reduce) {
+      .recruitment-stage-list.cdk-drop-list-dragging .recruitment-stage-row:not(.cdk-drag-placeholder),
+      .recruitment-stage-row.cdk-drag-animating { transition: none; }
+    }
+  `]
 })
 export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly stageTypes = recruitmentStageTypes;
@@ -830,13 +843,31 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     });
   }
 
+  get canReorderStages(): boolean {
+    return this.canEdit && !this.loading && !this.revisionConflict && !this.hasUnsavedConfiguration
+      && this.adminSection === 'stages' && this.stageScreen === 'list'
+      && this.removeStageId === null && (this.process?.stages.length ?? 0) > 1;
+  }
+
+  trackStageById(_index: number, stage: RecruitmentStage): number { return stage.id; }
+
+  dropStage(event: Pick<CdkDragDrop<RecruitmentStage[]>, 'previousIndex' | 'currentIndex' | 'isPointerOverContainer' | 'container' | 'previousContainer'>): void {
+    if (!event.isPointerOverContainer || event.container !== event.previousContainer
+        || event.container.data !== this.process?.stages) return;
+    this.reorderStages(event.previousIndex, event.currentIndex);
+  }
+
   moveStage(index: number, delta: number): void {
-    if (!this.canEdit || !this.process || this.communityId === null) return;
+    this.reorderStages(index, index + delta);
+  }
+
+  private reorderStages(index: number, next: number): void {
+    if (!this.canReorderStages || !this.process || this.communityId === null) return;
     const stages = this.process.stages;
-    const next = index + delta;
-    if (next < 0 || next >= stages.length) return;
+    if (!Number.isInteger(index) || !Number.isInteger(next) || index === next
+        || index < 0 || index >= stages.length || next < 0 || next >= stages.length) return;
     const ordered = [...stages];
-    [ordered[index], ordered[next]] = [ordered[next], ordered[index]];
+    moveItemInArray(ordered, index, next);
     this.busy = true;
     this.error = '';
     const current = this.generation;
@@ -850,6 +881,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           this.confirmPublication = false;
           this.refreshPublicationCheck();
           this.busy = false;
+          this.notice = 'Ordem das etapas salva.';
         },
         error: error => {
           if (current !== this.generation) return;
