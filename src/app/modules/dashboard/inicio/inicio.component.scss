@@ -49,10 +49,17 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
 .responsibility-chevron { transition: transform 150ms ease; }
 .responsibility-chevron.is-expanded { transform: rotate(180deg); }
 #home-responsibilities-content[hidden] { display: none; }
-.responsibility-row { background: #faf7fc; }
-a.responsibility-row { background: #fdf9f0; }
-a.responsibility-row:hover { background: #f7eff9; }
-.responsibility-divider { border-top: 1px solid #eee5ed; padding-top: 0.75rem; }
+.responsibility-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  gap: 0.625rem;
+}
+.responsibility-recruitment { background: #faf7fc; }
+.responsibility-event { background: #fdf9f0; }
+.responsibility-heading { border-bottom: 1px solid rgba(90, 50, 105, .08); }
+.responsibility-items > .responsibility-item + .responsibility-item { border-top: 1px solid #eee5ed; }
+.responsibility-item:last-child { padding-bottom: 0.125rem; }
 /* Keep one main column until the available content (not viewport) fits more. */
 @container home (width < 1030px) {
   .profile-cover { height: 0.375rem; }
