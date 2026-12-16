@@ -36,9 +36,9 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   noticesError='';
   selected: DecisionApplicationDetail|null=null;
   evidence: DecisionStageEvidence|null=null;
-  objective: ObjectiveGradeSummary|null=null;
-  objectiveLoading=false;
-  objectiveError='';
+  /** Exam results by stage, loaded with the case so they show without a click. */
+  exams: Record<number,{summary:ObjectiveGradeSummary|null;loading:boolean;error:string}>={};
+  closingError='';
   objectiveConfirmed=false;
   expandedStageId:number|null=null;
   readonly applicationStatusLabel=recruitmentApplicationStatusLabel;
@@ -219,9 +219,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
           if (context!==this.contextGeneration || request!==this.detailGeneration) return;
           this.selected=data;
           this.detailLoading=false;
-          const activeExam=data.stages.find(stage=>stage.stageType==='AUTO_EVALUATION'
-            && stage.internalStatus==='AWAITING_CANDIDATE');
-          if(activeExam) this.openObjective(activeExam);
+          data.stages.filter(stage=>this.canInspectObjective(stage))
+            .forEach(stage=>this.openObjective(stage));
         },
         error: err => {
           if (context!==this.contextGeneration || request!==this.detailGeneration) return;
@@ -291,42 +290,44 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
       ['AWAITING_CANDIDATE','IN_PROGRESS','COMPLETED','BLOCKED','AWAITING_PUBLICATION'].includes(stage.internalStatus);
   }
 
-  toggleObjective(stage:DecisionStageSummary):void {
-    if(this.deciding) return;
-    if(this.expandedStageId===stage.stageId) {
-      this.evidenceGeneration++;
-      this.clearEvidence();
-    } else this.openObjective(stage);
-  }
-
   openObjective(stage:DecisionStageSummary):void {
     const selected=this.selected;
     if(!selected || this.communityId===null || this.deciding ||
       !selected.stages.some(s=>s.stageId===stage.stageId && this.canInspectObjective(s))) return;
     const communityId=this.communityId,applicationId=selected.application.id;
-    const context=this.contextGeneration,detail=this.detailGeneration,request=++this.evidenceGeneration;
-    this.clearEvidence();
-    this.expandedStageId=stage.stageId;
-    this.objectiveLoading=true;
+    const context=this.contextGeneration,detail=this.detailGeneration;
+    const current=()=>context===this.contextGeneration && detail===this.detailGeneration;
+    const exam={summary:null as ObjectiveGradeSummary|null,loading:true,error:''};
+    this.exams[stage.stageId]=exam;
     this.service.objectiveGrades(communityId,applicationId,stage.stageId)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: summary=>{
-          if(context!==this.contextGeneration || detail!==this.detailGeneration ||
-             request!==this.evidenceGeneration) return;
-          this.objectiveLoading=false;
+          if(!current()) return;
+          exam.loading=false;
           if(summary.applicationId!==applicationId || summary.stageId!==stage.stageId) {
-            this.objectiveError='Notas indisponíveis para esta etapa.';
+            exam.error='Notas indisponíveis para esta etapa.';
             return;
           }
-          this.objective=summary;
+          exam.summary=summary;
         },
         error: err=>{
-          if(context!==this.contextGeneration || detail!==this.detailGeneration ||
-             request!==this.evidenceGeneration) return;
-          this.objectiveLoading=false;
-          this.objectiveError=this.failure(err);
+          if(!current()) return;
+          exam.loading=false;
+          exam.error=this.failure(err);
         }
       });
+  }
+
+  /** Result of the exam the application is currently on: the one that can be closed. */
+  get objective():ObjectiveGradeSummary|null {
+    const stage=this.selected?.stages.find(s=>s.stageType==='AUTO_EVALUATION'
+      && s.internalStatus==='AWAITING_CANDIDATE');
+    return stage ? this.exams[stage.stageId]?.summary ?? null : null;
+  }
+
+  displayStatus(stage:DecisionStageSummary):string {
+    return this.exams[stage.stageId]?.summary?.finalizationStatus==='READY'
+      ? 'AWAITING_CONSOLIDATION' : stage.internalStatus;
   }
 
   objectiveStatusLabel(status:string):string {
@@ -342,7 +343,7 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
 
   get canFinalizeObjective():boolean {
     const objective=this.objective,selected=this.selected;
-    if(!objective || !selected || this.deciding || this.objectiveLoading ||
+    if(!objective || !selected || this.deciding ||
        !objective.provisional || objective.finalizationStatus!=='READY' ||
        objective.applicationId!==selected.application.id ||
        selected.application.internalStatus!=='IN_PROGRESS') return false;
@@ -362,15 +363,15 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
       stageId=this.objective.stageId,context=this.contextGeneration,detail=this.detailGeneration;
     this.deciding=true;
     this.detailError='';
-    this.objectiveError='';
+    this.closingError='';
     this.service.finalizeObjective(communityId,application.id,stageId)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: result=>{
           if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
           this.deciding=false;
           this.notice=result.applicationStatus==='AWAITING_PUBLICATION'
-            ? 'Prova consolidada. Resultado privado até publicação manual.'
-            : 'Prova consolidada. Próxima etapa liberada.';
+            ? 'Candidatura encerrada. Resultado privado até publicação manual.'
+            : 'Próxima etapa liberada.';
           this.open(application);
           this.loadQueue();
         },
@@ -378,8 +379,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
           if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
           this.deciding=false;
           this.objectiveConfirmed=false;
-          this.objectiveError=err.status===409
-            ? 'A situação da prova mudou. Atualize as notas antes de consolidar novamente.'
+          this.closingError=err.status===409
+            ? 'A situação da prova mudou. Atualize as notas antes de encerrar.'
             : this.failure(err);
         }
       });
@@ -462,6 +463,20 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.loadQueue();
   }
 
+  /** A failed exam, or the last stage, ends the selection for this person. */
+  get closesSelection():boolean {
+    const stages=this.selected?.stages??[];
+    const position=Math.max(0,...stages.map(stage=>stage.position));
+    const current=stages.find(stage=>stage.stageId===this.objective?.stageId);
+    // A decider may only receive their own stage, so "last" is only known to managers.
+    return !this.objective?.selected?.passed || !this.limitedAccess && current?.position===position;
+  }
+
+  get objectiveActionLabel():string {
+    if(!this.closesSelection) return this.limitedAccess?'Aprovar nesta etapa':'Avançar para a próxima etapa';
+    return this.objective?.selected?.passed?'Encerrar candidatura como aprovada':'Encerrar candidatura como reprovada';
+  }
+
   get candidateAnswerEntries(): {question:string;value:string}[] {
     return recruitmentAnswerEntries(this.selected?.candidateAnswers,this.selected?.candidateQuestions);
   }
@@ -473,10 +488,6 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   private clearEvidence(): void {
     this.expandedStageId=null;
     this.evidence=null;
-    this.objective=null;
-    this.objectiveLoading=false;
-    this.objectiveError='';
-    this.objectiveConfirmed=false;
     this.evidenceLoading=false;
     this.evidenceError='';
     this.outcome='APPROVE';
@@ -489,6 +500,9 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.detailLoading=false;
     this.detailError='';
     this.deciding=false;
+    this.exams={};
+    this.closingError='';
+    this.objectiveConfirmed=false;
     this.clearEvidence();
   }
 

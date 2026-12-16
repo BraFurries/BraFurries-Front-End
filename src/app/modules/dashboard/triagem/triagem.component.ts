@@ -19,6 +19,8 @@ export class TriagemComponent implements OnInit, OnDestroy {
   communityId: number | null = null;
   processes: ReviewableRecruitmentProcess[] = [];
   canManage = false;
+  /** Bumped by the header refresh so the pending lists reload too. */
+  refreshKey = 0;
   processId: number | null = null;
   queue: ReviewQueueItem[] = [];
   selected: ReviewApplication | null = null;
@@ -130,6 +132,11 @@ export class TriagemComponent implements OnInit, OnDestroy {
     this.loadQueue(this.queue[this.queue.length - 1].id);
   }
 
+  refreshAll(): void {
+    this.refreshKey++;
+    this.loadProcesses();
+  }
+
   /** `stageId` opens the reviewer's form for that stage once the case loads. */
   detail(item: Pick<ReviewQueueItem, 'id'>, stageId?: number): void {
     if (this.communityId === null || this.busy) return;
@@ -187,6 +194,10 @@ export class TriagemComponent implements OnInit, OnDestroy {
   readonly applicationStatusClass = recruitmentApplicationStatusClass;
   readonly stageStatusClass = recruitmentStageStatusClass;
   readonly stageMarkerClass = recruitmentStageMarkerClass;
+
+  displayStatus(progress: { internalStatus: string | null; examClosed?: boolean }): string {
+    return progress.examClosed ? 'AWAITING_CONSOLIDATION' : progress.internalStatus ?? '';
+  }
 
   canAssess(stage: ReviewStage): boolean {
     return !!this.selected?.stages.some(item => item.stageId === stage.stageId) && stage.stageType !== 'AUTO_EVALUATION' &&

@@ -50,7 +50,7 @@ const applicationStatuses: Readonly<Record<string, string>> = {
 };
 
 const stageStatuses: Readonly<Record<string, string>> = {
-  PENDING: 'Pendente', IN_PROGRESS: 'Em andamento', AWAITING_CANDIDATE: 'Aguardando candidato',
+  PENDING: 'Pendente', IN_PROGRESS: 'Em andamento', AWAITING_CANDIDATE: 'Aguardando candidato', AWAITING_CONSOLIDATION: 'Prova encerrada',
   AWAITING_REVIEW: 'Aguardando avaliação', AWAITING_PUBLICATION: 'Aguardando publicação',
   COMPLETED: 'Concluída', SKIPPED: 'Ignorada', BLOCKED: 'Bloqueada'
 };
@@ -98,7 +98,7 @@ export function recruitmentStageStatusClass(status:string|null):string {
   switch(status) {
     case 'COMPLETED': return 'bg-green-50 text-green-800';
     case 'IN_PROGRESS': case 'AWAITING_CANDIDATE': case 'AWAITING_REVIEW': return 'bg-purple-50 text-braPurple';
-    case 'AWAITING_PUBLICATION': case 'BLOCKED': return 'bg-amber-50 text-amber-800';
+    case 'AWAITING_PUBLICATION': case 'BLOCKED': case 'AWAITING_CONSOLIDATION': return 'bg-amber-50 text-amber-800';
     default: return 'bg-gray-100 text-gray-600';
   }
 }
@@ -107,7 +107,7 @@ export function recruitmentStageMarkerClass(status:string|null):string {
   switch(status) {
     case 'COMPLETED': return 'border-green-200 bg-green-50 text-green-700';
     case 'IN_PROGRESS': case 'AWAITING_CANDIDATE': case 'AWAITING_REVIEW': return 'border-braPurple/30 bg-purple-50 text-braPurple';
-    case 'AWAITING_PUBLICATION': case 'BLOCKED': return 'border-amber-200 bg-amber-50 text-amber-800';
+    case 'AWAITING_PUBLICATION': case 'BLOCKED': case 'AWAITING_CONSOLIDATION': return 'border-amber-200 bg-amber-50 text-amber-800';
     default: return 'border-gray-200 bg-white text-gray-500';
   }
 }

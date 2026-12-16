@@ -38,6 +38,7 @@ export interface ReviewStage {
 }
 
 export interface ReviewStageProgress {
+  examClosed?: boolean;
   stageId: number;
   position: number;
   publicName: string;
