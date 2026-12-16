@@ -1,25 +1,25 @@
-<main class="profile-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-archivo text-gray-800">
-  <div class="profile-scroll flex min-h-0 flex-1 flex-col overflow-y-auto custom-scrollbar">
-    <header class="profile-header">
+<main class="profile-shell flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-archivo text-gray-800 bg-[#f9f6f8]">
+  <div class="profile-scroll flex min-h-0 flex-1 flex-col overflow-y-auto custom-scrollbar overscroll-y-contain">
+    <header class="profile-header shrink-0 border-b border-[#e8dce8] px-4 py-3.5">
       <h1 class="font-amaranth text-2xl font-bold text-braDark sm:text-3xl">Meu perfil</h1>
     </header>
-    <div class="profile-content">
+    <div class="profile-content grid w-full min-w-0 gap-4 px-3 pt-4 pb-8">
       <div *ngIf="profileLoading" role="status" class="profile-panel p-5 text-sm text-gray-600">Carregando seu perfil...</div>
       <div *ngIf="profileError" role="alert" class="profile-panel border-red-200 bg-red-50 p-5 text-sm text-red-700">{{ profileError }}</div>
 
-      <section *ngIf="profile as member" class="profile-hero profile-panel" aria-label="Meu perfil">
+      <section *ngIf="profile as member" class="profile-hero profile-panel overflow-hidden" aria-label="Meu perfil">
         <div class="profile-cover" aria-hidden="true"></div>
-        <div class="profile-hero-body">
-          <div class="profile-avatar">
-            <img *ngIf="member.profileImageUrl; else avatarFallback" [src]="member.profileImageUrl" [alt]="member.displayName || member.username || 'Avatar do perfil'" />
+        <div class="profile-hero-body grid items-start gap-x-4 gap-y-3 px-4 pb-4">
+          <div class="profile-avatar relative -mt-9 grid h-[5.25rem] w-[5.25rem] place-items-center overflow-hidden rounded-full border-4 border-white bg-braPurple font-amaranth text-[2rem] font-bold text-white shadow-md">
+            <img *ngIf="member.profileImageUrl; else avatarFallback" [src]="member.profileImageUrl" class="h-full w-full object-cover" [alt]="member.displayName || member.username || 'Avatar do perfil'" />
             <ng-template #avatarFallback><span>{{ profileInitial() }}</span></ng-template>
           </div>
-          <div class="profile-identity min-w-0">
+          <div class="profile-identity min-w-0 pt-3.5">
             <div class="profile-primary min-w-0">
-            <div *ngIf="!editingDisplayName; else displayNameEditor" class="profile-name-row">
+            <div *ngIf="!editingDisplayName; else displayNameEditor" class="profile-name-row flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <h2 class="min-w-0 break-words font-amaranth text-2xl font-bold leading-tight text-braDark sm:text-3xl">{{ member.displayName || member.username || 'Perfil' }}</h2>
-              <button type="button" class="profile-small-action" (click)="startDisplayNameEdit()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg> Editar nome
+              <button type="button" class="profile-small-action inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl border border-[#eadfec] bg-white px-3 py-2 text-[.8125rem] font-bold leading-tight text-braPurple hover:border-[#b68ac1] hover:bg-[#faf5fc] disabled:cursor-not-allowed disabled:opacity-50" (click)="startDisplayNameEdit()">
+                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg> Editar nome
               </button>
             </div>
             <ng-template #displayNameEditor>
@@ -30,35 +30,35 @@
                 <p *ngIf="displayNameError" role="alert" class="w-full text-xs text-red-700">{{ displayNameError }}</p>
               </div>
             </ng-template>
-            <div class="profile-meta">
-              <span *ngIf="member.birthday" class="profile-chip">🎂 {{ member.birthday | date:'longDate' }}</span>
-              <span class="profile-chip profile-chip-purple">🐾 {{ member.communityCount }} comunidade{{ member.communityCount === 1 ? '' : 's' }}</span>
+            <div class="profile-meta mt-3 flex min-w-0 flex-wrap items-center gap-2">
+              <span *ngIf="member.birthday" class="profile-chip inline-flex max-w-full items-center rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-600 [overflow-wrap:anywhere]">🎂 {{ member.birthday | date:'longDate' }}</span>
+              <span class="profile-chip profile-chip-purple inline-flex max-w-full items-center rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-600 [overflow-wrap:anywhere]">🐾 {{ member.communityCount }} comunidade{{ member.communityCount === 1 ? '' : 's' }}</span>
             </div>
             </div>
             <div class="profile-connections min-w-0">
-            <p *ngIf="member.firstKnownCommunity.state === 'AVAILABLE'" class="profile-first-community">
+            <p *ngIf="member.firstKnownCommunity.state === 'AVAILABLE'" class="profile-first-community mt-2.5 break-words text-[.8125rem] leading-relaxed text-gray-600">
               <span class="font-semibold">Vínculo comunitário mais antigo registrado:</span> {{ member.firstKnownCommunity.communityName }} · {{ member.firstKnownCommunity.memberSince | date:'shortDate' }}
             </p>
-            <div class="profile-socials">
-              <ng-container *ngIf="member.discord.state === 'AVAILABLE'; else discordAmbiguous"><span class="profile-chip profile-chip-discord">Discord: {{ accountLabel(member.discord) }}</span></ng-container>
-              <ng-template #discordAmbiguous><span *ngIf="member.discord.state === 'AMBIGUOUS'" class="profile-chip">Discord: vínculo não pôde ser determinado</span></ng-template>
+            <div class="profile-socials mt-3 flex min-w-0 flex-wrap items-center gap-2">
+              <ng-container *ngIf="member.discord.state === 'AVAILABLE'; else discordAmbiguous"><span class="profile-chip profile-chip-discord inline-flex max-w-full items-center rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-600 [overflow-wrap:anywhere]">Discord: {{ accountLabel(member.discord) }}</span></ng-container>
+              <ng-template #discordAmbiguous><span *ngIf="member.discord.state === 'AMBIGUOUS'" class="profile-chip inline-flex max-w-full items-center rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-600 [overflow-wrap:anywhere]">Discord: vínculo não pôde ser determinado</span></ng-template>
               <button *ngIf="member.discord.state !== 'AVAILABLE' && !discordLinkPreview"
                       type="button" (click)="startDiscordLink()" [disabled]="discordLinkStarting || discordLinkLoading"
                       class="min-h-11 rounded-xl bg-[#5865F2] px-3 py-2 text-sm font-bold text-white hover:brightness-95 disabled:opacity-60">
                 {{ discordLinkStarting ? 'Abrindo Discord...' : 'Conectar Discord' }}
               </button>
-              <ng-container *ngIf="member.telegram.state === 'AVAILABLE'; else telegramAmbiguous"><span class="profile-chip profile-chip-telegram">Telegram: {{ accountLabel(member.telegram) }}</span></ng-container>
-              <ng-template #telegramAmbiguous><span *ngIf="member.telegram.state === 'AMBIGUOUS'" class="profile-chip">Telegram: vínculo não pôde ser determinado</span></ng-template>
+              <ng-container *ngIf="member.telegram.state === 'AVAILABLE'; else telegramAmbiguous"><span class="profile-chip profile-chip-telegram inline-flex max-w-full items-center rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-600 [overflow-wrap:anywhere]">Telegram: {{ accountLabel(member.telegram) }}</span></ng-container>
+              <ng-template #telegramAmbiguous><span *ngIf="member.telegram.state === 'AMBIGUOUS'" class="profile-chip inline-flex max-w-full items-center rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-600 [overflow-wrap:anywhere]">Telegram: vínculo não pôde ser determinado</span></ng-template>
             </div>
             </div>
           </div>
-          <div class="profile-photo-actions">
+          <div class="profile-photo-actions flex min-w-0 flex-wrap items-center gap-2">
             <input #profileImageInput type="file" class="hidden" accept="image/jpeg,image/png,image/webp" [disabled]="profileImageUploading || profileImageDeleting" (change)="onProfileImageSelected($event)" />
-            <button type="button" class="profile-small-action" [disabled]="profileImageUploading || profileImageDeleting" (click)="profileImageInput.click()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-4-4-6 7"/></svg>
+            <button type="button" class="profile-small-action inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl border border-[#eadfec] bg-white px-3 py-2 text-[.8125rem] font-bold leading-tight text-braPurple hover:border-[#b68ac1] hover:bg-[#faf5fc] disabled:cursor-not-allowed disabled:opacity-50" [disabled]="profileImageUploading || profileImageDeleting" (click)="profileImageInput.click()">
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-4-4-6 7"/></svg>
               {{ profileImageUploading ? 'Enviando foto...' : 'Alterar foto' }}
             </button>
-            <button *ngIf="member.profileImageUrl" type="button" class="profile-small-action profile-danger" [disabled]="profileImageUploading || profileImageDeleting" (click)="removeProfileImage()">{{ profileImageDeleting ? 'Removendo foto...' : 'Remover foto' }}</button>
+            <button *ngIf="member.profileImageUrl" type="button" class="profile-small-action profile-danger inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl border border-[#eadfec] bg-white px-3 py-2 text-[.8125rem] font-bold leading-tight text-braPurple hover:border-[#b68ac1] hover:bg-[#faf5fc] disabled:cursor-not-allowed disabled:opacity-50" [disabled]="profileImageUploading || profileImageDeleting" (click)="removeProfileImage()">{{ profileImageDeleting ? 'Removendo foto...' : 'Remover foto' }}</button>
             <p *ngIf="profileImageError" role="alert" class="w-full text-xs text-red-700">{{ profileImageError }}</p>
           </div>
         </div>
@@ -66,34 +66,34 @@
 
       <section class="profile-panel security-panel" aria-labelledby="profile-security-title">
         <h2 id="profile-security-title">
-          <button type="button" class="security-toggle" (click)="toggleSecurity()" [attr.aria-expanded]="securityExpanded"
+          <button type="button" class="security-toggle grid w-full min-h-[4.5rem] items-center gap-x-3 gap-y-1.5 rounded-2xl px-4 py-3.5 hover:bg-[#fcf8fc]" (click)="toggleSecurity()" [attr.aria-expanded]="securityExpanded"
                   aria-controls="profile-security-content" [disabled]="socialLoginChanging || localEmailProofSaving || discordLinkConfirming || discordLinkConsolidating">
-            <span class="section-icon section-icon-purple" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span class="section-icon section-icon-purple inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base bg-[#f3e9f8] text-braPurple" aria-hidden="true">
+              <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
             </span>
             <span class="min-w-0 flex-1 text-left">
               <span class="block font-amaranth text-xl font-bold text-braDark">Segurança da conta</span>
               <span class="block text-sm text-gray-600">Métodos de login e verificação de e-mail</span>
             </span>
-            <span *ngIf="localEmailProof as proof" class="security-status" [class.security-status-warning]="!proof.verified">{{ proof.verified ? 'E-mail verificado' : 'E-mail a confirmar' }}</span>
-            <span *ngIf="!localEmailProof && localEmailProofError" class="security-status security-status-warning">Verificação indisponível</span>
-            <svg class="security-chevron" [class.is-expanded]="securityExpanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            <span *ngIf="localEmailProof as proof" class="security-status justify-self-start rounded-lg bg-green-50 px-2 py-1 text-xs font-semibold leading-tight text-green-800" [class.security-status-warning]="!proof.verified">{{ proof.verified ? 'E-mail verificado' : 'E-mail a confirmar' }}</span>
+            <span *ngIf="!localEmailProof && localEmailProofError" class="security-status security-status-warning justify-self-start rounded-lg bg-green-50 px-2 py-1 text-xs font-semibold leading-tight text-green-800">Verificação indisponível</span>
+            <svg class="security-chevron h-5 w-5 text-braPurple transition-transform" [class.is-expanded]="securityExpanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
         </h2>
-        <div id="profile-security-content" class="security-details" [hidden]="!securityExpanded">
+        <div id="profile-security-content" class="security-details grid gap-4 border-t border-[#eee5ed] p-4 break-words" [hidden]="!securityExpanded">
           <ng-container *ngIf="securityExpanded">
         <p class="text-sm text-gray-600">
           Desativar um login pelo Google ou Discord <strong>não apaga seu vínculo comunitário</strong>,
           permissões ou histórico. Você continuará podendo entrar com e-mail e senha BraFurries.
         </p>
-          <div class="security-password">
+          <div class="security-password grid items-center gap-2 rounded-xl border border-[#eee5ed] bg-[#fbf8fc] p-3.5">
         <label class="block text-xs font-semibold text-gray-700" for="social-login-password">
           Confirme sua senha BraFurries para alterar um método
         </label>
         <input id="social-login-password" type="password" [(ngModel)]="socialLoginPassword"
                autocomplete="current-password" [disabled]="socialLoginChanging" maxlength="256"
                placeholder="Senha da conta BraFurries"
-               class="w-full rounded-xl border border-gray-300 px-4 py-2 text-sm" />
+               class="w-full rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm" />
           </div>
         <p *ngIf="googleLoginError" role="alert" class="text-sm text-red-700">{{ googleLoginError }}</p>
         <div *ngIf="googleLoginTicket && hasDisabledSocialLogin('google')" class="rounded-xl border border-braPurple/30 p-4 space-y-3">
@@ -103,7 +103,7 @@
           </p>
           <button type="button" (click)="reenableGoogleLogin()"
                   [disabled]="socialLoginChanging || !socialLoginPassword"
-                  class="rounded-lg bg-braPurple px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                  class="rounded-lg bg-braPurple px-4 py-2 text-xs font-bold text-white disabled:opacity-50 max-w-full break-words">
             {{ socialLoginChanging ? 'Reativando...' : 'Reativar login com Google' }}
           </button>
         </div>
@@ -117,7 +117,7 @@
         </p>
         <button type="button" (click)="confirmGoogleConnection()"
                 [disabled]="socialLoginChanging || !socialLoginPassword"
-                class="px-4 py-2 rounded-xl bg-braDark text-white font-semibold disabled:opacity-50">
+                class="px-4 py-2 rounded-xl bg-braDark text-white font-semibold disabled:opacity-50 max-w-full break-words">
           {{ socialLoginChanging ? 'Conectando...' : 'Confirmar vínculo com Google' }}
         </button>
       </section>
@@ -177,29 +177,29 @@
           <button *ngIf="verified.status === 'CONNECT_READY' && hasDisabledSocialLogin('discord')"
                   type="button" (click)="reenableDiscordLogin()"
                   [disabled]="socialLoginChanging || !socialLoginPassword"
-                  class="rounded-xl bg-[#5865F2] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                  class="rounded-xl bg-[#5865F2] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50 max-w-full break-words">
             {{ socialLoginChanging ? 'Reativando...' : 'Reativar login com Discord' }}
           </button>
           <button *ngIf="verified.status === 'CONNECT_READY' && !hasDisabledSocialLogin('discord')" type="button" (click)="confirmDiscordLink()"
                   [disabled]="discordLinkConfirming || discordLinkConsolidating"
-                  class="rounded-xl bg-[#5865F2] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                  class="rounded-xl bg-[#5865F2] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50 max-w-full break-words">
             {{ discordLinkConfirming ? 'Conectando...' : 'Conectar Discord' }}
           </button>
           <button *ngIf="canConsolidateDiscord" type="button" (click)="consolidateDiscordAccounts()"
                   [disabled]="!discordHistoryOwnerConsent || discordLinkConsolidating || discordLinkConfirming"
-                  class="rounded-xl bg-[#5865F2] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                  class="rounded-xl bg-[#5865F2] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50 max-w-full break-words">
             {{ discordLinkConsolidating ? 'Unificando...' : 'Unificar contas' }}
           </button>
           <button type="button" (click)="cancelDiscordLink()"
                   [disabled]="discordLinkConfirming || discordLinkConsolidating"
-                  class="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-700 disabled:opacity-50">
+                  class="rounded-xl border border-gray-300 px-5 py-2.5 text-sm font-bold text-gray-700 disabled:opacity-50 max-w-full break-words">
             {{ discordConflictNeedsReview ? 'Fechar' : 'Cancelar' }}
           </button>
         </div>
       </section>
 
-          <div class="security-columns">
-            <div class="security-group">
+          <div class="security-columns grid items-start gap-3.5">
+            <div class="security-group grid min-w-0 gap-3">
               <h3 class="font-amaranth text-lg font-bold text-braDark">E-mail BraFurries</h3>
         <p *ngIf="localEmailProofLoading" class="text-sm text-gray-500">Verificando e-mail BraFurries...</p>
         <div *ngIf="localEmailProof as proof" class="rounded-xl border border-gray-200 p-4 space-y-3">
@@ -224,7 +224,7 @@
             </p>
             <button type="button" (click)="requestLocalEmailProof()"
                     [disabled]="localEmailProofSaving || !socialLoginPassword || !localEmailDraft.trim()"
-                    class="rounded-lg bg-braPurple px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                    class="rounded-lg bg-braPurple px-4 py-2 text-xs font-bold text-white disabled:opacity-50 max-w-full break-words">
               {{ localEmailProofSaving ? 'Enviando...' : 'Enviar confirmação do e-mail' }}
             </button>
           </ng-container>
@@ -233,7 +233,7 @@
           {{ localEmailProofError }}
         </p>
             </div>
-            <div class="security-group">
+            <div class="security-group grid min-w-0 gap-3">
               <h3 class="font-amaranth text-lg font-bold text-braDark">Métodos de login</h3>
         <p *ngIf="socialLoginsLoading" class="text-sm text-gray-500">Consultando métodos de acesso...</p>
         <p *ngIf="socialLoginsError" role="alert" class="text-sm font-semibold text-red-700">{{ socialLoginsError }}</p>
@@ -246,18 +246,18 @@
           </div>
           <button *ngIf="identity.loginEnabled" type="button" (click)="disableSocialLogin(identity)"
                   [disabled]="socialLoginChanging || !socialLoginPassword"
-                  class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">
+                  class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50 max-w-full break-words">
             {{ socialLoginChanging ? 'Alterando...' : 'Desativar login' }}
           </button>
           <button *ngIf="!identity.loginEnabled && identity.provider === 'google' && !googleLoginTicket"
                   type="button" (click)="startGoogleLoginReactivation()"
                   [disabled]="googleLoginStarting || socialLoginChanging"
-                  class="rounded-lg bg-braPurple px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+                  class="rounded-lg bg-braPurple px-3 py-2 text-xs font-bold text-white disabled:opacity-50 max-w-full break-words">
             {{ googleLoginStarting ? 'Abrindo Google...' : 'Comprovar Google para reativar' }}
           </button>
           <button *ngIf="!identity.loginEnabled && identity.provider === 'discord' && !discordLinkPreview"
                   type="button" (click)="startDiscordLink()" [disabled]="discordLinkStarting || socialLoginChanging"
-                  class="rounded-lg bg-[#5865F2] px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+                  class="rounded-lg bg-[#5865F2] px-3 py-2 text-xs font-bold text-white disabled:opacity-50 max-w-full break-words">
             Comprovar Discord para reativar
           </button>
         </div>
@@ -267,7 +267,7 @@
         <button *ngIf="!socialLoginsLoading && !hasSocialLogin('google') && !googleLoginTicket"
                 type="button" (click)="startGoogleConnection()"
                 [disabled]="googleLoginStarting || socialLoginChanging"
-                class="px-4 py-2 text-sm font-bold rounded-xl bg-braDark text-white disabled:opacity-50">
+                class="px-4 py-2 text-sm font-bold rounded-xl bg-braDark text-white disabled:opacity-50 max-w-full break-words">
           {{ googleLoginStarting ? 'Abrindo Google...' : 'Conectar Google a esta conta' }}
         </button>
         <p *ngIf="!socialLoginsLoading && !hasSocialLogin('google')"
@@ -287,11 +287,11 @@
           <p class="mt-2 text-sm text-gray-600">Você ainda não possui vínculos comunitários registrados.</p>
         </section>
         <ng-container *ngIf="member.communities.length > 0">
-          <section class="profile-panel community-selector" aria-labelledby="profile-community-title">
+          <section class="profile-panel community-selector flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4" aria-labelledby="profile-community-title">
             <div class="min-w-0">
               <h2 id="profile-community-title" class="font-amaranth text-xl font-bold text-braDark sm:text-2xl">Minha jornada nas comunidades</h2>
             </div>
-            <div class="community-select-control">
+            <div class="community-select-control grid min-w-0 gap-1.5">
               <label for="profile-community" class="block text-xs font-semibold text-gray-600">Comunidade</label>
               <select id="profile-community" [ngModel]="selectedCommunityId" (ngModelChange)="selectCommunity($event)" class="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-braDark">
                 <option *ngFor="let community of member.communities" [ngValue]="community.communityId">{{ community.communityName }}</option>
@@ -302,47 +302,47 @@
           <div *ngIf="contextError" role="alert" class="profile-panel border-red-200 bg-red-50 p-5 text-sm text-red-700">{{ contextError }}</div>
 
           <ng-container *ngIf="context as data">
-            <div class="community-data-grid">
-              <section class="profile-panel data-card journey-card">
-                <h3 class="data-title"><span class="section-icon section-icon-purple" aria-hidden="true">📅</span> Minha jornada</h3>
+            <div class="community-data-grid grid gap-3.5">
+              <section class="profile-panel data-card journey-card p-4 break-words">
+                <h3 class="data-title mb-3.5 flex min-w-0 items-center gap-2.5 font-amaranth text-lg font-bold leading-tight text-braDark"><span class="section-icon section-icon-purple inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base bg-[#f3e9f8] text-braPurple" aria-hidden="true">📅</span> Minha jornada</h3>
                 <ng-container [ngSwitch]="data.membership.state">
-                  <dl *ngSwitchCase="'AVAILABLE'" class="journey-list">
-                    <div *ngIf="data.membership.memberSince"><dt>Membro desde</dt><dd>{{ data.membership.memberSince | date:'shortDate' }}</dd></div>
-                    <div *ngIf="data.membership.lastJoinDate"><dt>Última entrada registrada</dt><dd>{{ data.membership.lastJoinDate | date:'shortDate' }}</dd></div>
-                    <div *ngIf="data.membership.approved !== null"><dt>Aprovado</dt><dd>{{ data.membership.approved ? 'Sim' : 'Não' }}</dd></div>
-                    <div *ngIf="data.membership.approvedAt"><dt>Aprovado em</dt><dd>{{ data.membership.approvedAt | date:'shortDate' }}</dd></div>
-                    <div *ngIf="data.membership.present !== null"><dt>Status</dt><dd>{{ data.membership.present ? 'Presente' : (data.membership.leftAt ? 'Saiu' : 'Não informado') }}</dd></div>
-                    <div *ngIf="data.membership.vip || data.membership.partner"><dt>Vínculos</dt><dd class="flex flex-wrap justify-end gap-1"><span *ngIf="data.membership.vip" class="profile-chip profile-chip-purple">VIP</span><span *ngIf="data.membership.partner" class="profile-chip profile-chip-purple">Parceiro</span></dd></div>
+                  <dl *ngSwitchCase="'AVAILABLE'" class="journey-list grid gap-2.5 text-sm">
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[#f0edf0] pb-2.5 last:border-0 last:pb-0" *ngIf="data.membership.memberSince"><dt class="min-w-0 text-gray-600">Membro desde</dt><dd class="min-w-0 text-right font-semibold text-braDark">{{ data.membership.memberSince | date:'shortDate' }}</dd></div>
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[#f0edf0] pb-2.5 last:border-0 last:pb-0" *ngIf="data.membership.lastJoinDate"><dt class="min-w-0 text-gray-600">Última entrada registrada</dt><dd class="min-w-0 text-right font-semibold text-braDark">{{ data.membership.lastJoinDate | date:'shortDate' }}</dd></div>
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[#f0edf0] pb-2.5 last:border-0 last:pb-0" *ngIf="data.membership.approved !== null"><dt class="min-w-0 text-gray-600">Aprovado</dt><dd class="min-w-0 text-right font-semibold text-braDark">{{ data.membership.approved ? 'Sim' : 'Não' }}</dd></div>
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[#f0edf0] pb-2.5 last:border-0 last:pb-0" *ngIf="data.membership.approvedAt"><dt class="min-w-0 text-gray-600">Aprovado em</dt><dd class="min-w-0 text-right font-semibold text-braDark">{{ data.membership.approvedAt | date:'shortDate' }}</dd></div>
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[#f0edf0] pb-2.5 last:border-0 last:pb-0" *ngIf="data.membership.present !== null"><dt class="min-w-0 text-gray-600">Status</dt><dd class="min-w-0 text-right font-semibold text-braDark">{{ data.membership.present ? 'Presente' : (data.membership.leftAt ? 'Saiu' : 'Não informado') }}</dd></div>
+                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[#f0edf0] pb-2.5 last:border-0 last:pb-0" *ngIf="data.membership.vip || data.membership.partner"><dt class="min-w-0 text-gray-600">Vínculos</dt><dd class="flex min-w-0 flex-wrap justify-end gap-1 text-right font-semibold text-braDark"><span *ngIf="data.membership.vip" class="profile-chip profile-chip-purple inline-flex max-w-full items-center rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-600 [overflow-wrap:anywhere]">VIP</span><span *ngIf="data.membership.partner" class="profile-chip profile-chip-purple inline-flex max-w-full items-center rounded-lg bg-gray-100 px-2.5 py-1.5 text-xs font-semibold leading-tight text-gray-600 [overflow-wrap:anywhere]">Parceiro</span></dd></div>
                   </dl>
                   <p *ngSwitchCase="'AMBIGUOUS'" class="text-sm text-gray-600">Não foi possível determinar estes dados com segurança.</p><p *ngSwitchDefault class="text-sm text-gray-600">Sem registros nesta comunidade.</p>
                 </ng-container>
               </section>
-              <section class="profile-panel data-card progression-card">
-                <h3 class="data-title"><span class="section-icon section-icon-cyan" aria-hidden="true">✨</span> Progressão</h3>
+              <section class="profile-panel data-card progression-card p-4 break-words">
+                <h3 class="data-title mb-3.5 flex min-w-0 items-center gap-2.5 font-amaranth text-lg font-bold leading-tight text-braDark"><span class="section-icon section-icon-cyan inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base bg-[#ecf8fa] text-[#176a8a]" aria-hidden="true">✨</span> Progressão</h3>
                 <ng-container [ngSwitch]="data.progression.state">
-                  <div *ngSwitchCase="'AVAILABLE'" class="metric-body"><p class="metric-value font-amaranth text-braPurple">Nível {{ data.progression.level }}</p><p class="text-sm text-gray-600">{{ data.progression.totalXp }} XP total</p></div>
+                  <div *ngSwitchCase="'AVAILABLE'" class="metric-body grid gap-1.5"><p class="metric-value font-amaranth text-braPurple font-bold leading-tight break-words">Nível {{ data.progression.level }}</p><p class="text-sm text-gray-600">{{ data.progression.totalXp }} XP total</p></div>
                   <p *ngSwitchCase="'AMBIGUOUS'" class="text-sm text-gray-600">Não foi possível determinar a progressão com segurança.</p><p *ngSwitchDefault class="text-sm text-gray-600">Sem dados de progressão nesta comunidade.</p>
                 </ng-container>
               </section>
-              <section class="profile-panel data-card economy-card">
-                <h3 class="data-title"><span class="section-icon section-icon-amber" aria-hidden="true">💰</span> Economia local</h3>
+              <section class="profile-panel data-card economy-card p-4 break-words">
+                <h3 class="data-title mb-3.5 flex min-w-0 items-center gap-2.5 font-amaranth text-lg font-bold leading-tight text-braDark"><span class="section-icon section-icon-amber inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base bg-amber-50 text-amber-800" aria-hidden="true">💰</span> Economia local</h3>
                 <ng-container [ngSwitch]="data.economy.state">
-                  <p *ngSwitchCase="'AVAILABLE'" class="metric-value font-amaranth text-amber-800">{{ data.economy.balance }}</p>
+                  <p *ngSwitchCase="'AVAILABLE'" class="metric-value font-amaranth text-amber-800 font-bold leading-tight break-words">{{ data.economy.balance }}</p>
                   <p *ngSwitchCase="'AMBIGUOUS'" class="text-sm text-gray-600">Dados de economia indisponíveis com segurança.</p><p *ngSwitchDefault class="text-sm text-gray-600">Sem dados de economia nesta comunidade.</p>
                 </ng-container>
               </section>
-              <section class="profile-panel data-card moderation-card">
-                <h3 class="data-title"><span class="section-icon section-icon-purple" aria-hidden="true">🛡️</span> Moderação</h3>
-                <div class="moderation-summary">
-                  <div><p class="text-xs font-semibold text-gray-600">Advertências</p><p class="font-amaranth text-xl font-bold text-braDark">{{ data.moderation.activeWarnings }} <span class="font-archivo text-xs font-normal text-gray-600">ativas</span></p><p class="text-xs text-gray-600">{{ data.moderation.totalWarnings }} no total</p></div>
-                  <div><p class="text-xs font-semibold text-gray-600">Bans</p><p class="font-amaranth text-xl font-bold text-braDark">{{ data.moderation.activeBans }} <span class="font-archivo text-xs font-normal text-gray-600">ativos</span></p><p class="text-xs text-gray-600">{{ data.moderation.totalBans }} no total</p></div>
+              <section class="profile-panel data-card moderation-card p-4 break-words">
+                <h3 class="data-title mb-3.5 flex min-w-0 items-center gap-2.5 font-amaranth text-lg font-bold leading-tight text-braDark"><span class="section-icon section-icon-purple inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base bg-[#f3e9f8] text-braPurple" aria-hidden="true">🛡️</span> Moderação</h3>
+                <div class="moderation-summary grid grid-cols-2 gap-3">
+                  <div class="rounded-xl bg-[#f9f6fa] p-3"><p class="text-xs font-semibold text-gray-600">Advertências</p><p class="font-amaranth text-xl font-bold text-braDark">{{ data.moderation.activeWarnings }} <span class="font-archivo text-xs font-normal text-gray-600">ativas</span></p><p class="text-xs text-gray-600">{{ data.moderation.totalWarnings }} no total</p></div>
+<div class="rounded-xl bg-[#f9f6fa] p-3"><p class="text-xs font-semibold text-gray-600">Bans</p><p class="font-amaranth text-xl font-bold text-braDark">{{ data.moderation.activeBans }} <span class="font-archivo text-xs font-normal text-gray-600">ativos</span></p><p class="text-xs text-gray-600">{{ data.moderation.totalBans }} no total</p></div>
                 </div>
               </section>
-              <section class="profile-panel data-card inventory-card">
-                <h3 class="data-title"><span class="section-icon section-icon-purple" aria-hidden="true">🎒</span> Inventário</h3>
+              <section class="profile-panel data-card inventory-card p-4 break-words">
+                <h3 class="data-title mb-3.5 flex min-w-0 items-center gap-2.5 font-amaranth text-lg font-bold leading-tight text-braDark"><span class="section-icon section-icon-purple inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base bg-[#f3e9f8] text-braPurple" aria-hidden="true">🎒</span> Inventário</h3>
                 <p *ngIf="data.inventory.length === 0" class="text-sm text-gray-600">Nenhum item registrado nesta comunidade.</p>
-                <div *ngIf="data.inventory.length" class="inventory-grid">
-                  <div *ngFor="let item of data.inventory" class="inventory-item">
+                <div *ngIf="data.inventory.length" class="inventory-grid grid gap-2.5">
+                  <div *ngFor="let item of data.inventory" class="inventory-item flex min-w-0 items-center gap-3 rounded-xl border border-[#f0edf0] bg-[#faf9fb] p-2.5">
                     <img *ngIf="item.imageUrl" [src]="item.imageUrl" [alt]="item.name" class="h-11 w-11 shrink-0 rounded-lg object-cover" />
                     <div *ngIf="!item.imageUrl" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-purple-50 text-braPurple" aria-hidden="true">◆</div>
                     <div class="min-w-0"><p class="break-words text-sm font-bold text-braDark">{{ item.name }} <span *ngIf="item.quantity !== null">×{{ item.quantity }}</span></p><p *ngIf="item.validUntil" class="text-xs text-gray-600">Válido até {{ item.validUntil | date:'shortDate' }}</p><p *ngIf="item.service" class="text-xs text-braPurple">Serviço</p></div>
@@ -350,21 +350,21 @@
                 </div>
               </section>
             </div>
-            <section class="profile-panel data-card history-card">
-              <h3 class="data-title"><span class="section-icon section-icon-purple" aria-hidden="true">📋</span> Histórico de moderação</h3>
+            <section class="profile-panel data-card history-card p-4 break-words">
+              <h3 class="data-title mb-3.5 flex min-w-0 items-center gap-2.5 font-amaranth text-lg font-bold leading-tight text-braDark"><span class="section-icon section-icon-purple inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base bg-[#f3e9f8] text-braPurple" aria-hidden="true">📋</span> Histórico de moderação</h3>
               <p *ngIf="moderationLoading" role="status" class="text-sm text-gray-600">Carregando histórico...</p>
               <p *ngIf="moderationError" role="alert" class="text-sm text-red-700">{{ moderationError }}</p>
               <p *ngIf="moderationPage && moderationPage.items.length === 0" class="text-sm text-gray-600">Nenhum registro de moderação nesta comunidade.</p>
-              <article *ngFor="let item of moderationPage?.items" class="history-item">
+              <article *ngFor="let item of moderationPage?.items" class="history-item border-t border-[#eee5ed] py-3 last:pb-0">
                 <div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-sm text-braDark">{{ item.type === 'warn' ? 'Advertência' : 'Ban' }}</strong><span class="text-xs text-gray-600">{{ item.occurredAt | date:'shortDate' }} · {{ item.status }}</span></div>
                 <p class="mt-1 break-words text-sm text-gray-700">{{ item.reason }}</p>
                 <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600"><span *ngIf="item.validUntil">Válido até {{ item.validUntil | date:'shortDate' }}</span><span *ngIf="item.canAppeal !== null">{{ item.canAppeal ? 'Pode recorrer' : 'Sem recurso' }}</span></div>
                 <p *ngIf="item.revocationReason" class="mt-1 break-words text-xs text-gray-600">Revogação: {{ item.revocationReason }}</p>
               </article>
-              <div *ngIf="moderationPage && moderationPage.totalPages > 1" class="history-pagination">
-                <button type="button" class="profile-small-action" (click)="previousModerationPage()" [disabled]="moderationPage.page <= 1">Anterior</button>
+              <div *ngIf="moderationPage && moderationPage.totalPages > 1" class="history-pagination mt-3 flex flex-wrap items-center justify-end gap-2">
+                <button type="button" class="profile-small-action inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl border border-[#eadfec] bg-white px-3 py-2 text-[.8125rem] font-bold leading-tight text-braPurple hover:border-[#b68ac1] hover:bg-[#faf5fc] disabled:cursor-not-allowed disabled:opacity-50" (click)="previousModerationPage()" [disabled]="moderationPage.page <= 1">Anterior</button>
                 <span class="text-xs text-gray-600">Página {{ moderationPage.page }} de {{ moderationPage.totalPages }}</span>
-                <button type="button" class="profile-small-action" (click)="nextModerationPage()" [disabled]="moderationPage.page >= moderationPage.totalPages">Próxima</button>
+                <button type="button" class="profile-small-action inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl border border-[#eadfec] bg-white px-3 py-2 text-[.8125rem] font-bold leading-tight text-braPurple hover:border-[#b68ac1] hover:bg-[#faf5fc] disabled:cursor-not-allowed disabled:opacity-50" (click)="nextModerationPage()" [disabled]="moderationPage.page >= moderationPage.totalPages">Próxima</button>
               </div>
             </section>
           </ng-container>
