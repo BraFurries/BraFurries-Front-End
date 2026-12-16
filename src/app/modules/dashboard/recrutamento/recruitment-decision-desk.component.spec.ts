@@ -95,6 +95,7 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(component.decisionAuthorLabel(stage)).toBe('Autoria não informada');
     expect(component.decisionSourceLabel({...stage,decisionSource:'OBJECTIVE_GRADE'})).toBe('Nota da prova');
     expect(component.decisionSourceLabel({...stage,decisionSource:'VOTE_MAJORITY'})).toBe('Maioria dos votos');
+    expect(component.decisionSourceLabel({...stage,decisionSource:'VOTE_TIE_OVERRIDE'})).toBe('Desempate manual');
     expect(component.decisionSourceLabel(stage)).toBeNull();
   });
 

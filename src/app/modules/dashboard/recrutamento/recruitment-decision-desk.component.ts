@@ -55,6 +55,7 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
       case 'OBJECTIVE_GRADE': return 'Nota da prova';
       case 'VOTE_MAJORITY': return 'Maioria dos votos';
       case 'VOTE_TIE_REJECT': return 'Empate na votação';
+      case 'VOTE_TIE_OVERRIDE': return 'Desempate manual';
       default: return null;
     }
   }
