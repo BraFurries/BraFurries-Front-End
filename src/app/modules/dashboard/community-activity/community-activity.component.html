@@ -34,6 +34,7 @@
             [disabled]="loadingActors"
             class="mt-2 w-full rounded-xl border border-gray-300 px-3 py-2 font-normal disabled:opacity-60">
             <option [ngValue]="null">Todos</option>
+            <option [ngValue]="'SYSTEM'">Sistema</option>
             <option *ngFor="let actor of actors" [ngValue]="actor.userId">{{ actor.displayName }}</option>
           </select>
         </label>
@@ -121,6 +122,8 @@
 
               <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
                 <span>{{ formatTime(event.createdAt) }}</span>
+                <span *ngIf="isSystemAuthor(event)">Autor: Sistema</span>
+                <span *ngIf="event.systemGenerated && !isSystemAuthor(event) && event.actor?.displayName">Registro associado a {{ event.actor?.displayName }}</span>
                 <span *ngIf="isUnknown(event)" class="font-mono">Código: {{ event.action }}</span>
               </div>
             </div>
