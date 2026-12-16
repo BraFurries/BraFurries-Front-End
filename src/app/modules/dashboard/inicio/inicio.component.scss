@@ -42,7 +42,7 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
     linear-gradient(120deg, #754293, #ad659e);
 }
 .portal-grid, .shortcuts-grid { grid-template-columns: minmax(0, 1fr); }
-.portal-main { display: grid; gap: 1rem; }
+.portal-main, .portal-profile, .portal-side { display: grid; gap: 1rem; align-content: start; }
 .shortcuts-card { container: shortcuts / inline-size; }
 .agenda-empty { background: #faf3ee; }
 .responsibility-panel { background: #fffdfd; border-color: #e7d7f0; }
@@ -53,9 +53,42 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
 a.responsibility-row { background: #fdf9f0; }
 a.responsibility-row:hover { background: #f7eff9; }
 .responsibility-divider { border-top: 1px solid #eee5ed; padding-top: 0.75rem; }
-@container home (min-width: 680px) {
-  .portal-grid { grid-template-columns: minmax(215px, 0.86fr) minmax(0, 2fr); }
+/* Keep one main column until the available content (not viewport) fits more. */
+@container home (width < 1030px) {
+  .profile-cover { height: 0.375rem; }
+  .profile-body { padding: 1rem; }
+  .profile-identity { display: flex; align-items: center; gap: 0.75rem; }
+  .profile-avatar { margin-top: 0; width: 3.5rem; height: 3.5rem; flex-shrink: 0; }
+  .profile-name { margin-top: 0; font-size: 1.25rem; line-height: 1.25; }
+  .profile-discord { margin-top: 0.375rem; }
+  .profile-status { margin-top: 0.75rem; }
+  .profile-stats { padding-block: 0.5rem; }
+  .profile-stats p:last-child { line-height: 1.2; }
+  .profile-badge { margin-top: 0.5rem; padding: 0.5rem 0.75rem; }
+  .profile-link { margin-top: 0.75rem; }
 }
+@container home (min-width: 680px) and (width < 1030px) {
+  .portal-profile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+  .portal-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+  }
+  .feature-event-link {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: stretch;
+  }
+  .feature-cover { min-height: 11rem; padding: 1.5rem; }
+  .feature-cover img { height: 8rem; }
+}
+.communities-card .home-heading > div { min-width: 0; }
 @container home (min-width: 1030px) {
   .portal-grid { grid-template-columns: minmax(225px, 0.85fr) minmax(0, 1.75fr) minmax(290px, 1.1fr); }
   .portal-main { display: contents; }
