@@ -10,6 +10,7 @@ import { PendingReview, RecruitmentPendingReviewsService } from '../../../core/s
 })
 export class RecruitmentPendingReviewsComponent implements OnChanges, OnDestroy {
   @Input() communityId: number | null = null;
+  @Input() refreshKey = 0;
   @Output() readonly review = new EventEmitter<PendingReview>();
 
   items: PendingReview[] = [];

@@ -41,11 +41,15 @@ describe('RecruitmentExamReviewComponent',()=>{
     expect(component.signalSourceLabel('TAB_HIDDEN')).toBe('Aba ocultada');
   });
 
-  it('loads evidence only on explicit manager click',()=>{
-    expect(api.panel).not.toHaveBeenCalled();
-    component.toggle();
+  it('shows the incident block only when something happened',()=>{
     expect(api.panel).toHaveBeenCalledOnceWith(11,100,501);
-    expect(component.panel?.incidents[0].recordedFocusSignals).toBe(3);
+    expect(component.relevant).toBeTrue();
+    component.toggle();
+    expect(api.panel).toHaveBeenCalledTimes(1);
+    api.panel.and.returnValue(of({...review,incidents:[]}));
+    component.stageId=502;
+    component.ngOnChanges();
+    expect(component.relevant).toBeFalse();
   });
   it('requires an eligible block, reason and explicit confirmation',()=>{
     component.toggle();
@@ -88,6 +92,7 @@ describe('RecruitmentExamReviewComponent',()=>{
 
   it('does not allow reactivation when stage is already completed',()=>{
     component.stageStatus='COMPLETED';
+    api.panel.calls.reset();
     component.ngOnChanges();
     expect(component.available).toBeFalse();
     component.toggle();
@@ -96,7 +101,9 @@ describe('RecruitmentExamReviewComponent',()=>{
   it('ignores stale confidential evidence on Community switch',()=>{
     const pending=new Subject<ExamReviewPanel>();
     api.panel.and.returnValue(pending);
+    component.load();
     component.toggle();
+    api.panel.and.returnValue(new Subject<ExamReviewPanel>());
     component.communityId=12;
     component.ngOnChanges();
     pending.next(review);
@@ -119,6 +126,7 @@ describe('RecruitmentExamReviewComponent',()=>{
     api.panel.and.returnValue(of({...review,incidents:[{
       ...review.incidents[0],canReinstate:false
     }]}));
+    component.load();
     component.toggle();
     component.select(component.panel!.incidents[0]);
     expect(component.selectedAttempt).toBeNull();

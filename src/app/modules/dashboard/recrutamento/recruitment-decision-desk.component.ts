@@ -462,6 +462,20 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.loadQueue();
   }
 
+  /** A failed exam, or the last stage, ends the selection for this person. */
+  get closesSelection():boolean {
+    const stages=this.selected?.stages??[];
+    const position=Math.max(0,...stages.map(stage=>stage.position));
+    const current=stages.find(stage=>stage.stageId===this.objective?.stageId);
+    // A decider may only receive their own stage, so "last" is only known to managers.
+    return !this.objective?.selected?.passed || !this.limitedAccess && current?.position===position;
+  }
+
+  get objectiveActionLabel():string {
+    if(!this.closesSelection) return this.limitedAccess?'Aprovar nesta etapa':'Avançar para a próxima etapa';
+    return this.objective?.selected?.passed?'Encerrar seleção como aprovado':'Encerrar seleção como reprovado';
+  }
+
   get candidateAnswerEntries(): {question:string;value:string}[] {
     return recruitmentAnswerEntries(this.selected?.candidateAnswers,this.selected?.candidateQuestions);
   }

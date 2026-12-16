@@ -10,6 +10,7 @@ import { PendingDecision, RecruitmentPendingDecisionsService } from '../../../co
 })
 export class RecruitmentPendingDecisionsComponent implements OnChanges, OnDestroy {
   @Input() communityId: number | null = null;
+  @Input() refreshKey = 0;
   @Input() limitedAccess = true;
 
   items: PendingDecision[] = [];

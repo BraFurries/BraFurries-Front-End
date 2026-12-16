@@ -46,6 +46,8 @@ export class RecruitmentExamReviewComponent implements OnChanges,OnDestroy {
     this.identity=key;
     ++this.generation;
     this.clear();
+    // Fetched up front so the block only shows up when something happened.
+    this.load();
   }
 
   get available():boolean {
@@ -60,8 +62,7 @@ export class RecruitmentExamReviewComponent implements OnChanges,OnDestroy {
   toggle():void {
     if(!this.available || this.busy)return;
     this.open=!this.open;
-    if(this.open) this.load();
-    else { ++this.generation; this.clear(); }
+    if(this.open && !this.panel && !this.loading) this.load();
   }
 
   load():void {
@@ -174,6 +175,10 @@ export class RecruitmentExamReviewComponent implements OnChanges,OnDestroy {
     this.clear();
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  get relevant():boolean {
+    return this.available && (!!this.panel?.incidents.length || !!this.error);
   }
 
   private clear():void {
