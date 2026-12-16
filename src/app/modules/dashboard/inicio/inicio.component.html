@@ -72,14 +72,25 @@
         <div class="portal-main min-w-0">
           <div class="portal-activity min-w-0 space-y-4">
           <section *ngIf="hasResponsibilities" class="responsibility-panel home-card min-w-0 rounded-2xl border p-4 sm:p-5" aria-labelledby="home-responsibilities">
-            <div class="flex min-w-0 items-center gap-3">
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-braPurple" aria-hidden="true">
-                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
-              </span>
-              <h2 id="home-responsibilities" class="min-w-0 break-words font-amaranth text-xl font-bold leading-tight text-braDark sm:text-2xl">Minhas pendências e compromissos</h2>
-            </div>
+            <h2 id="home-responsibilities" class="min-w-0">
+              <button type="button" (click)="toggleResponsibilities()" [attr.aria-expanded]="responsibilitiesExpanded"
+                aria-controls="home-responsibilities-content" class="flex w-full min-w-0 items-center gap-3 rounded-xl text-left">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-braPurple" aria-hidden="true">
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block break-words font-amaranth text-xl font-bold leading-tight text-braDark sm:text-2xl">Minhas pendências e compromissos</span>
+                  <span class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+                    <span *ngIf="responsibilityCommunity && pendingCount > 0" class="rounded-full bg-purple-100 px-2 py-1 text-braPurple">{{ pendingCount }}{{ pendingCountComplete ? '' : '+' }} {{ pendingCount === 1 && pendingCountComplete ? 'pendência' : 'pendências' }}</span>
+                    <span *ngIf="responsibilityCommunity && pendingCount === 0" class="rounded-full bg-purple-50 px-2 py-1 text-braPurple">Consulta parcial</span>
+                    <span *ngIf="dashboardData?.nextManagedEvent" class="rounded-full bg-amber-100 px-2 py-1 text-amber-900">1 compromisso</span>
+                  </span>
+                </span>
+                <svg class="responsibility-chevron h-5 w-5 shrink-0 text-braPurple" [class.is-expanded]="responsibilitiesExpanded" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </h2>
 
-            <div class="mt-4 space-y-4">
+            <div id="home-responsibilities-content" [hidden]="!responsibilitiesExpanded" class="mt-4 space-y-4">
               <div *ngIf="responsibilityCommunity as community" class="min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-x-2">
                   <div class="min-w-0">
@@ -89,29 +100,24 @@
                   <a [routerLink]="['/painel/comunidades', community.communityId, 'triagem']" class="inline-flex min-h-11 items-center text-sm font-bold text-braPurple hover:underline">Ver todas na triagem →</a>
                 </div>
                 <div class="mt-1 grid gap-2">
-                  <div *ngIf="pendingReview as review" class="responsibility-row flex min-w-0 items-center gap-3 rounded-xl border border-purple-100 p-3">
+                  <div *ngFor="let group of recruitmentGroups | slice:0:4" class="responsibility-row flex min-w-0 items-start gap-3 rounded-xl border border-purple-100 p-3">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-braPurple" aria-hidden="true">
                       <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6m-6 4h6m-6 4h3"/></svg>
                     </span>
                     <div class="min-w-0 flex-1">
-                      <p class="text-xs font-bold text-braPurple">{{ review.action === 'VOTE' ? 'Voto pendente' : 'Parecer pendente' }}</p>
-                      <p class="mt-1 break-words text-sm font-bold text-braDark">{{ review.processTitle }}</p>
-                      <p class="break-words text-xs text-gray-600">{{ review.stageName }}</p>
-                    </div>
-                  </div>
-                  <div *ngIf="pendingDecision as decision" class="responsibility-row flex min-w-0 items-center gap-3 rounded-xl border border-purple-100 p-3">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-braPurple" aria-hidden="true">
-                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-                    </span>
-                    <div class="min-w-0 flex-1">
-                      <p class="text-xs font-bold text-braPurple">{{ decision.objective ? 'Prova a consolidar' : 'Decisão pendente' }}</p>
-                      <p class="mt-1 break-words text-sm font-bold text-braDark">{{ decision.processTitle }}</p>
-                      <p class="break-words text-xs text-gray-600">{{ decision.stageName }}</p>
+                      <p class="break-words text-sm font-bold text-braDark">{{ group.title }}</p>
+                      <p class="mt-0.5 break-words text-xs text-gray-600">{{ group.stageName }}</p>
+                      <div class="mt-2 flex flex-wrap gap-1.5">
+                        <span *ngFor="let action of group.counts" class="rounded-lg bg-white px-2 py-1 text-xs font-bold text-braPurple">{{ action.count }} {{ action.label }}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
+                <p *ngIf="recruitmentGroups.length > 4" class="mt-2 text-xs text-gray-600">Mais {{ recruitmentGroups.length - 4 }} etapas na triagem.</p>
+                <p *ngIf="pendingCountLoading" role="status" class="mt-2 text-xs text-gray-600">Consultando mais pendências…</p>
+                <p *ngIf="!pendingCountLoading && !pendingCountComplete" class="mt-2 text-xs text-gray-600">Contagem parcial. Consulte a triagem para ver todas as pendências disponíveis.</p>
               </div>
-              <div *ngIf="dashboardData?.nextManagedEvent as managed" class="min-w-0" [class.responsibility-divider]="responsibilityCommunity">
+              <div *ngIf="dashboardData?.nextManagedEvent as managed" class="min-w-0" [class.responsibility-divider]="!!responsibilityCommunity">
                 <div class="flex flex-wrap items-center justify-between gap-x-2">
                   <h3 class="text-sm font-bold text-braDark">Organização de eventos</h3>
                   <a routerLink="/painel/eventos/gerenciar" class="home-link inline-flex min-h-11 items-center text-sm font-bold text-braPurple hover:underline">Gerenciar →</a>

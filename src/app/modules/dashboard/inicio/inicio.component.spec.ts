@@ -60,8 +60,8 @@ describe('InicioComponent', () => {
     component.ngOnInit();
     expect(reviews.pending).not.toHaveBeenCalled();
     expect(decisions.pending).not.toHaveBeenCalled();
-    expect(component.pendingReview).toBeNull();
-    expect(component.pendingDecision).toBeNull();
+    expect(component.pendingReviews.items).toEqual([]);
+    expect(component.pendingDecisions.items).toEqual([]);
   });
 
   const reviewerState = (): CommunityContextState => ({
@@ -92,14 +92,17 @@ describe('InicioComponent', () => {
     expect(component.responsibilityCommunity?.communityId).toBe(10);
   });
 
-  it('finds an actual pending item across an empty scanned page and stops once found', () => {
-    reviews.pending.and.returnValues(of({items: [], nextBeforeId: 50}), of({items: [review], nextBeforeId: 20}));
+  it('counts all confirmed actions across empty and populated scanned pages', () => {
+    reviews.pending.and.returnValues(of({items: [], nextBeforeId: 50}), of({items: [review], nextBeforeId: null}));
     decisions.pending.and.returnValue(of({items: [decision], nextBeforeId: null}));
     state$.next(reviewerState());
     component.ngOnInit();
     expect(reviews.pending.calls.allArgs()).toEqual([[10, undefined], [10, 50]]);
-    expect(component.pendingReview).toEqual(review);
-    expect(component.pendingDecision).toEqual(decision);
+    expect(component.pendingReviews.items).toEqual([review]);
+    expect(component.pendingDecisions.items).toEqual([decision]);
+    expect(component.pendingCount).toBe(2);
+    expect(component.pendingCountComplete).toBeTrue();
+    expect(component.recruitmentGroups).toEqual([{processId: 2, stageId: 4, title: 'Seleção', stageName: 'Entrevista', counts: [{count: 1, label: 'voto pendente'}, {count: 1, label: 'prova a consolidar'}]}]);
     state$.next(reviewerState());
     expect(decisions.pending).toHaveBeenCalledTimes(1);
   });
@@ -109,16 +112,18 @@ describe('InicioComponent', () => {
     reviews.pending.and.returnValue(throwError(() => ({status: 403})));
     decisions.pending.and.returnValue(of({items: [decision], nextBeforeId: null}));
     component.ngOnInit();
-    expect(component.pendingReview).toBeNull();
-    expect(component.pendingDecision).toEqual(decision);
+    expect(component.pendingReviews.items).toEqual([]);
+    expect(component.pendingDecisions.items).toEqual([decision]);
+    expect(component.pendingCount).toBe(1);
+    expect(component.pendingCountComplete).toBeFalse();
   });
 
   it('has no pending preview if both queues are empty or unavailable', () => {
     state$.next(reviewerState());
     decisions.pending.and.returnValue(throwError(() => ({status: 404})));
     component.ngOnInit();
-    expect(component.pendingReview).toBeNull();
-    expect(component.pendingDecision).toBeNull();
+    expect(component.pendingReviews.items).toEqual([]);
+    expect(component.pendingDecisions.items).toEqual([]);
   });
 
   it('cancels previous Community requests and clears preview when access is lost', () => {
@@ -127,17 +132,17 @@ describe('InicioComponent', () => {
     reviews.pending.and.returnValues(late, of({items: [], nextBeforeId: null}));
     decisions.pending.and.returnValues(of({items: [decision], nextBeforeId: null}), of({items: [], nextBeforeId: null}));
     component.ngOnInit();
-    expect(component.pendingDecision).toEqual(decision);
+    expect(component.pendingDecisions.items).toEqual([decision]);
     const other = {...community, communityId: 20};
     state$.next({...reviewerState(), activeCommunity: other, status: 'loading'});
-    expect(component.pendingDecision).toBeNull();
+    expect(component.pendingDecisions.items).toEqual([]);
     state$.next({...reviewerState(), activeCommunity: other, activeAccess: {...reviewerState().activeAccess!, communityId: 20}});
     late.next({items: [review], nextBeforeId: null});
-    expect(component.pendingReview).toBeNull();
+    expect(component.pendingReviews.items).toEqual([]);
     expect(reviews.pending.calls.allArgs()).toEqual([[10, undefined], [20, undefined]]);
     state$.next({...reviewerState(), activeCommunity: other, activeAccess: {...access, communityId: 20}});
-    expect(component.pendingReview).toBeNull();
-    expect(component.pendingDecision).toBeNull();
+    expect(component.pendingReviews.items).toEqual([]);
+    expect(component.pendingDecisions.items).toEqual([]);
   });
 
   it('stops at a non-progressing pagination cursor', () => {
@@ -145,7 +150,71 @@ describe('InicioComponent', () => {
     reviews.pending.and.returnValue(of({items: [], nextBeforeId: 50}));
     component.ngOnInit();
     expect(reviews.pending).toHaveBeenCalledTimes(2);
-    expect(component.pendingReview).toBeNull();
+    expect(component.pendingReviews.items).toEqual([]);
+    expect(component.pendingCountComplete).toBeFalse();
+  });
+
+  it('groups and deduplicates confirmed work by process and stage, even across pages', () => {
+    state$.next(reviewerState());
+    const assessment: PendingReview = {...review, applicationId: 20, action: 'ASSESS'};
+    const secondAssessment: PendingReview = {...assessment, applicationId: 21};
+    const secondStage: PendingReview = {...review, applicationId: 22, stageId: 5, stageName: 'Entrevista final'};
+    reviews.pending.and.returnValues(
+      of({items: [assessment, review], nextBeforeId: 50}),
+      of({items: [assessment, secondAssessment, secondStage], nextBeforeId: null})
+    );
+    decisions.pending.and.returnValue(of({items: [decision], nextBeforeId: null}));
+    component.ngOnInit();
+    expect(component.pendingCount).toBe(5);
+    expect(component.pendingCountComplete).toBeTrue();
+    expect(component.recruitmentGroups).toEqual([
+      {processId: 2, stageId: 4, title: 'Seleção', stageName: 'Entrevista', counts: [
+        {count: 2, label: 'candidaturas a avaliar'}, {count: 1, label: 'voto pendente'}, {count: 1, label: 'prova a consolidar'}
+      ]},
+      {processId: 2, stageId: 5, title: 'Seleção', stageName: 'Entrevista final', counts: [{count: 1, label: 'voto pendente'}]}
+    ]);
+  });
+
+  it('bounds scans and retains only a confirmed partial count when more pages exist', () => {
+    state$.next(reviewerState());
+    reviews.pending.and.returnValues(
+      of({items: [review], nextBeforeId: 50}),
+      of({items: [], nextBeforeId: 40}),
+      of({items: [{...review, applicationId: 2}], nextBeforeId: 30})
+    );
+    component.ngOnInit();
+    expect(reviews.pending.calls.allArgs()).toEqual([[10, undefined], [10, 50], [10, 40]]);
+    expect(component.pendingCount).toBe(2);
+    expect(component.pendingCountComplete).toBeFalse();
+    expect(component.pendingCountLoading).toBeFalse();
+  });
+
+  it('removes previously confirmed queue items if a subsequent page is denied', () => {
+    state$.next(reviewerState());
+    reviews.pending.and.returnValues(
+      of({items: [review], nextBeforeId: 50}),
+      throwError(() => ({status: 403}))
+    );
+    component.ngOnInit();
+    expect(component.pendingCount).toBe(0);
+    expect(component.recruitmentGroups).toEqual([]);
+    expect(component.pendingCountComplete).toBeFalse();
+    expect(component.hasResponsibilities).toBeFalse();
+  });
+
+  it('starts expanded and toggles locally without changing counts or the next instance', () => {
+    state$.next(reviewerState());
+    reviews.pending.and.returnValue(of({items: [review], nextBeforeId: null}));
+    component.ngOnInit();
+    expect(component.responsibilitiesExpanded).toBeTrue();
+    component.toggleResponsibilities();
+    expect(component.responsibilitiesExpanded).toBeFalse();
+    expect(component.pendingCount).toBe(1);
+    const next = new InicioComponent(user, context, reviews, decisions);
+    expect(next.responsibilitiesExpanded).toBeTrue();
+    next.ngOnDestroy();
+    component.toggleResponsibilities();
+    expect(component.responsibilitiesExpanded).toBeTrue();
   });
 
   it('sorts upcoming and ongoing events, excludes expired ones and deduplicates IDs', () => {

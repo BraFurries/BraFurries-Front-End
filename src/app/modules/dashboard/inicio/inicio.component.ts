@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { EMPTY, Observable, Subject, Subscription, expand, filter, map, take, takeUntil } from 'rxjs';
+import { Observable, Subject, Subscription, catchError, concat, concatMap, defer, of, takeUntil } from 'rxjs';
 import { PendingDecision, RecruitmentPendingDecisionsService } from '../../../core/services/recruitment-pending-decisions.service';
 import { PendingReview, RecruitmentPendingReviewsService } from '../../../core/services/recruitment-pending-reviews.service';
 import { UserService } from '../../../core/services/user.service';
@@ -8,6 +8,13 @@ import { DashboardResponse } from '../../../shared/models/api/dashboard/dashboar
 
 type DashboardEvent = DashboardResponse['events'][number];
 type AgendaFilter = 'all' | 'event' | 'meet';
+type QueueState = 'idle' | 'loading' | 'complete' | 'partial' | 'unavailable';
+type PendingQueue<T> = { items: T[]; state: QueueState };
+type RecruitmentAction = 'assessment' | 'vote' | 'decision' | 'objective';
+type RecruitmentGroup = { processId: number; stageId: number; title: string; stageName: string; counts: { count: number; label: string }[] };
+const MAX_PENDING_PAGES = 3;
+const emptyQueue = <T>(state: QueueState = 'idle'): PendingQueue<T> => ({ items: [], state });
+
 type HomeShortcut = { feature: CommunityScopedFeature; label: string; description: string; symbol: string; link: (string | number)[] };
 
 @Component({
@@ -34,8 +41,10 @@ export class InicioComponent implements OnInit, OnDestroy {
   agenda: DashboardEvent[] = [];
   selectedServerIndex = 0;
   communityShortcuts: HomeShortcut[] = [];
-  pendingReview: PendingReview | null = null;
-  pendingDecision: PendingDecision | null = null;
+  responsibilitiesExpanded = true;
+  pendingReviews = emptyQueue<PendingReview>();
+  pendingDecisions = emptyQueue<PendingDecision>();
+  recruitmentGroups: RecruitmentGroup[] = [];
   private pendingCommunityId: number | null = null;
   private pendingRequests = new Subscription();
   private readonly destroy$ = new Subject<void>();
@@ -96,33 +105,85 @@ export class InicioComponent implements OnInit, OnDestroy {
     this.pendingRequests.unsubscribe();
     this.pendingRequests = new Subscription();
     this.pendingCommunityId = communityId;
-    this.pendingReview = null;
-    this.pendingDecision = null;
+    this.pendingReviews = emptyQueue<PendingReview>(communityId === null ? 'idle' : 'loading');
+    this.pendingDecisions = emptyQueue<PendingDecision>(communityId === null ? 'idle' : 'loading');
+    this.recruitmentGroups = [];
     if (communityId === null) return;
 
-    // Each queue is authoritative and independent. Only show a confirmed pending item;
-    // unavailable or unauthorized queues must not fabricate a count or an empty-state claim.
-    this.pendingRequests.add(this.firstPending<PendingReview>(cursor => this.reviews.pending(communityId, cursor))
-      .subscribe({ next: item => this.pendingReview = item, error: () => this.pendingReview = null }));
-    this.pendingRequests.add(this.firstPending<PendingDecision>(cursor => this.decisions.pending(communityId, cursor))
-      .subscribe({ next: item => this.pendingDecision = item, error: () => this.pendingDecision = null }));
+    // Only the authorized queues determine the actor's pending work.
+    this.pendingRequests.add(this.collectPending<PendingReview>(cursor => this.reviews.pending(communityId, cursor))
+      .subscribe(queue => {
+        this.pendingReviews = queue;
+        this.updateRecruitmentGroups();
+      }));
+    this.pendingRequests.add(this.collectPending<PendingDecision>(cursor => this.decisions.pending(communityId, cursor))
+      .subscribe(queue => {
+        this.pendingDecisions = queue;
+        this.updateRecruitmentGroups();
+      }));
   }
 
-  private firstPending<T>(load: (cursor?: number) => Observable<{items: T[]; nextBeforeId: number | null}>): Observable<T> {
-    // The API may return an empty scanned page with a continuation cursor.
-    // Stop at the first actual item instead of downloading or counting the entire queue.
-    let previousCursor = Number.POSITIVE_INFINITY;
-    return load().pipe(
-      expand(page => {
-        const cursor = page.nextBeforeId;
-        if (page.items.length || cursor === null || !Number.isFinite(cursor) || cursor <= 0 || cursor >= previousCursor) return EMPTY;
-        previousCursor = cursor;
-        return load(cursor);
-      }),
-      filter(page => page.items.length > 0),
-      map(page => page.items[0]),
-      take(1)
-    );
+  private collectPending<T extends { applicationId: number; stageId: number }>(
+    load: (cursor?: number) => Observable<{ items: T[]; nextBeforeId: number | null }>
+  ): Observable<PendingQueue<T>> {
+    return defer(() => {
+      const confirmed = new Map<string, T>();
+      const snapshot = (state: QueueState): PendingQueue<T> => ({ items: [...confirmed.values()], state });
+      const fetchPage = (cursor?: number, pageNumber = 1): Observable<PendingQueue<T>> =>
+        load(cursor).pipe(
+          concatMap(page => {
+            for (const item of page.items) {
+              confirmed.set(`${item.applicationId}:${item.stageId}`, item);
+            }
+            const next = page.nextBeforeId;
+            if (next === null) return of(snapshot('complete'));
+            // Scanned pages may contain no items. Bound the extra HTTP/audit work per visit.
+            if (pageNumber >= MAX_PENDING_PAGES || !Number.isSafeInteger(next) || next <= 0 ||
+                (cursor !== undefined && next >= cursor)) return of(snapshot('partial'));
+            return concat(of(snapshot('loading')), fetchPage(next, pageNumber + 1));
+          }),
+          catchError((error: { status?: number }) => {
+            if (error?.status === 401 || error?.status === 403 || error?.status === 404) {
+              // Do not retain data from a queue which is now unavailable or unauthorized.
+              confirmed.clear();
+              return of(snapshot('unavailable'));
+            }
+            return of(snapshot('partial'));
+          })
+        );
+      return fetchPage();
+    });
+  }
+
+  private updateRecruitmentGroups(): void {
+    const groups = new Map<string, { processId: number; stageId: number; title: string; stageName: string; counts: Record<RecruitmentAction, number> }>();
+    const add = (item: { processId: number; processTitle: string; stageId: number; stageName: string }, action: RecruitmentAction) => {
+      const key = `${item.processId}:${item.stageId}`;
+      let group = groups.get(key);
+      if (!group) {
+        group = { processId: item.processId, stageId: item.stageId, title: item.processTitle, stageName: item.stageName,
+          counts: { assessment: 0, vote: 0, decision: 0, objective: 0 } };
+        groups.set(key, group);
+      }
+      group.counts[action]++;
+    };
+    this.pendingReviews.items.forEach(item => add(item, item.action === 'VOTE' ? 'vote' : 'assessment'));
+    this.pendingDecisions.items.forEach(item => add(item, item.objective ? 'objective' : 'decision'));
+    const labels: Record<RecruitmentAction, [string, string]> = {
+      assessment: ['candidatura a avaliar', 'candidaturas a avaliar'],
+      vote: ['voto pendente', 'votos pendentes'],
+      decision: ['decisão pendente', 'decisões pendentes'],
+      objective: ['prova a consolidar', 'provas a consolidar']
+    };
+    this.recruitmentGroups = [...groups.values()].map(group => ({
+      processId: group.processId,
+      stageId: group.stageId,
+      title: group.title,
+      stageName: group.stageName,
+      counts: (Object.keys(labels) as RecruitmentAction[])
+        .filter(action => group.counts[action] > 0)
+        .map(action => ({ count: group.counts[action], label: labels[action][group.counts[action] === 1 ? 0 : 1] }))
+    }));
   }
 
   loadDashboardData(): void {
@@ -173,10 +234,27 @@ export class InicioComponent implements OnInit, OnDestroy {
       ? state.activeCommunity : null;
   }
 
+  get pendingCount(): number {
+    return this.pendingReviews.items.length + this.pendingDecisions.items.length;
+  }
+
+  get pendingCountComplete(): boolean {
+    return this.pendingReviews.state === 'complete' && this.pendingDecisions.state === 'complete';
+  }
+
+  get pendingCountLoading(): boolean {
+    return this.pendingReviews.state === 'loading' || this.pendingDecisions.state === 'loading';
+  }
+
   get responsibilityCommunity() {
     const community = this.activeCommunity;
-    return community && community.communityId === this.pendingCommunityId && (this.pendingReview || this.pendingDecision)
+    const hasPartialQueue = this.pendingReviews.state === 'partial' || this.pendingDecisions.state === 'partial';
+    return community && community.communityId === this.pendingCommunityId && (this.pendingCount > 0 || hasPartialQueue)
       ? community : null;
+  }
+
+  toggleResponsibilities(): void {
+    this.responsibilitiesExpanded = !this.responsibilitiesExpanded;
   }
 
   get hasResponsibilities(): boolean {

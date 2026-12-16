@@ -46,6 +46,9 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
 .shortcuts-card { container: shortcuts / inline-size; }
 .agenda-empty { background: #faf3ee; }
 .responsibility-panel { background: #fffdfd; border-color: #e7d7f0; }
+.responsibility-chevron { transition: transform 150ms ease; }
+.responsibility-chevron.is-expanded { transform: rotate(180deg); }
+#home-responsibilities-content[hidden] { display: none; }
 .responsibility-row { background: #faf7fc; }
 a.responsibility-row { background: #fdf9f0; }
 a.responsibility-row:hover { background: #f7eff9; }
