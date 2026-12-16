@@ -1,10 +1,17 @@
 <main class="home-shell flex min-h-0 flex-1 flex-col overflow-hidden home-background">
-  <div class="flex-1 overflow-y-auto custom-scrollbar">
-    <div class="home-content mx-auto w-full max-w-[1440px] space-y-5 p-3 pb-16 sm:p-6 lg:p-8">
-      <header class="welcome-band flex flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-5 sm:px-7 sm:py-6">
-  <div class="min-w-0 flex-1 basis-52"><h1 class="mt-1 break-words font-amaranth text-3xl font-bold text-braDark sm:text-4xl">Oi, {{ userName }}!</h1><p class="mt-1 text-sm text-gray-600">Que bom ter você por aqui!</p></div>
-  <a routerLink="/painel/comunidades" class="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-braDark hover:border-braPurple"><span class="h-2.5 w-2.5 shrink-0 rounded-full bg-braPurple" aria-hidden="true"></span><span class="break-words">{{ activeCommunity?.name || 'Minhas comunidades' }}</span><span aria-hidden="true">→</span></a>
-</header>
+  <div class="home-scroll flex min-h-0 flex-1 flex-col overflow-y-auto custom-scrollbar">
+    <header class="welcome-band flex shrink-0 flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0 flex-1 basis-48">
+        <h1 class="break-words font-amaranth text-2xl font-bold text-braDark sm:text-3xl">Oi, {{ userName }}!</h1>
+        <p class="mt-0.5 text-sm text-gray-600">Que bom ter você por aqui!</p>
+      </div>
+      <a routerLink="/painel/comunidades" class="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-purple-100 bg-white px-4 py-2 text-sm font-semibold text-braDark hover:border-braPurple">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-braPurple" aria-hidden="true"></span>
+        <span class="min-w-0 break-words">{{ activeCommunity?.name || 'Minhas comunidades' }}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </header>
+    <div class="home-content w-full min-w-0 space-y-4">
       <div *ngIf="dashboardError" role="alert" class="home-card min-w-0 rounded-2xl border bg-white p-4 shadow-sm sm:p-5 flex flex-wrap items-center justify-between gap-3 border-amber-200">
         <p class="text-sm text-amber-900">{{ dashboardError }} Os atalhos da comunidade continuam disponíveis quando autorizados.</p>
         <button type="button" (click)="loadDashboardData()" class="home-action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-95 border border-gray-200 text-braPurple">Tentar novamente</button>
@@ -22,7 +29,7 @@
       </section>
       <section *ngIf="(pendingReview || pendingDecision) && activeCommunity as community"
         class="pending-panel rounded-2xl border p-4 sm:p-5" aria-labelledby="home-recruitment-pending">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="pending-intro flex flex-wrap items-center justify-between gap-3">
           <div class="flex min-w-0 items-center gap-3">
             <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-braPurple" aria-hidden="true">
               <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
@@ -34,7 +41,8 @@
           </div>
           <a [routerLink]="['/painel/comunidades', community.communityId, 'triagem']" class="inline-flex min-h-11 items-center rounded-xl bg-braPurple px-4 text-sm font-bold text-white hover:brightness-95">Abrir triagem →</a>
         </div>
-        <div class="pending-grid mt-3 grid gap-2">
+        <div class="pending-details min-w-0">
+        <div class="pending-grid grid gap-2">
           <div *ngIf="pendingReview as review" class="min-w-0 rounded-xl border border-purple-100 bg-white p-3">
             <p class="text-sm font-bold text-braPurple">{{ review.action === 'VOTE' ? 'Voto pendente' : 'Parecer pendente' }}</p>
             <p class="mt-1 break-words text-sm text-braDark">{{ review.processTitle }} · {{ review.stageName }}</p>
@@ -45,9 +53,10 @@
           </div>
         </div>
         <p class="mt-2 text-xs text-gray-600">Uma prévia de cada fila. Veja todas na triagem.</p>
+        </div>
       </section>
-      <div class="portal-grid grid grid-cols-1 items-start gap-5">
-        <aside class="min-w-0 space-y-4">
+      <div class="portal-grid grid items-start gap-4">
+        <aside class="portal-profile min-w-0 space-y-4">
           <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm" aria-label="Seu perfil e participação">
   <div class="profile-cover relative h-24 overflow-hidden sm:h-28">
     <svg class="absolute -right-3 -top-9 h-36 w-36 rotate-[-18deg] text-white/20" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true">
@@ -88,7 +97,8 @@
             <p *ngIf="!communityState || communityState.status === 'idle' || communityState.status === 'loading'" role="status" class="home-empty mt-4 rounded-xl border border-dashed border-gray-200 p-4 text-sm leading-relaxed text-gray-600">Carregando comunidades…</p>
           </section>
         </aside>
-        <div class="min-w-0 space-y-4">
+        <div class="portal-main min-w-0">
+          <div class="portal-activity min-w-0 space-y-4">
           <section *ngIf="dashboardData?.nextManagedEvent as managed" class="home-card min-w-0 rounded-2xl border p-4 shadow-sm sm:p-5 responsibility border-amber-200 bg-amber-50/40">
             <div class="home-heading flex flex-wrap items-start justify-between gap-2">
               <div><h2 class="home-title mt-1 break-words font-amaranth text-xl font-bold leading-tight text-braDark sm:text-2xl">Você está na organização</h2></div>
@@ -151,8 +161,7 @@
     </div>
   </ng-container>
 </section>
-          <div class="portal-lower grid min-w-0 items-start gap-4">
-          <section class="home-card min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+          <section class="shortcuts-card home-card min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
             <div class="home-heading flex flex-wrap items-start justify-between gap-2">
               <div><h2 class="home-title mt-1 break-words font-amaranth text-xl font-bold leading-tight text-braDark sm:text-2xl">{{ activeCommunity?.name || 'Atalhos da comunidade' }}</h2></div>
               <a routerLink="/painel/comunidades" class="home-link inline-flex min-h-11 items-center whitespace-nowrap text-sm font-bold text-braPurple hover:underline">Comunidades →</a>
@@ -163,7 +172,7 @@
               <p *ngIf="!activeCommunity" class="home-empty mt-4 rounded-xl border border-dashed border-gray-200 p-4 text-sm leading-relaxed text-gray-600">Nenhuma comunidade ativa com acesso confirmado. Consulte suas comunidades.</p>
               <ng-container *ngIf="activeCommunity as community">
 
-                <div *ngIf="communityShortcuts.length; else noShortcuts" class="mt-4 grid grid-cols-1 gap-2">
+                <div *ngIf="communityShortcuts.length; else noShortcuts" class="shortcuts-grid mt-4 grid gap-2">
                   <a *ngFor="let item of communityShortcuts" [routerLink]="item.link" class="shortcut flex min-w-0 items-center gap-3 rounded-xl border border-transparent p-2 transition hover:border-purple-100 hover:bg-purple-50/40">
                     <span class="home-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold bg-purple-100 text-braPurple" aria-hidden="true" [ngSwitch]="item.symbol">
                       <svg *ngSwitchCase="'users'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/></svg>
@@ -180,7 +189,8 @@
               </ng-container>
             </ng-container>
           </section>
-          <section class="home-card min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+          </div>
+          <section class="portal-metrics home-card min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
             <div class="home-heading flex flex-wrap items-start justify-between gap-2"><div><h2 class="home-title mt-1 break-words font-amaranth text-xl font-bold leading-tight text-braDark sm:text-2xl">Pulso das redes</h2></div></div>
             <p class="mt-2 text-xs leading-relaxed text-gray-600">Dados gerais da plataforma e das redes disponíveis, não restritos à comunidade ativa.</p>
             <p *ngIf="isLoading" role="status" class="home-empty mt-4 rounded-xl border border-dashed border-gray-200 p-4 text-sm leading-relaxed text-gray-600">Carregando indicadores…</p>
@@ -201,7 +211,6 @@
               <p *ngIf="!dashboardData?.analytics?.length && !dashboardData?.servers?.length" class="home-empty mt-4 rounded-xl border border-dashed border-gray-200 p-4 text-sm leading-relaxed text-gray-600">Nenhum indicador disponível.</p>
             </ng-container>
           </section>
-          </div>
         </div>
       </div>
     </div>
