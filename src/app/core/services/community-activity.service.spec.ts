@@ -46,6 +46,16 @@ describe('CommunityActivityService', () => {
     request.flush({ items: [], nextCursor: null, hasMore: false });
   });
 
+  it('sends the system-only filter without a user id', () => {
+    service.list(10, { systemOnly: true, actorUserId: null }).subscribe();
+    const request = http.expectOne(req =>
+      req.url === `${environment.apiBaseUrl}/user/me/communities/10/activity`
+    );
+    expect(request.request.params.get('systemOnly')).toBe('true');
+    expect(request.request.params.has('actorUserId')).toBeFalse();
+    request.flush({ items: [], nextCursor: null, hasMore: false });
+  });
+
   it('reads actor options from the Community-scoped endpoint', () => {
     service.actors(10).subscribe();
 

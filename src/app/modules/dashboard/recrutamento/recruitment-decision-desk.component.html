@@ -1,5 +1,5 @@
 <section class="min-w-0 space-y-2 bg-gray-100 px-2 pb-2 md:rounded-xl md:px-3 md:pb-3">
-  <header *ngIf="!selected && !detailLoading" class="flex flex-wrap items-center justify-between gap-2 px-2 py-1 md:px-1">
+  <header *ngIf="!focused && !selected && !detailLoading" class="flex flex-wrap items-center justify-between gap-2 px-2 py-1 md:px-1">
     <h2 class="font-archivo text-sm font-bold text-braDark md:text-base">Mesa de decisões</h2>
     <button type="button" (click)="loadQueue()" [disabled]="loading || deciding" aria-label="Atualizar candidaturas"
       class="min-h-11 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-braPurple disabled:opacity-50">Atualizar</button>
@@ -9,7 +9,7 @@
   <p *ngIf="error" role="alert" class="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">{{error}}</p>
   <p *ngIf="loading" role="status" class="mt-4 text-sm text-gray-600">Consultando candidaturas...</p>
 
-  <details *ngIf="!selected && !detailLoading" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm" aria-label="Incidentes das provas">
+  <details *ngIf="!focused && !selected && !detailLoading" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm" aria-label="Incidentes das provas">
     <summary class="min-h-11 cursor-pointer py-2 text-sm font-semibold text-braDark">Incidentes das provas <span class="ml-1 rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">{{ examNotices.length }}</span> <span *ngIf="unreadExamNoticeCount" class="ml-2 text-amber-800">· {{ unreadExamNoticeCount }} não lido(s)</span><span *ngIf="noticesLoading" class="ml-2 text-gray-500">· Carregando</span><span *ngIf="noticesError" class="ml-2 text-red-700">· Falha na consulta</span></summary>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
@@ -51,7 +51,7 @@
     </div>
   </details>
 
-  <div *ngIf="!selected && !detailLoading" class="space-y-2">
+  <div *ngIf="!focused && !selected && !detailLoading" class="space-y-2">
     <div class="flex items-center justify-between px-1">
       <h3 class="font-archivo text-sm font-bold text-braDark">Candidaturas</h3>
       <span class="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-gray-600">{{queue.length}}{{hasMore ? '+' : ''}}</span>
@@ -138,6 +138,7 @@
               </div>
               <div *ngIf="stage.decisionOutcome" class="mt-3 rounded-lg border p-2.5" [ngClass]="stage.decisionOutcome==='APPROVE'?'border-green-100 bg-green-50 text-green-800':'border-red-100 bg-red-50 text-red-800'">
                 <p class="text-xs font-bold">Decisão da etapa: {{stage.decisionOutcome==='APPROVE'?'Aprovada':'Reprovada'}}</p>
+                <p class="mt-1 text-xs">Autoria: {{decisionAuthorLabel(stage)}}<ng-container *ngIf="decisionSourceLabel(stage) as source"> · {{source}}</ng-container></p>
                 <p class="mt-1 text-xs">Decisão interna, não equivale à publicação do resultado.</p>
                 <p *ngIf="stage.decisionReason" class="mt-2 whitespace-pre-wrap break-words text-sm">{{stage.decisionReason}}</p>
                 <p *ngIf="stage.decidedAt" class="mt-1 text-xs">{{stage.decidedAt | date:'dd/MM/yyyy HH:mm'}}</p>
@@ -151,7 +152,7 @@
                 class="mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-purple-200 px-3 py-2 text-left text-sm font-semibold text-braPurple disabled:opacity-40">
                 <span>{{expandedStageId===stage.stageId?'Ocultar notas da prova':'Consultar prova e notas'}}</span><span aria-hidden="true">{{expandedStageId===stage.stageId?'⌃':'⌄'}}</span>
               </button>
-              <app-recruitment-exam-review *ngIf="stage.stageType==='AUTO_EVALUATION' && stage.internalStatus==='AWAITING_CANDIDATE'"
+              <app-recruitment-exam-review *ngIf="!limitedAccess && stage.stageType==='AUTO_EVALUATION' && stage.internalStatus==='AWAITING_CANDIDATE'"
                 [communityId]="communityId" [applicationId]="application.application.id" [stageId]="stage.stageId" [stageStatus]="stage.internalStatus" [applicationStatus]="application.application.internalStatus" (restored)="examRestored()"></app-recruitment-exam-review>
             </div>
             <section *ngIf="expandedStageId===stage.stageId && stage.stageType==='AUTO_EVALUATION'" class="border-t border-purple-100 bg-purple-50/40 p-3 sm:p-4">

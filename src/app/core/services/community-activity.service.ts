@@ -7,7 +7,7 @@ import { environment } from '../../../environments/environment';
 export type CommunityActivityCategory = 'TEAM' | 'ACCESS' | 'NOTES' | 'COMMUNITY' | 'OTHER';
 
 export interface CommunityActivityActor {
-  userId: number;
+  userId: number | null;
   displayName: string;
   avatarUrl: string | null;
 }
@@ -43,6 +43,7 @@ export interface CommunityActivityEvent {
   target: CommunityActivityTarget | null;
   details: CommunityActivityDetails;
   systemGenerated: boolean;
+  actorType?: 'HUMAN' | 'SYSTEM';
 }
 
 export interface CommunityActivityPage {
@@ -54,6 +55,7 @@ export interface CommunityActivityPage {
 export interface CommunityActivityFilters {
   category?: CommunityActivityCategory | '';
   actorUserId?: number | null;
+  systemOnly?: boolean;
   from?: string;
   to?: string;
   cursor?: string | null;
@@ -69,6 +71,7 @@ export class CommunityActivityService {
 
     if (filters.category) params = params.set('category', filters.category);
     if (filters.actorUserId != null) params = params.set('actorUserId', filters.actorUserId);
+    if (filters.systemOnly) params = params.set('systemOnly', 'true');
     if (filters.from) params = params.set('from', filters.from);
     if (filters.to) params = params.set('to', filters.to);
     if (filters.cursor) params = params.set('cursor', filters.cursor);

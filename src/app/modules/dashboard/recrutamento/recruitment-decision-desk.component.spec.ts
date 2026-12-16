@@ -86,6 +86,19 @@ describe('RecruitmentDecisionDeskComponent', () => {
     provisional:true,attemptsUsed:1,maxAttempts:1,finalizationStatus:'READY',integrityBlocked:false
   };
 
+  it('distinguishes system authorship from the decision source and supports older API responses',()=>{
+    const stage={...detail.stages[0],decisionOutcome:'APPROVE' as const};
+    expect(component.decisionAuthorLabel({...stage,decisionActorType:'SYSTEM'})).toBe('Sistema');
+    expect(component.decisionAuthorLabel({...stage,decisionActorType:'HUMAN',decidedByUserId:76,
+      decisionSource:'OBJECTIVE_GRADE'})).toBe('Usuário #76');
+    expect(component.decisionAuthorLabel({...stage,decidedByUserId:76})).toBe('Usuário #76');
+    expect(component.decisionAuthorLabel(stage)).toBe('Autoria não informada');
+    expect(component.decisionSourceLabel({...stage,decisionSource:'OBJECTIVE_GRADE'})).toBe('Nota da prova');
+    expect(component.decisionSourceLabel({...stage,decisionSource:'VOTE_MAJORITY'})).toBe('Maioria dos votos');
+    expect(component.decisionSourceLabel({...stage,decisionSource:'VOTE_TIE_OVERRIDE'})).toBe('Desempate manual');
+    expect(component.decisionSourceLabel(stage)).toBeNull();
+  });
+
   it('loads objective grades and requires explicit consolidation, never manual scoring',()=>{
     service.detail.and.returnValue(of(objectiveDetail));
     service.objectiveGrades.and.returnValue(of(objectiveSummary));
@@ -290,5 +303,25 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(component.selected).toBeNull();
     expect(component.evidence).toBeNull();
     expect(component.queue).toEqual([]);
+  });
+
+  it('opens only the focused case and limits a decider to its stage',()=>{
+    service.detail.and.returnValue(of(detail));
+    component.communityId=11;
+    component.processId=70;
+    component.focusApplicationId=100;
+    component.focusStageId=501;
+    component.limitedAccess=true;
+    service.queue.calls.reset();
+    incidents.staff.calls.reset();
+    component.ngOnChanges();
+    expect(service.queue).not.toHaveBeenCalled();
+    expect(incidents.staff).not.toHaveBeenCalled();
+    expect(component.selected).toEqual(detail);
+    expect(component.canInspect(detail.stages[0])).toBeTrue();
+    expect(component.canInspect({...detail.stages[1],internalStatus:'COMPLETED'})).toBeFalse();
+    const exam={...detail.stages[0],stageType:'AUTO_EVALUATION',internalStatus:'AWAITING_CANDIDATE'};
+    expect(component.canInspectObjective(exam)).toBeTrue();
+    expect(component.canInspectObjective({...exam,stageId:999})).toBeFalse();
   });
 });

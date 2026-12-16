@@ -1,6 +1,6 @@
 import { recruitmentAnswerEntries, recruitmentApplicationStatusLabel, recruitmentStageStatusLabel, recruitmentStageTypeLabel,
   recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from './recruitment-labels';
-import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { RecruitmentVotingDecision } from '../../../core/services/recruitment-collective-voting.service';
 import { RecruitmentExamNotice, RecruitmentExamNoticesService } from '../../../core/services/recruitment-exam-notices.service';
@@ -18,6 +18,15 @@ import {
 export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   @Input() communityId: number|null=null;
   @Input() processId: number|null=null;
+  /** Focused mode: a single pending case, without the process queue or incidents. */
+  @Input() focusApplicationId: number|null=null;
+  @Input() focusStageId: number|null=null;
+  /** A designated decider without process management: only the focused stage is readable. */
+  @Input() limitedAccess=false;
+  @Output() readonly closed=new EventEmitter<void>();
+  @Output() readonly resolved=new EventEmitter<string>();
+
+  get focused():boolean { return this.focusApplicationId!==null; }
 
   queue: DecisionQueueItem[]=[];
   examNotices: RecruitmentExamNotice[]=[];
@@ -43,6 +52,23 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   get progressPercent():number { const total=this.selected?.stages.length ?? 0; return total ? Math.round(this.completedStages*100/total) : 0; }
   candidateName(item:DecisionQueueItem):string { return item.candidateName?.trim() || 'Pessoa #'+item.candidateUserId; }
   reviewModeLabel(stage:DecisionStageSummary):string { return stage.policy.reviewMode==='COLLECTIVE'?'Coletiva':stage.policy.reviewMode==='INDIVIDUAL'?'Individual':'Não reconhecida'; }
+  decisionAuthorLabel(stage:DecisionStageSummary):string {
+    if (stage.decisionActorType==='SYSTEM') return 'Sistema';
+    if (stage.decidedByUserId!=null) return 'Usuário #'+stage.decidedByUserId;
+    return 'Autoria não informada';
+  }
+
+  decisionSourceLabel(stage:DecisionStageSummary):string|null {
+    switch (stage.decisionSource) {
+      case 'MANUAL': return 'Decisão manual';
+      case 'OBJECTIVE_GRADE': return 'Nota da prova';
+      case 'VOTE_MAJORITY': return 'Maioria dos votos';
+      case 'VOTE_TIE_REJECT': return 'Empate na votação';
+      case 'VOTE_TIE_OVERRIDE': return 'Desempate manual';
+      default: return null;
+    }
+  }
+
   decisionModeLabel(stage:DecisionStageSummary):string { return stage.policy.decisionMode==='AUTOMATIC_VOTE'?'Por votação':stage.policy.decisionMode==='MANUAL'?'Manual':'Não reconhecida'; }
   assessmentPercent(stage:DecisionStageSummary):number { return stage.policy.minimumAssessments>0?Math.min(100,Math.round(stage.assessmentCount*100/stage.policy.minimumAssessments)):0; }
   loading=false;
@@ -82,8 +108,11 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.notice='';
     this.clearDetail();
     if (this.communityId!==null && this.processId!==null) {
-      this.loadQueue();
-      this.refreshExamNotices();
+      if (this.focusApplicationId!==null) this.open({id:this.focusApplicationId});
+      else {
+        this.loadQueue();
+        this.refreshExamNotices();
+      }
     }
   }
 
@@ -145,6 +174,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   }
 
   loadQueue(beforeId?: number): void {
+    // Every caller reloads after a transition; in focused mode the case is done.
+    if (this.focused) { this.resolved.emit(this.notice); return; }
     if (this.communityId===null || this.processId===null) return;
     const communityId=this.communityId;
     const processId=this.processId;
@@ -205,6 +236,7 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.detailGeneration++;
     this.evidenceGeneration++;
     this.clearDetail();
+    if (this.focused) this.closed.emit();
   }
 
   toggleEvidence(stage:DecisionStageSummary):void {
@@ -248,12 +280,14 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   }
 
   canInspect(stage: DecisionStageSummary): boolean {
-    return stage.stageType!=='AUTO_EVALUATION' &&
+    return (!this.limitedAccess || stage.stageId===this.focusStageId) &&
+      stage.stageType!=='AUTO_EVALUATION' &&
       ['IN_PROGRESS','AWAITING_REVIEW','COMPLETED','AWAITING_PUBLICATION'].includes(stage.internalStatus);
   }
 
   canInspectObjective(stage:DecisionStageSummary):boolean {
-    return stage.stageType==='AUTO_EVALUATION' &&
+    return (!this.limitedAccess || stage.stageId===this.focusStageId) &&
+      stage.stageType==='AUTO_EVALUATION' &&
       ['AWAITING_CANDIDATE','IN_PROGRESS','COMPLETED','BLOCKED','AWAITING_PUBLICATION'].includes(stage.internalStatus);
   }
 

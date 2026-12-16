@@ -17,6 +17,14 @@ import { recruitmentStageTypeLabel, recruitmentVersionStatusLabel } from './recr
 export class RecruitmentReviewersComponent implements OnChanges, OnDestroy {
   readonly stageTypeLabel = recruitmentStageTypeLabel;
   readonly versionStatusLabel = recruitmentVersionStatusLabel;
+  readonly copy = {
+    title: 'Responsáveis por avaliação',
+    help: 'Como funcionam as designações',
+    helpText: 'Configure quem poderá consultar e avaliar cada etapa. O acesso também exige a permissão de revisão de candidaturas; uma designação sozinha não a concede.',
+    listTitle: 'Avaliadores',
+    empty: 'Nenhum responsável designado: esta etapa permanece inacessível à triagem.',
+    unavailable: 'A etapa não está disponível ou você perdeu a permissão de gestão.'
+  };
   @Input() communityId: number | null = null;
   @Input() processId: number | null = null;
 
@@ -207,7 +215,7 @@ export class RecruitmentReviewersComponent implements OnChanges, OnDestroy {
 
   private failure(err: { status?: number }): string {
     if (err.status === 403 || err.status === 404) {
-      return 'A etapa não está disponível ou você perdeu a permissão de gestão.';
+      return this.copy.unavailable;
     }
     if (err.status === 409) return 'O responsável já foi designado ou houve uma alteração simultânea.';
     if (err.status === 400) return 'Verifique se o membro ou cargo pertence a esta Community.';

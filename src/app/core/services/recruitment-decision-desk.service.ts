@@ -28,6 +28,8 @@ export interface DecisionStageSummary {
   decisionReason: string | null;
   decidedByUserId: number | null;
   decidedAt: string | null;
+  decisionSource?: string | null;
+  decisionActorType?: 'HUMAN' | 'SYSTEM' | null;
 }
 export interface DecisionApplicationDetail {
   application: DecisionQueueItem;
@@ -53,7 +55,9 @@ export interface DecisionStageEvidence {
 export interface DecisionReceipt {
   decision: {
     id: number; applicationId: number; stageId: number;
-    decidedByUserId: number; outcome: 'APPROVE' | 'REJECT';
+    decidedByUserId: number | null; outcome: 'APPROVE' | 'REJECT';
+    decisionSource?: string | null;
+    decisionActorType?: 'HUMAN' | 'SYSTEM' | null;
     reason: string | null; decidedAt: string;
   };
   applicationStatus: string;

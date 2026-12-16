@@ -74,6 +74,12 @@ describe('TriagemComponent', () => {
 
   afterEach(() => component.ngOnDestroy());
 
+  it('opens the pending stage straight from the reviewer queue', () => {
+    component.detail({id: 50}, 90);
+    expect(component.assessmentStage?.stageId).toBe(90);
+    expect(tracking.assessmentForm).toHaveBeenCalledWith(11, 50, 90);
+  });
+
   it('loads only permitted process and queue in current Community', () => {
     expect(tracking.reviewProcesses).toHaveBeenCalledOnceWith(11);
     expect(tracking.queue).toHaveBeenCalledOnceWith(11,70,undefined);
