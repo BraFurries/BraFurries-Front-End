@@ -43,6 +43,22 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   get progressPercent():number { const total=this.selected?.stages.length ?? 0; return total ? Math.round(this.completedStages*100/total) : 0; }
   candidateName(item:DecisionQueueItem):string { return item.candidateName?.trim() || 'Pessoa #'+item.candidateUserId; }
   reviewModeLabel(stage:DecisionStageSummary):string { return stage.policy.reviewMode==='COLLECTIVE'?'Coletiva':stage.policy.reviewMode==='INDIVIDUAL'?'Individual':'Não reconhecida'; }
+  decisionAuthorLabel(stage:DecisionStageSummary):string {
+    if (stage.decisionActorType==='SYSTEM') return 'Sistema';
+    if (stage.decidedByUserId!=null) return 'Usuário #'+stage.decidedByUserId;
+    return 'Autoria não informada';
+  }
+
+  decisionSourceLabel(stage:DecisionStageSummary):string|null {
+    switch (stage.decisionSource) {
+      case 'MANUAL': return 'Decisão manual';
+      case 'OBJECTIVE_GRADE': return 'Nota da prova';
+      case 'VOTE_MAJORITY': return 'Maioria dos votos';
+      case 'VOTE_TIE_REJECT': return 'Empate na votação';
+      default: return null;
+    }
+  }
+
   decisionModeLabel(stage:DecisionStageSummary):string { return stage.policy.decisionMode==='AUTOMATIC_VOTE'?'Por votação':stage.policy.decisionMode==='MANUAL'?'Manual':'Não reconhecida'; }
   assessmentPercent(stage:DecisionStageSummary):number { return stage.policy.minimumAssessments>0?Math.min(100,Math.round(stage.assessmentCount*100/stage.policy.minimumAssessments)):0; }
   loading=false;

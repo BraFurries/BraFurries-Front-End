@@ -86,6 +86,18 @@ describe('RecruitmentDecisionDeskComponent', () => {
     provisional:true,attemptsUsed:1,maxAttempts:1,finalizationStatus:'READY',integrityBlocked:false
   };
 
+  it('distinguishes system authorship from the decision source and supports older API responses',()=>{
+    const stage={...detail.stages[0],decisionOutcome:'APPROVE' as const};
+    expect(component.decisionAuthorLabel({...stage,decisionActorType:'SYSTEM'})).toBe('Sistema');
+    expect(component.decisionAuthorLabel({...stage,decisionActorType:'HUMAN',decidedByUserId:76,
+      decisionSource:'OBJECTIVE_GRADE'})).toBe('Usuário #76');
+    expect(component.decisionAuthorLabel({...stage,decidedByUserId:76})).toBe('Usuário #76');
+    expect(component.decisionAuthorLabel(stage)).toBe('Autoria não informada');
+    expect(component.decisionSourceLabel({...stage,decisionSource:'OBJECTIVE_GRADE'})).toBe('Nota da prova');
+    expect(component.decisionSourceLabel({...stage,decisionSource:'VOTE_MAJORITY'})).toBe('Maioria dos votos');
+    expect(component.decisionSourceLabel(stage)).toBeNull();
+  });
+
   it('loads objective grades and requires explicit consolidation, never manual scoring',()=>{
     service.detail.and.returnValue(of(objectiveDetail));
     service.objectiveGrades.and.returnValue(of(objectiveSummary));
