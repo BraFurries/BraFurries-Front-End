@@ -120,6 +120,15 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(component.notice).toContain('publicação manual');
   });
 
+  it('keeps the exam result while staff evidence of another stage is open',()=>{
+    service.detail.and.returnValue(of(objectiveDetail));
+    service.objectiveGrades.and.returnValue(of(objectiveSummary));
+    component.open(applicant);
+    component.openEvidence(objectiveDetail.stages[0]);
+    expect(component.objective?.selected?.passed).toBeFalse();
+    expect(component.displayStatus(objectiveDetail.stages[1])).toBe('AWAITING_CONSOLIDATION');
+  });
+
   it('prevents closing objective stages with opportunities left',()=>{
     service.detail.and.returnValue(of(objectiveDetail));
     service.objectiveGrades.and.returnValue(of({...objectiveSummary,finalizationStatus:'OPEN'}));
