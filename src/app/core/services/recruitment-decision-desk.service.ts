@@ -61,6 +61,34 @@ export interface DecisionReceipt {
   nextStageStatus: string | null;
 }
 
+export interface ObjectiveGrade {
+  attemptId: number;
+  earnedPoints: number;
+  possiblePoints: number;
+  passingPercentage: number;
+  passed: boolean;
+  gradedAt: string;
+}
+export interface ObjectiveGradeSummary {
+  applicationId: number;
+  stageId: number;
+  policy: {passingPercentage: number; resultStrategy: 'LAST'|'BEST'};
+  attempts: ObjectiveGrade[];
+  selected: ObjectiveGrade | null;
+  provisional: boolean;
+  attemptsUsed: number;
+  maxAttempts: number | null;
+  finalizationStatus: 'READY' | 'OPEN' | 'LIVE_ATTEMPT' | 'GRADING_PENDING' | 'UNAVAILABLE' | 'FINALIZED';
+  integrityBlocked: boolean;
+}
+export interface ObjectiveFinalization extends DecisionReceipt {
+  applicationId: number;
+  stageId: number;
+  selectedAttemptId: number | null;
+  passed: boolean;
+  selectedPercentage: number | null;
+}
+
 @Injectable({providedIn:'root'})
 export class RecruitmentDecisionDeskService {
   constructor(private readonly http: HttpClient) {}
@@ -91,6 +119,20 @@ export class RecruitmentDecisionDeskService {
       `${environment.apiBaseUrl}/user/me/communities/${communityId}/recruitment`+
       `/applications/${applicationId}/stages/${stageId}/decision`,
       {outcome,reason});
+  }
+
+  objectiveGrades(communityId: number,applicationId: number,stageId: number): Observable<ObjectiveGradeSummary> {
+    return this.http.get<ObjectiveGradeSummary>(
+      `${this.objectiveBase(communityId,applicationId,stageId)}/objective-grades`);
+  }
+
+  finalizeObjective(communityId: number,applicationId: number,stageId: number): Observable<ObjectiveFinalization> {
+    return this.http.post<ObjectiveFinalization>(
+      `${this.objectiveBase(communityId,applicationId,stageId)}/objective-finalization`, {});
+  }
+
+  private objectiveBase(communityId:number,applicationId:number,stageId:number):string {
+    return `${environment.apiBaseUrl}/user/me/communities/${communityId}/recruitment/applications/${applicationId}/stages/${stageId}`;
   }
 
   private base(communityId: number,processId: number): string {

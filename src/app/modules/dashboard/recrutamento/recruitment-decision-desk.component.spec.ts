@@ -2,7 +2,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { RecruitmentExamNotice, RecruitmentExamNoticesService } from '../../../core/services/recruitment-exam-notices.service';
 import {
   RecruitmentDecisionDeskService, DecisionQueueItem, DecisionApplicationDetail,
-  DecisionStageEvidence, DecisionReceipt
+  DecisionStageEvidence, DecisionReceipt, ObjectiveGradeSummary, ObjectiveFinalization
 } from '../../../core/services/recruitment-decision-desk.service';
 import { RecruitmentDecisionDeskComponent } from './recruitment-decision-desk.component';
 
@@ -58,7 +58,7 @@ describe('RecruitmentDecisionDeskComponent', () => {
     incidents.candidateRead.and.returnValue(of(void 0));
     incidents.staffRead.and.returnValue(of(void 0));
     service=jasmine.createSpyObj('RecruitmentDecisionDeskService',
-      ['queue','detail','evidence','decide']);
+      ['queue','detail','evidence','decide','objectiveGrades','finalizeObjective']);
     service.queue.and.returnValue(of([applicant]));
     // Fresh fixtures per HTTP response: specs must not mutate shared stage policies.
     service.detail.and.callFake(() =>
@@ -72,6 +72,63 @@ describe('RecruitmentDecisionDeskComponent', () => {
     component.ngOnChanges();
   });
   afterEach(()=>component.ngOnDestroy());
+
+  const objectiveDetail:DecisionApplicationDetail={
+    ...detail,
+    stages:[{...detail.stages[0],internalStatus:'COMPLETED'},
+      {...detail.stages[1],stageType:'AUTO_EVALUATION',publicName:'Prova',
+        internalStatus:'AWAITING_CANDIDATE'}]
+  };
+  const objectiveSummary:ObjectiveGradeSummary={
+    applicationId:100,stageId:502,policy:{passingPercentage:70,resultStrategy:'LAST'},
+    attempts:[],selected:{attemptId:800,earnedPoints:0,possiblePoints:2,
+      passingPercentage:70,passed:false,gradedAt:'2026-10-23T15:00:00Z'},
+    provisional:true,attemptsUsed:1,maxAttempts:1,finalizationStatus:'READY',integrityBlocked:false
+  };
+
+  it('loads objective grades and requires explicit consolidation, never manual scoring',()=>{
+    service.detail.and.returnValue(of(objectiveDetail));
+    service.objectiveGrades.and.returnValue(of(objectiveSummary));
+    service.finalizeObjective.and.returnValue(of({
+      ...receipt,decision:{...receipt.decision,stageId:502,outcome:'REJECT'},
+      applicationId:100,stageId:502,selectedAttemptId:800,passed:false,
+      selectedPercentage:0,applicationStatus:'AWAITING_PUBLICATION',nextStageId:null,nextStageStatus:null
+    } as ObjectiveFinalization));
+    component.open(applicant);
+    expect(service.objectiveGrades).toHaveBeenCalledOnceWith(11,100,502);
+    expect(component.canInspect(objectiveDetail.stages[1])).toBeFalse();
+    expect(component.objective?.selected?.earnedPoints).toBe(0);
+    expect(component.canFinalizeObjective).toBeTrue();
+    component.finalizeObjective();
+    expect(service.finalizeObjective).not.toHaveBeenCalled();
+    component.objectiveConfirmed=true;
+    component.finalizeObjective();
+    expect(service.finalizeObjective).toHaveBeenCalledOnceWith(11,100,502);
+    expect(component.notice).toContain('publicação manual');
+  });
+
+  it('prevents closing objective stages with opportunities left',()=>{
+    service.detail.and.returnValue(of(objectiveDetail));
+    service.objectiveGrades.and.returnValue(of({...objectiveSummary,finalizationStatus:'OPEN'}));
+    component.open(applicant);
+    component.objectiveConfirmed=true;
+    component.finalizeObjective();
+    expect(component.canFinalizeObjective).toBeFalse();
+    expect(service.finalizeObjective).not.toHaveBeenCalled();
+  });
+
+  it('clears private objective scores across Community changes and ignores late responses',()=>{
+    const pending=new Subject<ObjectiveGradeSummary>();
+    service.detail.and.returnValue(of(objectiveDetail));
+    service.objectiveGrades.and.returnValue(pending);
+    component.open(applicant);
+    component.communityId=12;
+    component.processId=71;
+    component.ngOnChanges();
+    pending.next(objectiveSummary);
+    expect(component.objective).toBeNull();
+    expect(component.canFinalizeObjective).toBeFalse();
+  });
 
   it('displays process-scoped incident and marks own read receipt',()=>{
     incidents.staff.and.returnValue(of([blockNotice]));

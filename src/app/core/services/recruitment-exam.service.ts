@@ -8,6 +8,9 @@ export interface CandidateExam {
   stageId: number;
   publicName: string;
   blocked: boolean;
+  availability?: 'AVAILABLE' | 'RESUMABLE' | 'EXHAUSTED' | 'DEADLINE_PASSED' | 'BLOCKED' | 'UNAVAILABLE';
+  attemptsUsed?: number;
+  maxAttempts?: number | null;
 }
 export interface ExamQuestion {
   id: string;

@@ -16,7 +16,7 @@ describe('RecruitmentCandidateExamComponent',()=>{
     newExpiresAt:null,read:false};
 
   const exam:CandidateExam={applicationId:100,stageId:501,publicName:'Prova objetiva',
-    blocked:false};
+    blocked:false,availability:'AVAILABLE',attemptsUsed:0,maxAttempts:1};
   const session:ExamSession={
     attemptId:800,applicationId:100,stageId:501,attemptNumber:1,
     status:'STARTED',expiresAt:new Date(Date.now()+120000).toISOString(),
@@ -238,6 +238,27 @@ describe('RecruitmentCandidateExamComponent',()=>{
     pending.next({attemptId:800,revision:1,savedAt:null,answers:{first:'a'}});
     expect(component.answers['first']).toBe('a');
     expect(component.draftReady).toBeTrue();
+  });
+
+  it('never starts a new attempt when the API reports exhaustion',()=>{
+    service.currentExams.and.returnValue(of([{...exam,availability:'EXHAUSTED',attemptsUsed:1}]));
+    component.refresh();
+    expect(component.canStartOrResume).toBeFalse();
+    expect(component.examAvailabilityMessage).toContain('Todas as tentativas');
+    component.start();
+    expect(service.start).not.toHaveBeenCalled();
+  });
+
+  it('refreshes availability after successful submission and prevents a second attempt',()=>{
+    component.start();
+    component.answers['first']='b';
+    component.confirmed=true;
+    service.currentExams.and.returnValue(of([{...exam,availability:'EXHAUSTED',attemptsUsed:1}]));
+    component.submit();
+    expect(service.currentExams).toHaveBeenCalledTimes(2);
+    expect(component.canStartOrResume).toBeFalse();
+    component.start();
+    expect(service.start).toHaveBeenCalledTimes(1);
   });
 
   it('does not start exam without candidate click',()=>{
