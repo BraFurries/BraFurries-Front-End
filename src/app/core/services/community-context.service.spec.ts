@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { environment as productionEnvironment } from '../../../environments/environment.production';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { UserService } from './user.service';
+import { User } from '../../shared/models/user';
 
 import {
   CommunityAccess,
@@ -21,6 +23,14 @@ describe('CommunityContextService', () => {
   let service: CommunityContextService;
   let access: jasmine.SpyObj<CommunityAccessService>;
   let managed: jasmine.SpyObj<ManagedServersService>;
+  let auth: jasmine.SpyObj<UserService>;
+  let user$: BehaviorSubject<User | null>;
+  const account: User = {id: 1, name: 'A', email: 'a@example.com', roles: [], permissions: [], profileImageUrl: null};
+
+  function changeSession(identity: string | null, user: User | null): void {
+    auth.getSessionIdentity.and.returnValue(identity);
+    user$.next(user);
+  }
 
   const communities: CommunitySummary[] = [
     {
@@ -77,17 +87,121 @@ describe('CommunityContextService', () => {
     access.getAccess.and.callFake(id => of(accesses[id]));
     managed.getManagedServers.and.returnValue(of(servers));
 
+    user$ = new BehaviorSubject<User | null>(account);
+    auth = jasmine.createSpyObj<UserService>('UserService', ['getSessionIdentity'], {user$: user$.asObservable()});
+    auth.getSessionIdentity.and.returnValue('login:1:first');
+
     TestBed.configureTestingModule({
       providers: [
         CommunityContextService,
         { provide: CommunityAccessService, useValue: access },
-        { provide: ManagedServersService, useValue: managed }
+        { provide: ManagedServersService, useValue: managed },
+        { provide: UserService, useValue: auth }
       ]
     });
     service = TestBed.inject(CommunityContextService);
   });
 
   afterEach(() => localStorage.removeItem(COMMUNITY_CONTEXT_STORAGE_KEY));
+
+  it('discards a cached empty list on logout and loads the next account without F5', () => {
+    access.listCommunities.and.returnValue(of([]));
+    service.initialize().subscribe();
+    expect(service.snapshot.communities).toEqual([]);
+    const authenticated: boolean[] = [];
+    service.sessionChanged$.subscribe(value => authenticated.push(value));
+
+    changeSession(null, null);
+    expect(service.snapshot.status).toBe('idle');
+    service.initialize().subscribe();
+    expect(access.listCommunities).toHaveBeenCalledTimes(1);
+    access.listCommunities.and.returnValue(of(communities));
+    changeSession('login:2:second', {...account, id: 2});
+    service.initialize().subscribe();
+
+    expect(access.listCommunities).toHaveBeenCalledTimes(2);
+    expect(service.snapshot.activeCommunity?.communityId).toBe(1);
+    expect(authenticated).toEqual([false, true]);
+  });
+
+  it('never reuses ownership, guilds, or selection on a new session of a common Community', () => {
+    service.initialize(1).subscribe();
+    expect(service.snapshot.activeAccess?.owner).toBeTrue();
+    expect(service.snapshot.managedDiscordServers.length).toBe(1);
+    expect(localStorage.getItem(COMMUNITY_CONTEXT_STORAGE_KEY)).toBe('1');
+
+    changeSession('login:2:second', {...account, id: 2});
+    expect(service.snapshot.communities).toEqual([]);
+    expect(service.snapshot.activeAccess).toBeNull();
+    expect(service.snapshot.managedDiscordServers).toEqual([]);
+    expect(service.communityImageUrl(communities[0])).toBeNull();
+    expect(localStorage.getItem(COMMUNITY_CONTEXT_STORAGE_KEY)).toBeNull();
+    managed.getManagedServers.and.returnValue(of([]));
+    access.listCommunities.and.returnValue(of([{...communities[0], ownedByMe: false}]));
+    access.getAccess.and.returnValue(of({...accesses[1], owner: false, capabilities: []}));
+    service.initialize(1).subscribe();
+
+    expect(service.snapshot.activeAccess?.owner).toBeFalse();
+    expect(service.canAccessFeature('membros')).toBeFalse();
+    expect(service.canAccessFeature('coddy')).toBeFalse();
+  });
+
+  it('cancels a shared in-flight base lookup before starting another login', () => {
+    const oldList = new Subject<CommunitySummary[]>();
+    access.listCommunities.and.returnValue(oldList);
+    const first = jasmine.createSpy('old resolution');
+    service.initialize().subscribe(first);
+    service.initialize().subscribe(first);
+    expect(access.listCommunities).toHaveBeenCalledTimes(1);
+
+    changeSession('login:2:second', {...account, id: 2});
+    access.listCommunities.and.returnValue(of([]));
+    service.initialize().subscribe();
+    oldList.next(communities);
+    oldList.complete();
+
+    expect(first).not.toHaveBeenCalled();
+    expect(service.snapshot.communities).toEqual([]);
+    expect(access.listCommunities).toHaveBeenCalledTimes(2);
+  });
+
+  it('cancels late access resolutions and refreshes even for the same Community id', () => {
+    const oldAccess = new Subject<CommunityAccess>();
+    access.getAccess.and.callFake(id => id === 1 ? oldAccess : of(accesses[id]));
+    const oldResult = jasmine.createSpy('old access');
+    service.initialize(1).subscribe(oldResult);
+
+    changeSession('login:2:second', {...account, id: 2});
+    const current = {...accesses[1], owner: false, capabilities: []};
+    access.getAccess.and.callFake(id => of(id === 1 ? current : accesses[id]));
+    service.initialize(1).subscribe();
+    oldAccess.next(accesses[1]);
+    oldAccess.complete();
+    expect(oldResult).not.toHaveBeenCalled();
+    expect(service.snapshot.activeAccess).toEqual(current);
+
+    const oldRefresh = new Subject<CommunityAccess>();
+    access.getAccess.and.returnValue(oldRefresh);
+    service.refreshActiveAccess().subscribe(oldResult);
+    changeSession('login:2:third', {...account, id: 2});
+    access.getAccess.and.callFake(id => of(id === 1 ? current : accesses[id]));
+    service.initialize(1).subscribe();
+    oldRefresh.next(accesses[1]);
+    oldRefresh.complete();
+    expect(oldResult).not.toHaveBeenCalled();
+    expect(service.snapshot.activeAccess).toEqual(current);
+  });
+
+  it('retains context on profile or token updates within the same login', () => {
+    service.initialize(1).subscribe();
+    const changed = jasmine.createSpy('session changed');
+    service.sessionChanged$.subscribe(changed);
+    user$.next({...account, name: 'New name'});
+    service.initialize(1).subscribe();
+    expect(changed).not.toHaveBeenCalled();
+    expect(access.listCommunities).toHaveBeenCalledTimes(1);
+    expect(service.snapshot.activeAccess?.owner).toBeTrue();
+  });
 
   it('orders Communities as BraFurries, owned, administered and others', () => {
     const shuffled: CommunitySummary[] = [
