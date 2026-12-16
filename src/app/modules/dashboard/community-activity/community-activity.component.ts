@@ -30,7 +30,7 @@ export class CommunityActivityComponent implements OnInit, OnDestroy {
   hasMore = false;
 
   category: CommunityActivityCategory | '' = '';
-  actorUserId: number | null = null;
+  actorUserId: number | 'SYSTEM' | null = null;
   fromDate = '';
   toDate = '';
 
@@ -238,6 +238,10 @@ export class CommunityActivityComponent implements OnInit, OnDestroy {
     return !this.knownActions.has(event.action);
   }
 
+  isSystemAuthor(event: CommunityActivityEvent): boolean {
+    return event.actorType === 'SYSTEM' || (!event.actorType && event.actor?.userId == null && event.systemGenerated);
+  }
+
   actorInitial(actor: CommunityActivityActor | null): string {
     return actor?.displayName.trim().charAt(0).toUpperCase() || '?';
   }
@@ -283,7 +287,8 @@ export class CommunityActivityComponent implements OnInit, OnDestroy {
 
     this.activity.list(communityId, {
       category: this.category,
-      actorUserId: this.actorUserId,
+      actorUserId: this.actorUserId === 'SYSTEM' ? null : this.actorUserId,
+      ...(this.actorUserId === 'SYSTEM' ? { systemOnly: true } : {}),
       from: this.fromDate ? `${this.fromDate}T00:00:00` : undefined,
       to: this.toDate ? `${this.toDate}T23:59:59.999999` : undefined,
       cursor: reset ? null : this.nextCursor,

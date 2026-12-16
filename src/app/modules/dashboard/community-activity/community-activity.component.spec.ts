@@ -150,6 +150,25 @@ describe('CommunityActivityComponent', () => {
     });
   });
 
+  it('distinguishes automatic origin from actual system authorship', () => {
+    expect(component.isSystemAuthor({ ...firstEvent, systemGenerated: true, actorType: 'HUMAN' })).toBeFalse();
+    expect(component.isSystemAuthor({
+      ...firstEvent, systemGenerated: true, actorType: 'SYSTEM',
+      actor: { userId: null, displayName: 'Sistema', avatarUrl: null }
+    })).toBeTrue();
+  });
+
+  it('filters system authors without sending a fake user id', () => {
+    component.actorUserId = 'SYSTEM';
+    component.applyFilters();
+    expect(activityService.list).toHaveBeenCalledWith(1, jasmine.objectContaining({
+      actorUserId: null, systemOnly: true, cursor: null
+    }));
+    component.clearFilters();
+    expect(component.actorUserId).toBeNull();
+    expect(activityService.list.calls.mostRecent().args[1]?.systemOnly).toBeUndefined();
+  });
+
   it('appends cursor pagination instead of replacing the timeline', () => {
     activityService.list.calls.reset();
     activityService.list.and.returnValues(
