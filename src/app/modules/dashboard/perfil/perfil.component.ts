@@ -38,6 +38,7 @@ export class PerfilComponent implements OnInit, OnDestroy {
   discordLinkPreview: DiscordLinkPreview | null = null;
   discordLinkError = '';
   discordLinkSuccess = '';
+  securityExpanded = false;
   socialLogins: SocialProviderLogin[] = [];
   socialLoginsLoading = false;
   socialLoginsError = '';
@@ -93,6 +94,13 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
+  toggleSecurity(): void {
+    if (this.socialLoginChanging || this.localEmailProofSaving || this.discordLinkConfirming || this.discordLinkConsolidating) return;
+    this.securityExpanded = !this.securityExpanded;
+    // Do not retain a local password after the user leaves security settings.
+    if (!this.securityExpanded) this.socialLoginPassword = '';
+  }
+
   private handleSocialLinkCallbacks(): void {
     if (typeof window === 'undefined') return;
     const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -110,6 +118,7 @@ export class PerfilComponent implements OnInit, OnDestroy {
       query.delete('discord_link_error');
     }
     if (ticket || failure || googleTicket || googleFailure) {
+      this.securityExpanded = true;
       // Remove short-lived bearer ticket from visible URL and browser history.
       const rest = query.toString();
       window.history.replaceState(window.history.state, '',
@@ -146,6 +155,7 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
   private startGoogleProof(): void {
     if (this.googleLoginStarting) return;
+    this.securityExpanded = true;
     this.googleLoginStarting = true;
     this.googleLoginError = '';
     this.userService.beginGoogleLoginProof().pipe(takeUntil(this.destroy$)).subscribe({
@@ -345,6 +355,7 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
   startDiscordLink(): void {
     if (this.discordLinkStarting) return;
+    this.securityExpanded = true;
     this.discordLinkStarting = true;
     this.discordLinkError = '';
     this.discordLinkSuccess = '';

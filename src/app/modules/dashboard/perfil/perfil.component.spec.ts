@@ -67,6 +67,102 @@ describe('PerfilComponent', () => {
     fixture = TestBed.createComponent(PerfilComponent); component = fixture.componentInstance; fixture.detectChanges();
   });
 
+  function expandSecurity(target = fixture): void {
+    const button = target.nativeElement.querySelector('.security-toggle') as HTMLButtonElement;
+    if (button.getAttribute('aria-expanded') === 'false') button.click();
+    target.detectChanges();
+  }
+
+  it('puts the profile before account security and keeps security collapsed by default', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const hero = root.querySelector('.profile-hero')!;
+    const security = root.querySelector('.security-panel')!;
+    expect(hero.compareDocumentPosition(security) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(root.querySelector('.security-toggle')?.getAttribute('aria-expanded')).toBe('false');
+    expect(root.querySelector('#social-login-password')).toBeNull();
+    expect(root.textContent).toContain('E-mail verificado');
+    expandSecurity();
+    expect(root.querySelector('.security-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(root.querySelector('#social-login-password')).toBeTruthy();
+    component.socialLoginPassword = 'local-password';
+    (root.querySelector('.security-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(component.socialLoginPassword).toBe('');
+    expect(root.querySelector('#social-login-password')).toBeNull();
+  });
+
+  it('reopens security automatically after Google OAuth proof without consuming the ticket', () => {
+    const original = window.location.pathname + window.location.search + window.location.hash;
+    try {
+      window.history.replaceState(window.history.state, '', window.location.pathname + '#google_login_ticket=verified-ticket');
+      const fresh = TestBed.createComponent(PerfilComponent);
+      fresh.detectChanges();
+      expect(fresh.componentInstance.securityExpanded).toBeTrue();
+      expect(fresh.componentInstance.googleLoginTicket).toBe('verified-ticket');
+      expect(fresh.nativeElement.textContent).toContain('Confirmar vínculo com Google');
+      expect(window.location.hash).toBe('');
+      expect(userService.connectGoogleLogin).not.toHaveBeenCalled();
+      fresh.destroy();
+    } finally {
+      window.history.replaceState(window.history.state, '', original);
+    }
+  });
+
+  it('reopens security for a verified Discord callback and requires explicit confirmation', () => {
+    const original = window.location.pathname + window.location.search + window.location.hash;
+    userService.previewDiscordLink.and.returnValue(of({
+      discordUsername: 'Furry',
+      hasExistingHistory: false,
+      status: 'CONNECT_READY',
+      nextActions: ['CONFIRM_LINK'],
+      consolidationPlan: null,
+      notice: 'Discord disponível'
+    }));
+    try {
+      window.history.replaceState(window.history.state, '', window.location.pathname + '#discord_link_ticket=verified-discord');
+      const fresh = TestBed.createComponent(PerfilComponent);
+      fresh.detectChanges();
+      expect(fresh.componentInstance.securityExpanded).toBeTrue();
+      expect(fresh.nativeElement.textContent).toContain('Identidade Discord verificada');
+      expect(fresh.nativeElement.textContent).toContain('Furry');
+      expect(userService.previewDiscordLink).toHaveBeenCalledOnceWith('verified-discord');
+      expect(userService.confirmDiscordLink).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe('');
+      fresh.destroy();
+    } finally {
+      window.history.replaceState(window.history.state, '', original);
+    }
+  });
+
+  it('opens the security review from the profile when beginning Discord proof', () => {
+    userService.beginDiscordLink.and.returnValue(of({ticket: 'proof'}));
+    const button = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+      .find(item => item.textContent?.includes('Conectar Discord'))!;
+    button.click();
+    fixture.detectChanges();
+    expect(component.securityExpanded).toBeTrue();
+    expect(userService.openDiscordLinkOAuth).toHaveBeenCalledOnceWith('proof');
+  });
+
+  it('lets the profile select a Community through the bounded native control', async () => {
+    service.getProfile.and.returnValue(of(profile([
+      {communityId: 7, communityName: 'Comunidade A', guildId: '123', membershipState: 'AVAILABLE', membershipRecordCount: 1},
+      {communityId: 8, communityName: 'Comunidade B', guildId: '456', membershipState: 'AVAILABLE', membershipRecordCount: 1}
+    ])));
+    const fresh = TestBed.createComponent(PerfilComponent);
+    fresh.detectChanges();
+    await fresh.whenStable();
+    fresh.detectChanges();
+    const select = fresh.nativeElement.querySelector('#profile-community') as HTMLSelectElement;
+    expect(select.options.length).toBe(2);
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    fresh.detectChanges();
+    expect(service.getCommunityContext).toHaveBeenCalledWith(8);
+    expect(fresh.componentInstance.selectedCommunityId).toBe(8);
+    fresh.destroy();
+  });
+
   it('loads the profile, selects the first real community by id and removes prototype content', () => {
     expect(service.getCommunityContext).toHaveBeenCalledWith(7);
     const text = fixture.nativeElement.textContent;
@@ -205,7 +301,7 @@ describe('PerfilComponent', () => {
     component.discordLinkPreview = { discordUsername: 'Furry', hasExistingHistory: false,
       status: 'CONNECT_READY', nextActions: ['CONFIRM_LINK'], consolidationPlan: null,
       notice: 'Discord disponível para conectar' };
-    fixture.detectChanges();
+    expandSecurity();
     expect(fixture.nativeElement.textContent).toContain('Furry');
     expect(fixture.nativeElement.textContent).toContain('Conectar Discord');
     expect(userService.confirmDiscordLink).not.toHaveBeenCalled();
@@ -258,7 +354,7 @@ describe('PerfilComponent', () => {
   it('never shows link-only confirmation for a Discord owned by another account', () => {
     component.discordLinkTicket = 'proof-123';
     component.discordLinkPreview = legacyPreview();
-    fixture.detectChanges();
+    expandSecurity();
     expect(fixture.nativeElement.textContent).toContain('Unificar contas');
     expect(fixture.nativeElement.textContent).not.toContain('Confirmar conexão');
     expect(component.canConsolidateDiscord).toBeTrue();
@@ -270,7 +366,7 @@ describe('PerfilComponent', () => {
   it('explains that email/password-only accounts do not need Google OAuth', () => {
     component.discordLinkTicket = 'proof-123';
     component.discordLinkPreview = legacyPreview();
-    fixture.detectChanges();
+    expandSecurity();
 
     const content = fixture.nativeElement.textContent as string;
     expect(content).toContain('não precisa vincular o Google');
@@ -291,7 +387,7 @@ describe('PerfilComponent', () => {
         nextActions: ['TRANSFER_WEBSITE_COMMUNITY_DATA']
       }
     };
-    fixture.detectChanges();
+    expandSecurity();
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('vínculos de cada Community');
     expect(text).toContain('não serão descartados nem somados automaticamente');
@@ -312,7 +408,7 @@ describe('PerfilComponent', () => {
         nextActions: ['VERIFY_GOOGLE_OR_RECOVER_LOCAL_LOGIN']
       }
     };
-    fixture.detectChanges();
+    expandSecurity();
 
     expect(fixture.nativeElement.textContent).toContain('pode recuperar o acesso pelo e-mail');
     expect(component.canConsolidateDiscord).toBeFalse();
@@ -322,7 +418,7 @@ describe('PerfilComponent', () => {
   it('requires a distinct canonical-owner consent before performing an irreversible merge', () => {
     component.discordLinkTicket = 'proof-123';
     component.discordLinkPreview = legacyPreview();
-    fixture.detectChanges();
+    expandSecurity();
 
     const button = Array.from(fixture.nativeElement.querySelectorAll('button'))
       .find((item: any) => item.textContent.includes('Unificar contas')) as HTMLButtonElement;
@@ -369,7 +465,7 @@ describe('PerfilComponent', () => {
         preservationPolicies: [], nextActions: ['REQUEST_IDENTITY_REVIEW']
       }
     };
-    fixture.detectChanges();
+    expandSecurity();
     expect(component.canConsolidateDiscord).toBeFalse();
     expect(component.discordConflictNeedsReview).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('A unificação automática não está disponível');
@@ -392,7 +488,7 @@ describe('PerfilComponent', () => {
   });
   it('keeps community identities when explaining provider login controls', () => {
     component.socialLogins = [{identityId: 15, provider: 'discord', loginEnabled: true}];
-    fixture.detectChanges();
+    expandSecurity();
     expect(fixture.nativeElement.textContent).toContain('não apaga seu vínculo comunitário');
     expect(fixture.nativeElement.textContent).toContain('Discord');
     expect(userService.disableSocialLogin).not.toHaveBeenCalled();
@@ -421,7 +517,7 @@ describe('PerfilComponent', () => {
       status: 'CONNECT_READY', nextActions: ['CONFIRM_LINK'], consolidationPlan: null,
       notice: 'Discord comprovado'
     };
-    fixture.detectChanges();
+    expandSecurity();
     expect(fixture.nativeElement.textContent).toContain('Reativar login com Discord');
     expect(fixture.nativeElement.textContent).not.toContain('Desvincular Discord');
     userService.enableDiscordLogin.and.returnValue(of({status: 'RELOGIN_REQUIRED'}));
@@ -434,6 +530,7 @@ describe('PerfilComponent', () => {
   it('shows an unverified legacy email as unknown rather than importing provider proof', () => {
     userService.getLocalEmailProof.and.returnValue(of({email: 'legacy@example.com', verified: false}));
     const fresh = TestBed.createComponent(PerfilComponent); fresh.detectChanges();
+    expandSecurity(fresh);
     expect(fresh.nativeElement.textContent).toContain('ainda não tem confirmação local comprovada');
     expect(fresh.componentInstance.localEmailDraft).toBe('legacy@example.com');
     expect(userService.requestLocalEmailProof).not.toHaveBeenCalled();
@@ -466,7 +563,7 @@ describe('PerfilComponent', () => {
 
   it('offers initial Google connection without starting another registration', () => {
     component.socialLogins = [];
-    fixture.detectChanges();
+    expandSecurity();
     expect(fixture.nativeElement.textContent).toContain('Conectar Google a esta conta');
     userService.beginGoogleLoginProof.and.returnValue(of({ticket: 'new-google-ticket'}));
     component.startGoogleConnection();
@@ -479,7 +576,7 @@ describe('PerfilComponent', () => {
     component.socialLogins = [];
     component.googleLoginTicket = 'confirmed-google-ticket';
     component.socialLoginPassword = 'local-password';
-    fixture.detectChanges();
+    expandSecurity();
     expect(fixture.nativeElement.textContent).toContain('Confirmar vínculo com Google');
     userService.connectGoogleLogin.and.returnValue(of({status: 'RELOGIN_REQUIRED'}));
 
@@ -494,7 +591,7 @@ describe('PerfilComponent', () => {
 
   it('does not offer initial Google connection over an existing disabled identity', () => {
     component.socialLogins = [{identityId: 19, provider: 'google', loginEnabled: false}];
-    fixture.detectChanges();
+    expandSecurity();
     expect(fixture.nativeElement.textContent).not.toContain('Conectar Google a esta conta');
     component.startGoogleConnection();
     expect(userService.beginGoogleLoginProof).not.toHaveBeenCalled();
@@ -504,7 +601,7 @@ describe('PerfilComponent', () => {
     component.socialLogins = [{identityId: 19, provider: 'google', loginEnabled: false}];
     component.googleLoginTicket = 'verified-google-ticket';
     component.socialLoginPassword = 'local-password';
-    fixture.detectChanges();
+    expandSecurity();
     expect(fixture.nativeElement.textContent).toContain('Reativar login com Google');
     userService.enableGoogleLogin.and.returnValue(of({status: 'RELOGIN_REQUIRED'}));
     component.reenableGoogleLogin();
