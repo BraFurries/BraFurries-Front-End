@@ -76,6 +76,18 @@
             <p *ngIf="communityState?.status === 'ready' && !visibleCommunities.length" class="home-empty mt-4 rounded-xl border border-dashed border-gray-200 p-4 text-sm leading-relaxed text-gray-600">Nenhuma comunidade disponível.</p>
             <p *ngIf="communityState?.status === 'error'" class="home-empty mt-4 rounded-xl border border-dashed border-gray-200 p-4 text-sm leading-relaxed text-gray-600">Não foi possível consultar suas comunidades.</p>
             <p *ngIf="!communityState || communityState.status === 'idle' || communityState.status === 'loading'" role="status" class="home-empty mt-4 rounded-xl border border-dashed border-gray-200 p-4 text-sm leading-relaxed text-gray-600">Carregando comunidades…</p>
+            <a *ngIf="showCoddyInvite" href="https://discord.com/oauth2/authorize?client_id=1106756281420759051" target="_blank" rel="noopener noreferrer"
+              class="community-invite mt-3 flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-purple-100 bg-purple-50/50 p-3 transition hover:border-braPurple">
+              <span class="home-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-braPurple" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M1 12v5m22-5v5M8 12h.01M16 12h.01m-7 4h6"/></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <strong class="block break-words text-sm text-braPurple">Adicione o Coddy ao seu servidor</strong>
+                <span class="mt-0.5 block text-xs text-gray-600">Moderação e automações no Discord.</span>
+              </span>
+              <span class="shrink-0 text-braPurple" aria-hidden="true">↗</span>
+              <span class="sr-only">(abre em uma nova aba)</span>
+            </a>
           </section>
         </aside>
         <div class="portal-main min-w-0">

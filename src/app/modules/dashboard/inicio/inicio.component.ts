@@ -239,6 +239,15 @@ export class InicioComponent implements OnInit, OnDestroy {
       .filter(community => community.communityId !== activeId).slice(0, MAX_COMMUNITY_PREVIEW - 1)];
   }
 
+  get showCoddyInvite(): boolean {
+    const state = this.communityState;
+    // The API returns active Discord integrations and canonical Community ownership.
+    // Check the complete user list, independently of the selected Community.
+    return state?.status === 'ready' && !state.communities.some(community =>
+      community.ownedByMe && community.networks.some(network =>
+        network.type === 'DISCORD' && network.active === true));
+  }
+
   get hiddenCommunityCount(): number {
     return Math.max(0, this.visibleCommunities.length - MAX_COMMUNITY_PREVIEW);
   }

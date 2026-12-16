@@ -81,6 +81,34 @@ describe('InicioComponent', () => {
     expect(component.hiddenCommunityCount).toBe(0);
   });
 
+  it('suggests Coddy only after the complete Community list is ready and no active Discord is owned', () => {
+    const discord = {type: 'DISCORD', externalId: '123', name: 'Servidor', active: true};
+    const member = {...community, networks: [discord]};
+    const owner = {...community, communityId: 20, ownedByMe: true, networks: [discord]};
+    state$.next({...ready, status: 'loading', communities: [member]});
+    component.ngOnInit();
+    expect(component.showCoddyInvite).toBeFalse();
+
+    state$.next({...ready, communities: [member], activeCommunity: member,
+      activeAccess: {...access, communityAdmin: true},
+      managedDiscordServers: [{guildId: '123', name: 'Servidor', botOnline: true}]});
+    expect(component.showCoddyInvite).toBeTrue();
+
+    // Being a member/admin of the selected Community doesn't hide the invitation;
+    // owning any other active Discord integration does.
+    state$.next({...ready, communities: [member, owner], activeCommunity: member});
+    expect(component.showCoddyInvite).toBeFalse();
+
+    state$.next({...ready, communities: [{...owner, networks: [{...discord, active: false}]}]});
+    expect(component.showCoddyInvite).toBeTrue();
+    state$.next({...ready, communities: [{...owner, networks: [{...discord, type: 'TELEGRAM'}]}]});
+    expect(component.showCoddyInvite).toBeTrue();
+    state$.next({...ready, communities: [], activeCommunity: null, activeAccess: null});
+    expect(component.showCoddyInvite).toBeTrue();
+    state$.next({...ready, status: 'error', communities: []});
+    expect(component.showCoddyInvite).toBeFalse();
+  });
+
   it('does not query recruitment without authorized triage access', () => {
     component.ngOnInit();
     expect(reviews.pending).not.toHaveBeenCalled();

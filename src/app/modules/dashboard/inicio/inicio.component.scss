@@ -71,9 +71,13 @@ a.responsibility-row:hover { background: #f7eff9; }
   .portal-profile {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+    align-items: stretch;
     gap: 1rem;
   }
+  .portal-profile .profile-card { display: flex; flex-direction: column; }
+  .portal-profile .profile-body { flex: 1; display: flex; flex-direction: column; }
+  .portal-profile .profile-status, .portal-profile .profile-body > p { margin-bottom: 0.75rem; }
+  .portal-profile .profile-link { margin-top: auto; }
   .portal-side {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
