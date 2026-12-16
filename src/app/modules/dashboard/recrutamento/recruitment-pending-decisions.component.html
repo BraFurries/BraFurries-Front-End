@@ -12,7 +12,7 @@
       class="flex w-full min-w-0 items-center justify-between gap-3 rounded-lg border border-gray-200 p-3 text-left hover:border-braPurple">
       <span class="min-w-0">
         <span class="block break-words font-semibold text-braDark">{{item.candidateName || 'Pessoa #' + item.candidateUserId}}</span>
-        <span class="mt-0.5 block break-words text-xs text-gray-500">{{item.processTitle}} · {{item.stageName}}</span>
+        <span class="mt-0.5 block break-words text-xs text-gray-500">{{item.processTitle}} · {{item.stageName}}{{item.objective ? ' · Prova a consolidar' : ''}}</span>
       </span>
       <span class="shrink-0 text-lg text-braPurple" aria-hidden="true">›</span>
     </button>

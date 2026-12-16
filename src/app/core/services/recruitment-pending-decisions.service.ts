@@ -12,6 +12,8 @@ export interface PendingDecision {
   stageId: number;
   stageName: string;
   submittedAt: string;
+  /** A closed exam that was not consolidated automatically. */
+  objective?: boolean;
 }
 /** A page may hold fewer items than scanned; follow nextBeforeId until it is null. */
 export interface PendingDecisionPage {

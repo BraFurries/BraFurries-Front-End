@@ -307,5 +307,8 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(component.selected).toEqual(detail);
     expect(component.canInspect(detail.stages[0])).toBeTrue();
     expect(component.canInspect({...detail.stages[1],internalStatus:'COMPLETED'})).toBeFalse();
+    const exam={...detail.stages[0],stageType:'AUTO_EVALUATION',internalStatus:'AWAITING_CANDIDATE'};
+    expect(component.canInspectObjective(exam)).toBeTrue();
+    expect(component.canInspectObjective({...exam,stageId:999})).toBeFalse();
   });
 });

@@ -269,7 +269,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   }
 
   canInspectObjective(stage:DecisionStageSummary):boolean {
-    return !this.limitedAccess && stage.stageType==='AUTO_EVALUATION' &&
+    return (!this.limitedAccess || stage.stageId===this.focusStageId) &&
+      stage.stageType==='AUTO_EVALUATION' &&
       ['AWAITING_CANDIDATE','IN_PROGRESS','COMPLETED','BLOCKED','AWAITING_PUBLICATION'].includes(stage.internalStatus);
   }
 
