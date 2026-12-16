@@ -26,6 +26,7 @@ describe('BaseLayoutDashboardComponent', () => {
   let fixture: ComponentFixture<BaseLayoutDashboardComponent>;
   let user$: BehaviorSubject<User | null>;
   let context$: BehaviorSubject<CommunityContextState>;
+  let sessionChanged$: Subject<boolean>;
   let context: jasmine.SpyObj<CommunityContextService>;
   let commerce: jasmine.SpyObj<PlatformAccessService>;
   let files: jasmine.SpyObj<GoogleDriveBrowserService>;
@@ -82,10 +83,11 @@ describe('BaseLayoutDashboardComponent', () => {
     sessionStorage.removeItem('brafurries.dashboard.community-section-expanded');
     user$ = new BehaviorSubject<User | null>(user);
     context$ = new BehaviorSubject<CommunityContextState>(baseState);
+    sessionChanged$ = new Subject<boolean>();
     context = jasmine.createSpyObj<CommunityContextService>(
       'CommunityContextService',
       ['initialize', 'selectCommunity', 'scopedLocation', 'communityImageUrl', 'canAccessFeature'],
-      { state$: context$.asObservable() }
+      { state$: context$.asObservable(), sessionChanged$: sessionChanged$.asObservable() }
     );
     files = jasmine.createSpyObj<GoogleDriveBrowserService>('GoogleDriveBrowserService', ['mounts']);
     files.mounts.and.returnValue(of([]));
@@ -344,6 +346,15 @@ describe('BaseLayoutDashboardComponent', () => {
     fixture.detectChanges();
     expect(component.showMyArtistPortal).toBeFalse();
     expect(fixture.nativeElement.querySelector('a[href="/painel/minhas-artes"]')).toBeNull();
+  });
+
+  it('reinitializes global navigation on a new login but not logout', () => {
+    context.initialize.calls.reset();
+    sessionChanged$.next(false);
+    expect(context.initialize).not.toHaveBeenCalled();
+    sessionChanged$.next(true);
+    expect(context.initialize).toHaveBeenCalledTimes(1);
+    expect(context.initialize).toHaveBeenCalledWith();
   });
 
   it('initializes the persisted Community context once for global navigation', () => {

@@ -25,6 +25,7 @@ export class CommunityContextLayoutComponent implements OnInit, OnDestroy {
   private redirectTimer?: ReturnType<typeof setInterval>;
   private routeSubscription?: Subscription;
   private navigationSubscription?: Subscription;
+  private sessionSubscription?: Subscription;
   private lastResolutionKey = '';
 
   constructor(
@@ -35,6 +36,15 @@ export class CommunityContextLayoutComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.routeSubscription = this.route.paramMap.subscribe(() => this.resolve());
+    this.sessionSubscription = this.context.sessionChanged$.subscribe(authenticated => {
+      this.cancelRedirect();
+      this.resolutionSubscription?.unsubscribe();
+      this.lastResolutionKey = '';
+      this.viewState = 'loading';
+      this.communityName = '';
+      this.errorMessage = '';
+      if (authenticated) this.resolve();
+    });
     this.navigationSubscription = this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
     ).subscribe(() => this.resolve());
@@ -45,6 +55,7 @@ export class CommunityContextLayoutComponent implements OnInit, OnDestroy {
     this.resolutionSubscription?.unsubscribe();
     this.routeSubscription?.unsubscribe();
     this.navigationSubscription?.unsubscribe();
+    this.sessionSubscription?.unsubscribe();
   }
 
   retry(): void {

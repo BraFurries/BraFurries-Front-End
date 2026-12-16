@@ -10,6 +10,7 @@ describe('InicioComponent', () => {
   let user: jasmine.SpyObj<UserService>;
   let context: jasmine.SpyObj<CommunityContextService>;
   let state$: BehaviorSubject<CommunityContextState>;
+  let sessionChanged$: Subject<boolean>;
   let component: InicioComponent;
   let reviews: jasmine.SpyObj<RecruitmentPendingReviewsService>;
   let decisions: jasmine.SpyObj<RecruitmentPendingDecisionsService>;
@@ -26,7 +27,8 @@ describe('InicioComponent', () => {
     user.getUser.and.returnValue(null);
     user.getDashboardData.and.returnValue(of({} as DashboardResponse));
     state$ = new BehaviorSubject<CommunityContextState>(ready);
-    context = jasmine.createSpyObj<CommunityContextService>('CommunityContextService', ['canAccessFeature'], {state$: state$.asObservable()});
+    sessionChanged$ = new Subject<boolean>();
+    context = jasmine.createSpyObj<CommunityContextService>('CommunityContextService', ['canAccessFeature'], {state$: state$.asObservable(), sessionChanged$: sessionChanged$.asObservable()});
     context.canAccessFeature.and.callFake((feature, state) =>
       (feature === 'membros' && !!state?.activeAccess?.capabilities.includes('MEMBERS_VIEW')) ||
       (feature === 'triagem' && !!state?.activeAccess?.capabilities.includes('RECRUITMENT_REVIEW_APPLICATIONS')));
@@ -38,6 +40,30 @@ describe('InicioComponent', () => {
   });
 
   afterEach(() => component.ngOnDestroy());
+
+  it('clears the previous profile and dashboard and ignores late dashboard data on session change', () => {
+    const oldRequest = new Subject<DashboardResponse>();
+    user.getUser.and.returnValue({id: 1, name: 'Conta A', email: 'a@example.com', roles: [], permissions: [], profileImageUrl: null});
+    user.getDashboardData.and.returnValue(oldRequest);
+    component.ngOnInit();
+    expect(component.userName).toBe('Conta A');
+
+    user.getUser.and.returnValue(null);
+    state$.next({...ready, status: 'idle', communities: [], activeCommunity: null, activeAccess: null});
+    sessionChanged$.next(false);
+    expect(component.userName).toBe('visitante');
+    expect(component.dashboardData).toBeNull();
+
+    const data = {analytics: [{name: 'Conta B', data: '0'}]} as DashboardResponse;
+    user.getUser.and.returnValue({id: 2, name: 'Conta B', email: 'b@example.com', roles: [], permissions: [], profileImageUrl: null});
+    user.getDashboardData.and.returnValue(of(data));
+    sessionChanged$.next(true);
+    oldRequest.next({analytics: [{name: 'Conta A', data: '1'}]} as DashboardResponse);
+    oldRequest.complete();
+    expect(component.userName).toBe('Conta B');
+    expect(component.dashboardData).toEqual(data);
+    expect(user.getDashboardData).toHaveBeenCalledTimes(2);
+  });
 
   it('only exposes authorized links for the current Community and clears them on a switch', () => {
     component.ngOnInit();

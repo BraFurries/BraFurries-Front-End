@@ -48,6 +48,7 @@ export class InicioComponent implements OnInit, OnDestroy {
   recruitmentGroups: RecruitmentGroup[] = [];
   private pendingCommunityId: number | null = null;
   private pendingRequests = new Subscription();
+  private dashboardRequest?: Subscription;
   private readonly destroy$ = new Subject<void>();
 
   private readonly features: Omit<HomeShortcut, 'link'>[] = [
@@ -69,17 +70,7 @@ export class InicioComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    const user = this.userService.getUser();
-    if (user) {
-      this.userName = user.name || 'visitante';
-      this.userProfileImageUrl = user.profileImageUrl || null;
-      this.userInitial = this.userName.charAt(0).toUpperCase();
-    }
-    try {
-      if (typeof window !== 'undefined') {
-        this.showDiscordWarning = window.localStorage.getItem('hideDiscordWarning') !== 'true';
-      }
-    } catch { /* Storage may be unavailable. */ }
+    this.updateSessionProfile();
     this.context.state$.pipe(takeUntil(this.destroy$)).subscribe(state => {
       this.communityState = state;
       const communityId = state.activeCommunity?.communityId;
@@ -92,10 +83,38 @@ export class InicioComponent implements OnInit, OnDestroy {
       this.loadRecruitmentPreview(this.communityShortcuts.some(item => item.feature === 'triagem')
         ? communityId ?? null : null);
     });
+    this.context.sessionChanged$.pipe(takeUntil(this.destroy$)).subscribe(authenticated => {
+      this.dashboardRequest?.unsubscribe();
+      this.dashboardData = null;
+      this.agenda = [];
+      this.selectedServerIndex = 0;
+      this.agendaFilter = 'all';
+      this.dashboardError = '';
+      this.discordLinkLoading = false;
+      this.discordLinkError = '';
+      this.responsibilitiesExpanded = true;
+      this.isLoading = authenticated;
+      this.updateSessionProfile();
+      if (authenticated) this.loadDashboardData();
+    });
     this.loadDashboardData();
   }
 
+  private updateSessionProfile(): void {
+    const user = this.userService.getUser();
+    this.userName = user?.name || 'visitante';
+    this.userProfileImageUrl = user?.profileImageUrl || null;
+    this.userInitial = this.userName.charAt(0).toUpperCase();
+    this.showDiscordWarning = true;
+    try {
+      if (typeof window !== 'undefined') {
+        this.showDiscordWarning = window.localStorage.getItem('hideDiscordWarning') !== 'true';
+      }
+    } catch { /* Storage may be unavailable. */ }
+  }
+
   ngOnDestroy(): void {
+    this.dashboardRequest?.unsubscribe();
     this.pendingRequests.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
@@ -188,12 +207,13 @@ export class InicioComponent implements OnInit, OnDestroy {
   }
 
   loadDashboardData(): void {
+    this.dashboardRequest?.unsubscribe();
     this.isLoading = true;
     this.dashboardError = '';
     this.dashboardData = null;
     this.agenda = [];
     this.selectedServerIndex = 0;
-    this.userService.getDashboardData().pipe(takeUntil(this.destroy$)).subscribe({
+    this.dashboardRequest = this.userService.getDashboardData().pipe(takeUntil(this.destroy$)).subscribe({
       next: data => {
         this.dashboardData = data;
         this.agenda = this.buildAgenda(data);
@@ -321,7 +341,7 @@ export class InicioComponent implements OnInit, OnDestroy {
     if (this.discordLinkLoading) return;
     this.discordLinkLoading = true;
     this.discordLinkError = '';
-    this.userService.beginDiscordLink().pipe(takeUntil(this.destroy$)).subscribe({
+    this.userService.beginDiscordLink().pipe(takeUntil(this.context.sessionChanged$), takeUntil(this.destroy$)).subscribe({
       next: ({ ticket }) => this.userService.openDiscordLinkOAuth(ticket),
       error: () => {
         this.discordLinkLoading = false;

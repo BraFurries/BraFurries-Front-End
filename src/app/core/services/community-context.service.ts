@@ -1,8 +1,12 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import {
   BehaviorSubject,
+  EMPTY,
   Observable,
+  Subject,
+  Subscription,
+  defer,
   catchError,
   finalize,
   forkJoin,
@@ -10,6 +14,7 @@ import {
   of,
   shareReplay,
   switchMap,
+  takeUntil,
   tap
 } from 'rxjs';
 
@@ -22,6 +27,8 @@ import {
   ManagedServer,
   ManagedServersService
 } from './managed-servers.service';
+
+import { UserService } from './user.service';
 
 export const COMMUNITY_CONTEXT_STORAGE_KEY = 'brafurries.activeCommunityId';
 const BRAFURRIES_MAIN_GUILD_ID = '753321055682035712';
@@ -52,34 +59,70 @@ interface BaseContext {
   managedServersAvailable: boolean;
 }
 
-@Injectable({ providedIn: 'root' })
-export class CommunityContextService {
-  private readonly stateSubject = new BehaviorSubject<CommunityContextState>({
-    status: 'idle',
-    communities: [],
-    activeCommunity: null,
-    activeAccess: null,
-    managedDiscordServers: [],
-    managedServersAvailable: true,
-    errorMessage: ''
-  });
+const emptyContext = (): CommunityContextState => ({
+  status: 'idle',
+  communities: [],
+  activeCommunity: null,
+  activeAccess: null,
+  managedDiscordServers: [],
+  managedServersAvailable: true,
+  errorMessage: ''
+});
 
+@Injectable({ providedIn: 'root' })
+export class CommunityContextService implements OnDestroy {
+  private readonly stateSubject = new BehaviorSubject<CommunityContextState>(emptyContext());
   readonly state$ = this.stateSubject.asObservable();
+  private readonly cancelSessionRequests$ = new Subject<void>();
+  private readonly sessionChangedSubject = new Subject<boolean>();
+  /** Emitted after clearing the previous session's context, never on token rotation. */
+  readonly sessionChanged$ = this.sessionChangedSubject.asObservable();
+  private sessionIdentity: string | null;
+  private readonly sessionSubscription: Subscription;
 
   private baseCache?: BaseContext;
   private baseRequest$?: Observable<BaseContext>;
 
   constructor(
     private readonly communityAccess: CommunityAccessService,
-    private readonly managedServers: ManagedServersService
-  ) {}
+    private readonly managedServers: ManagedServersService,
+    userService: UserService
+  ) {
+    this.sessionIdentity = userService.getSessionIdentity();
+    this.sessionSubscription = userService.user$.subscribe(() => {
+      const identity = userService.getSessionIdentity();
+      if (identity === this.sessionIdentity) return;
+      this.sessionIdentity = identity;
+      // Cancel both shared base requests and individual access resolutions before
+      // publishing the empty state. Never carry an access decision into a new login.
+      this.cancelSessionRequests$.next();
+      this.baseCache = undefined;
+      this.baseRequest$ = undefined;
+      this.clearStoredCommunity();
+      this.stateSubject.next(emptyContext());
+      this.sessionChangedSubject.next(identity !== null);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.sessionSubscription.unsubscribe();
+    this.cancelSessionRequests$.next();
+    this.cancelSessionRequests$.complete();
+    this.sessionChangedSubject.complete();
+    this.stateSubject.complete();
+  }
+
+  private forSession<T>(operation: () => Observable<T>): Observable<T> {
+    return defer(() => this.sessionIdentity === null ? EMPTY : operation())
+      .pipe(takeUntil(this.cancelSessionRequests$));
+  }
 
   get snapshot(): CommunityContextState {
     return this.stateSubject.value;
   }
 
   initialize(preferredCommunityId: number | null = null): Observable<CommunityContextResolution> {
-    return this.loadBase().pipe(
+    return this.forSession(() => this.loadBase().pipe(
       switchMap(base => {
         if (!base.communities.length) {
           this.clearStoredCommunity();
@@ -114,17 +157,17 @@ export class CommunityContextService {
         return this.resolveFromBase(base, targetId);
       }),
       catchError(error => of(this.baseError(error)))
-    );
+    ));
   }
 
   resolveCommunity(
     communityId: number,
     forceRefresh = false
   ): Observable<CommunityContextResolution> {
-    return this.loadBase(forceRefresh).pipe(
+    return this.forSession(() => this.loadBase(forceRefresh).pipe(
       switchMap(base => this.resolveFromBase(base, communityId, forceRefresh)),
       catchError(error => of(this.baseError(error)))
-    );
+    ));
   }
 
   selectCommunity(communityId: number): Observable<CommunityContextResolution> {
@@ -132,16 +175,18 @@ export class CommunityContextService {
   }
 
   refreshActiveAccess(): Observable<CommunityAccess | null> {
-    const active = this.snapshot.activeCommunity;
-    if (!active) return of(null);
+    return this.forSession(() => {
+      const active = this.snapshot.activeCommunity;
+      if (!active) return of(null);
 
-    return this.communityAccess.getAccess(active.communityId).pipe(
-      tap(access => {
-        if (this.snapshot.activeCommunity?.communityId !== active.communityId) return;
-        this.patch({ activeAccess: access, status: 'ready', errorMessage: '' });
-      }),
-      catchError(() => of(null))
-    );
+      return this.communityAccess.getAccess(active.communityId).pipe(
+        tap(access => {
+          if (this.snapshot.activeCommunity?.communityId !== active.communityId) return;
+          this.patch({ activeAccess: access, status: 'ready', errorMessage: '' });
+        }),
+        catchError(() => of(null))
+      );
+    });
   }
 
   canAccessFeature(
@@ -245,6 +290,7 @@ export class CommunityContextService {
           }))
         )
       ),
+      takeUntil(this.cancelSessionRequests$),
       tap(base => {
         this.baseCache = base;
         this.patch({

@@ -170,8 +170,18 @@ export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(state => this.applyContext(state));
 
-    const scoped = this.communityContext.scopedLocation(this.router.url);
-    if (!scoped) {
+    this.communityContext.sessionChanged$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(authenticated => {
+        this.isCommunityMenuOpen = false;
+        this.failedCommunityImageUrls.clear();
+        if (authenticated) this.initializeGlobalContext();
+      });
+    this.initializeGlobalContext();
+  }
+
+  private initializeGlobalContext(): void {
+    if (!this.communityContext.scopedLocation(this.router.url)) {
       this.communityContext.initialize()
         .pipe(takeUntil(this.destroy$))
         .subscribe();

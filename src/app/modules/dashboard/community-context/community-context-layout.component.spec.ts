@@ -15,6 +15,7 @@ describe('CommunityContextLayoutComponent', () => {
   let routerEvents: Subject<any>;
   let router: jasmine.SpyObj<Router>;
   let context: jasmine.SpyObj<CommunityContextService>;
+  let sessionChanged$: Subject<boolean>;
   let activatedRoute: any;
 
   const state: CommunityContextState = {
@@ -51,9 +52,11 @@ describe('CommunityContextLayoutComponent', () => {
     });
     router.navigate.and.resolveTo(true);
 
+    sessionChanged$ = new Subject<boolean>();
     context = jasmine.createSpyObj<CommunityContextService>(
       'CommunityContextService',
-      ['resolveCommunity', 'canAccessFeature', 'featureLabel']
+      ['resolveCommunity', 'canAccessFeature', 'featureLabel'],
+      { sessionChanged$: sessionChanged$.asObservable() }
     );
     context.resolveCommunity.and.returnValue(
       of({ kind: 'ready', state } as CommunityContextResolution)
@@ -76,6 +79,27 @@ describe('CommunityContextLayoutComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
+  });
+
+  it('hides the scoped child on logout and resolves access again on the next login', () => {
+    const fixture = TestBed.createComponent(CommunityContextLayoutComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.viewState).toBe('ready');
+
+    sessionChanged$.next(false);
+    expect(fixture.componentInstance.viewState).toBe('loading');
+    expect(fixture.componentInstance.communityName).toBe('');
+    expect(context.resolveCommunity).toHaveBeenCalledTimes(1);
+
+    const request = new Subject<CommunityContextResolution>();
+    context.resolveCommunity.and.returnValue(request);
+    sessionChanged$.next(true);
+    expect(context.resolveCommunity).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance.viewState).toBe('loading');
+    request.next({kind: 'ready', state});
+    fixture.detectChanges();
+    expect(fixture.componentInstance.viewState).toBe('ready');
+    fixture.destroy();
   });
 
   it('allows the child outlet only after Community and feature access resolve', () => {
