@@ -18,7 +18,10 @@
   </p>
 
   <ng-container *ngIf="communityId !== null">
-    <app-recruitment-pending-decisions [communityId]="communityId" [limitedAccess]="!canManage">
+    <app-recruitment-pending-reviews *ngIf="!selected" [communityId]="communityId"
+      (review)="detail({id: $event.applicationId}, $event.stageId)">
+    </app-recruitment-pending-reviews>
+    <app-recruitment-pending-decisions *ngIf="!selected" [communityId]="communityId" [limitedAccess]="!canManage">
     </app-recruitment-pending-decisions>
     <p *ngIf="error" role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{{ error }}</p>
     <p *ngIf="loading" role="status" class="mb-3 text-sm text-gray-500">Consultando candidaturas...</p>
@@ -28,7 +31,7 @@
       <div class="flex min-w-0 flex-col gap-3 sm:gap-5">
         <section *ngIf="!selected && processes.length" class="min-w-0 space-y-3 rounded-xl bg-gray-100 p-2 md:p-3">
           <div class="flex items-center justify-between gap-2 px-1">
-            <h2 class="font-archivo text-base font-bold text-braDark">Candidaturas recebidas</h2>
+            <h2 class="font-archivo text-base font-bold text-braDark">Todas as candidaturas</h2>
             <span class="text-xs font-medium text-gray-500">{{ queue.length }}{{ hasMore ? '+' : '' }} na lista</span>
           </div>
           <div class="grid gap-2 xl:grid-cols-2">

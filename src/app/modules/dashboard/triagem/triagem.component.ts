@@ -130,7 +130,8 @@ export class TriagemComponent implements OnInit, OnDestroy {
     this.loadQueue(this.queue[this.queue.length - 1].id);
   }
 
-  detail(item: ReviewQueueItem): void {
+  /** `stageId` opens the reviewer's form for that stage once the case loads. */
+  detail(item: Pick<ReviewQueueItem, 'id'>, stageId?: number): void {
     if (this.communityId === null || this.busy) return;
     const id = this.communityId;
     const current = ++this.generation;
@@ -143,6 +144,8 @@ export class TriagemComponent implements OnInit, OnDestroy {
         if (current !== this.generation) return;
         this.selected = value;
         this.busy = false;
+        const stage = value.stages.find(candidate => candidate.stageId === stageId);
+        if (stage) this.openAssessment(stage);
       },
       error: error => {
         if (current !== this.generation) return;
