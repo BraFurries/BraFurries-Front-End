@@ -87,7 +87,7 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
   .portal-profile .profile-link { margin-top: auto; }
   .portal-side {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     align-items: start;
     gap: 1rem;
   }
@@ -101,8 +101,16 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
 }
 .communities-card .home-heading > div { min-width: 0; }
 @container home (min-width: 1030px) {
-  .portal-grid { grid-template-columns: minmax(225px, 0.85fr) minmax(0, 1.75fr) minmax(290px, 1.1fr); }
-  .portal-main { display: contents; }
+  .portal-grid { grid-template-columns: minmax(225px, 0.85fr) minmax(0, 2.85fr); }
+  .portal-grid.has-side-column { grid-template-columns: minmax(225px, 0.85fr) minmax(0, 1.75fr) minmax(290px, 1.1fr); }
+  .portal-grid.has-side-column .portal-main { display: contents; }
+  .portal-grid:not(.has-side-column) .feature-event-link {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: stretch;
+  }
+  .portal-grid:not(.has-side-column) .feature-cover { min-height: 11rem; padding: 1.5rem; }
+  .portal-grid:not(.has-side-column) .feature-cover img { height: 8rem; }
 }
 @container shortcuts (min-width: 420px) {
   .shortcuts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

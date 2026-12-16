@@ -56,6 +56,52 @@ describe('InicioComponent', () => {
     expect(component.communityShortcuts.map(item => item.link)).toEqual([['/painel/comunidades', 20, 'membros']]);
   });
 
+  it('uses no dedicated side column without both useful panels and clears access on a switch', () => {
+    const empty = {...ready, communities: [], activeCommunity: null, activeAccess: null};
+    state$.next(empty);
+    component.ngOnInit();
+    expect(component.showCommunityShortcuts).toBeFalse();
+    expect(component.showNetworkMetrics).toBeFalse();
+    expect(component.hasDedicatedSideColumn).toBeFalse();
+
+    state$.next(ready);
+    expect(component.showCommunityShortcuts).toBeTrue();
+    expect(component.hasDedicatedSideColumn).toBeFalse();
+
+    user.getDashboardData.and.returnValue(of({analytics: [{name: 'Membros', data: '0'}]} as DashboardResponse));
+    component.loadDashboardData();
+    expect(component.showNetworkMetrics).toBeTrue();
+    expect(component.hasDedicatedSideColumn).toBeTrue();
+
+    state$.next({...ready, status: 'loading'});
+    expect(component.showCommunityShortcuts).toBeFalse();
+    expect(component.showNetworkMetrics).toBeTrue();
+    expect(component.hasDedicatedSideColumn).toBeFalse();
+
+    state$.next({...ready, activeAccess: {...access, capabilities: []}});
+    expect(component.showCommunityShortcuts).toBeFalse();
+    expect(component.hasDedicatedSideColumn).toBeFalse();
+  });
+
+  it('shows actual network metrics independently, and hides empty or unavailable results', () => {
+    const request = new Subject<DashboardResponse>();
+    user.getDashboardData.and.returnValue(request);
+    component.ngOnInit();
+    expect(component.showNetworkMetrics).toBeFalse();
+    request.next({servers: [{name: 'Discord', totalMembers: 0, newMembers7D: '0', engagement: '0'}]} as DashboardResponse);
+    request.complete();
+    expect(component.showNetworkMetrics).toBeTrue();
+
+    user.getDashboardData.and.returnValue(of({analytics: [], servers: []} as unknown as DashboardResponse));
+    component.loadDashboardData();
+    expect(component.showNetworkMetrics).toBeFalse();
+
+    user.getDashboardData.and.returnValue(throwError(() => new Error('indisponível')));
+    component.loadDashboardData();
+    expect(component.showNetworkMetrics).toBeFalse();
+    expect(component.hasDedicatedSideColumn).toBeFalse();
+  });
+
   it('keeps a two-community preview, prioritizes the active one and counts the rest', () => {
     const others = [20, 30, 40, 50, 60].map(communityId => ({...community, communityId, name: 'Comunidade ' + communityId}));
     const communities = [...others, community];

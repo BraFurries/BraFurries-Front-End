@@ -258,6 +258,19 @@ export class InicioComponent implements OnInit, OnDestroy {
       ? state.activeCommunity : null;
   }
 
+  get showCommunityShortcuts(): boolean {
+    return !!this.activeCommunity && this.communityShortcuts.length > 0;
+  }
+
+  get showNetworkMetrics(): boolean {
+    return !this.isLoading && !this.dashboardError &&
+      !!(this.dashboardData?.analytics?.length || this.dashboardData?.servers?.length);
+  }
+
+  get hasDedicatedSideColumn(): boolean {
+    return this.showCommunityShortcuts && this.showNetworkMetrics;
+  }
+
   get pendingCount(): number {
     return this.pendingReviews.items.length + this.pendingDecisions.items.length;
   }
