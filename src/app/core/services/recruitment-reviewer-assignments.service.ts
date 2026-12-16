@@ -23,7 +23,7 @@ export interface RecruitmentReviewerAssignment {
 
 @Injectable({ providedIn: 'root' })
 export class RecruitmentReviewerAssignmentsService {
-  constructor(private readonly http: HttpClient) {}
+  constructor(protected readonly http: HttpClient) {}
 
   stages(communityId: number, processId: number): Observable<RecruitmentReviewableStage[]> {
     return this.http.get<RecruitmentReviewableStage[]>(

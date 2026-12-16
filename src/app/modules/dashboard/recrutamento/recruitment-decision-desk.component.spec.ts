@@ -291,4 +291,21 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(component.evidence).toBeNull();
     expect(component.queue).toEqual([]);
   });
+
+  it('opens only the focused case and limits a decider to its stage',()=>{
+    service.detail.and.returnValue(of(detail));
+    component.communityId=11;
+    component.processId=70;
+    component.focusApplicationId=100;
+    component.focusStageId=501;
+    component.limitedAccess=true;
+    service.queue.calls.reset();
+    incidents.staff.calls.reset();
+    component.ngOnChanges();
+    expect(service.queue).not.toHaveBeenCalled();
+    expect(incidents.staff).not.toHaveBeenCalled();
+    expect(component.selected).toEqual(detail);
+    expect(component.canInspect(detail.stages[0])).toBeTrue();
+    expect(component.canInspect({...detail.stages[1],internalStatus:'COMPLETED'})).toBeFalse();
+  });
 });

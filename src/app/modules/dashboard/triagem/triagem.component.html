@@ -18,6 +18,8 @@
   </p>
 
   <ng-container *ngIf="communityId !== null">
+    <app-recruitment-pending-decisions [communityId]="communityId" [limitedAccess]="!canManage">
+    </app-recruitment-pending-decisions>
     <p *ngIf="error" role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{{ error }}</p>
     <p *ngIf="loading" role="status" class="mb-3 text-sm text-gray-500">Consultando candidaturas...</p>
 

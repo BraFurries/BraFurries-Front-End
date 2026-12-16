@@ -78,6 +78,11 @@
           [communityId]="communityId" [processId]="selected.process.id">
         </app-recruitment-reviewers>
         </div>
+        <div *ngIf="adminSection === 'deciders'">
+        <app-recruitment-deciders *ngIf="canManage"
+          [communityId]="communityId" [processId]="selected.process.id">
+        </app-recruitment-deciders>
+        </div>
         <div [class.hidden]="adminSection !== 'decisions'">
         <app-recruitment-decision-desk *ngIf="canManage"
           [communityId]="communityId" [processId]="selected.process.id">

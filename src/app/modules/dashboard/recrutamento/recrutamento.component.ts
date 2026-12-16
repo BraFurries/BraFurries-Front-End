@@ -239,9 +239,9 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   }
   questionTypeLabel(type:RecruitmentQuestionType):string {return this.questionTypes.find(item=>item.value===type)?.label??'Tipo não reconhecido';}
   toggleQuestion(question:RecruitmentQuestion):void {this.expandedQuestion=this.expandedQuestion===question?null:question;}
-  adminSection: 'configuration' | 'stages' | 'reviewers' | 'decisions' = 'configuration';
+  adminSection: 'configuration' | 'stages' | 'reviewers' | 'deciders' | 'decisions' = 'configuration';
   readonly basicAdminTabs = [{key:'configuration',label:'Configuração'}, {key:'stages',label:'Etapas e formulários'}];
-  readonly managementAdminTabs = [...this.basicAdminTabs, {key:'reviewers',label:'Avaliadores'}, {key:'decisions',label:'Mesa de decisões'}];
+  readonly managementAdminTabs = [...this.basicAdminTabs, {key:'reviewers',label:'Avaliadores'}, {key:'deciders',label:'Decisores'}, {key:'decisions',label:'Mesa de decisões'}];
 
   get adminTabs(): readonly {key:string;label:string}[] {
     return this.canManage ? this.managementAdminTabs : this.basicAdminTabs;
@@ -249,7 +249,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
 
   selectAdminSection(key: string): void {
     if (this.busy || this.loading || this.stageScreenActive || this.hasUnsavedConfiguration || !this.process) return;
-    if (key === 'configuration' || key === 'stages' || (this.canManage && (key === 'reviewers' || key === 'decisions'))) this.adminSection = key;
+    if (key === 'configuration' || key === 'stages' || (this.canManage && (key === 'reviewers' || key === 'deciders' || key === 'decisions'))) this.adminSection = key;
   }
   newTitle = '';
   newDescription = '';
@@ -463,7 +463,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       if (!this.canManage) {
         if (this.stageScreen === 'edit' && this.loading) this.loading = false;
         this.resetStageScreen();
-        if (this.adminSection === 'reviewers' || this.adminSection === 'decisions') this.adminSection = 'configuration';
+        if (this.adminSection === 'reviewers' || this.adminSection === 'deciders' || this.adminSection === 'decisions') this.adminSection = 'configuration';
       }
       const id = state.status === 'ready'
         && this.context.canAccessFeature('recrutamento', state)

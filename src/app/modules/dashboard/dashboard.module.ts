@@ -43,6 +43,8 @@ import { RecrutamentoComponent } from './recrutamento/recrutamento.component';
 import { InscricoesComponent } from './inscricoes/inscricoes.component';
 import { TriagemComponent } from './triagem/triagem.component';
 import { RecruitmentReviewersComponent } from './recrutamento/recruitment-reviewers.component';
+import { RecruitmentDecidersComponent } from './recrutamento/recruitment-deciders.component';
+import { RecruitmentPendingDecisionsComponent } from './recrutamento/recruitment-pending-decisions.component';
 import { RecruitmentStagePolicyComponent } from './recrutamento/recruitment-stage-policy.component';
 import { RecruitmentDecisionDeskComponent } from './recrutamento/recruitment-decision-desk.component';
 import { RecruitmentOwnBallotComponent } from './triagem/recruitment-own-ballot.component';
@@ -88,6 +90,8 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     InscricoesComponent,
     TriagemComponent,
     RecruitmentReviewersComponent,
+    RecruitmentDecidersComponent,
+    RecruitmentPendingDecisionsComponent,
     RecruitmentStagePolicyComponent,
     RecruitmentDecisionDeskComponent,
     RecruitmentOwnBallotComponent,

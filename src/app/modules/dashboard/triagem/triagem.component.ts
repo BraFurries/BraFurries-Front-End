@@ -18,6 +18,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
   readonly stageStatusLabel = recruitmentStageStatusLabel;
   communityId: number | null = null;
   processes: ReviewableRecruitmentProcess[] = [];
+  canManage = false;
   processId: number | null = null;
   queue: ReviewQueueItem[] = [];
   selected: ReviewApplication | null = null;
@@ -47,6 +48,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
     this.context.state$.pipe(takeUntil(this.destroyed$)).subscribe(state => {
       const id = state.status === 'ready' && this.context.canAccessFeature('triagem', state)
         ? state.activeCommunity?.communityId ?? null : null;
+      this.canManage = !!state.activeAccess?.capabilities.includes('RECRUITMENT_MANAGE_PROCESSES');
       if (id === this.communityId) return;
       this.communityId = id;
       this.generation++;
