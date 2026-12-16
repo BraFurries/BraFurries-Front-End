@@ -68,6 +68,30 @@ describe('InicioComponent', () => {
     ...ready, activeAccess: {...access, capabilities: ['RECRUITMENT_REVIEW_APPLICATIONS']}
   });
 
+  it('shows the responsibility card only for confirmed recruitment work or an event commitment', () => {
+    component.ngOnInit();
+    expect(component.hasResponsibilities).toBeFalse();
+
+    reviews.pending.and.returnValue(of({items: [review], nextBeforeId: null}));
+    state$.next(reviewerState());
+    expect(component.responsibilityCommunity?.communityId).toBe(10);
+    expect(component.hasResponsibilities).toBeTrue();
+
+    state$.next({...ready, status: 'loading'});
+    expect(component.responsibilityCommunity).toBeNull();
+    expect(component.hasResponsibilities).toBeFalse();
+
+    const managed = {id: 11, eventName: 'Meet', point: '', startingDatetime: '2026-12-19', endingDatetime: '2026-12-19', eventLogoUrl: ''};
+    user.getDashboardData.and.returnValue(of({nextManagedEvent: managed} as DashboardResponse));
+    component.loadDashboardData();
+    expect(component.hasResponsibilities).toBeTrue();
+    expect(component.responsibilityCommunity).toBeNull();
+
+    state$.next(reviewerState());
+    expect(component.hasResponsibilities).toBeTrue();
+    expect(component.responsibilityCommunity?.communityId).toBe(10);
+  });
+
   it('finds an actual pending item across an empty scanned page and stops once found', () => {
     reviews.pending.and.returnValues(of({items: [], nextBeforeId: 50}), of({items: [review], nextBeforeId: 20}));
     decisions.pending.and.returnValue(of({items: [decision], nextBeforeId: null}));

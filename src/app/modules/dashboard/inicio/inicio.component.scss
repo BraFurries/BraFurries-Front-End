@@ -41,21 +41,21 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
   background: radial-gradient(ellipse at 100% 0, #e8a6b6, transparent 62%),
     linear-gradient(120deg, #754293, #ad659e);
 }
-.pending-panel { background: #f4edf9; border-color: #e7d7f0; }
-.portal-grid, .pending-grid, .shortcuts-grid { grid-template-columns: minmax(0, 1fr); }
+.portal-grid, .shortcuts-grid { grid-template-columns: minmax(0, 1fr); }
 .portal-main { display: grid; gap: 1rem; }
-.pending-details { margin-top: 0.75rem; }
 .shortcuts-card { container: shortcuts / inline-size; }
 .agenda-empty { background: #faf3ee; }
+.responsibility-panel { background: #fffdfd; border-color: #e7d7f0; }
+.responsibility-row { background: #faf7fc; }
+a.responsibility-row { background: #fdf9f0; }
+a.responsibility-row:hover { background: #f7eff9; }
+.responsibility-divider { border-top: 1px solid #eee5ed; padding-top: 0.75rem; }
 @container home (min-width: 680px) {
   .portal-grid { grid-template-columns: minmax(215px, 0.86fr) minmax(0, 2fr); }
-  .pending-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 }
 @container home (min-width: 1030px) {
   .portal-grid { grid-template-columns: minmax(225px, 0.85fr) minmax(0, 1.75fr) minmax(290px, 1.1fr); }
   .portal-main { display: contents; }
-  .pending-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: center; gap: 1rem; }
-  .pending-details { margin-top: 0; }
 }
 @container shortcuts (min-width: 420px) {
   .shortcuts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

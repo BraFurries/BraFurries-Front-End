@@ -27,34 +27,6 @@
         <button type="button" (click)="connectDiscord()" [disabled]="discordLinkLoading" class="home-action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-95 bg-indigo-700 text-white disabled:opacity-50">{{ discordLinkLoading ? 'Conectando…' : 'Conectar Discord' }}</button>
         <button type="button" (click)="dismissDiscordWarning()" aria-label="Ocultar aviso do Discord" class="home-action inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-95 text-gray-600">×</button>
       </section>
-      <section *ngIf="(pendingReview || pendingDecision) && activeCommunity as community"
-        class="pending-panel rounded-2xl border p-4 sm:p-5" aria-labelledby="home-recruitment-pending">
-        <div class="pending-intro flex flex-wrap items-center justify-between gap-3">
-          <div class="flex min-w-0 items-center gap-3">
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-braPurple" aria-hidden="true">
-              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
-            </span>
-            <div class="min-w-0">
-              <h2 id="home-recruitment-pending" class="break-words font-amaranth text-xl font-bold text-braDark">Suas pendências de recrutamento</h2>
-              <p class="break-words text-sm text-gray-600">{{ community.name }}</p>
-            </div>
-          </div>
-          <a [routerLink]="['/painel/comunidades', community.communityId, 'triagem']" class="inline-flex min-h-11 items-center rounded-xl bg-braPurple px-4 text-sm font-bold text-white hover:brightness-95">Abrir triagem →</a>
-        </div>
-        <div class="pending-details min-w-0">
-        <div class="pending-grid grid gap-2">
-          <div *ngIf="pendingReview as review" class="min-w-0 rounded-xl border border-purple-100 bg-white p-3">
-            <p class="text-sm font-bold text-braPurple">{{ review.action === 'VOTE' ? 'Voto pendente' : 'Parecer pendente' }}</p>
-            <p class="mt-1 break-words text-sm text-braDark">{{ review.processTitle }} · {{ review.stageName }}</p>
-          </div>
-          <div *ngIf="pendingDecision as decision" class="min-w-0 rounded-xl border border-purple-100 bg-white p-3">
-            <p class="text-sm font-bold text-braPurple">{{ decision.objective ? 'Prova a consolidar' : 'Decisão pendente' }}</p>
-            <p class="mt-1 break-words text-sm text-braDark">{{ decision.processTitle }} · {{ decision.stageName }}</p>
-          </div>
-        </div>
-        <p class="mt-2 text-xs text-gray-600">Uma prévia de cada fila. Veja todas na triagem.</p>
-        </div>
-      </section>
       <div class="portal-grid grid items-start gap-4">
         <aside class="portal-profile min-w-0 space-y-4">
           <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm" aria-label="Seu perfil e participação">
@@ -99,19 +71,65 @@
         </aside>
         <div class="portal-main min-w-0">
           <div class="portal-activity min-w-0 space-y-4">
-          <section *ngIf="dashboardData?.nextManagedEvent as managed" class="home-card min-w-0 rounded-2xl border p-4 shadow-sm sm:p-5 responsibility border-amber-200 bg-amber-50/40">
-            <div class="home-heading flex flex-wrap items-start justify-between gap-2">
-              <div><h2 class="home-title mt-1 break-words font-amaranth text-xl font-bold leading-tight text-braDark sm:text-2xl">Você está na organização</h2></div>
-              <a routerLink="/painel/eventos/gerenciar" class="home-link inline-flex min-h-11 items-center whitespace-nowrap text-sm font-bold text-braPurple hover:underline">Gerenciar →</a>
+          <section *ngIf="hasResponsibilities" class="responsibility-panel home-card min-w-0 rounded-2xl border p-4 sm:p-5" aria-labelledby="home-responsibilities">
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-braPurple" aria-hidden="true">
+                <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+              </span>
+              <h2 id="home-responsibilities" class="min-w-0 break-words font-amaranth text-xl font-bold leading-tight text-braDark sm:text-2xl">Minhas pendências e compromissos</h2>
             </div>
-            <a [routerLink]="['/painel/eventos', managed.id]" class="agenda-item flex min-w-0 items-center gap-3 rounded-xl border border-gray-200 p-3 transition hover:border-braPurple hover:bg-purple-50/40 mt-4">
-              <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-purple-100 text-braPurple">
-                <img *ngIf="managed.eventLogoUrl; else managedIcon" [src]="managed.eventLogoUrl" alt="" class="h-full w-full object-cover">
-                <ng-template #managedIcon><span class="text-2xl" aria-hidden="true">▣</span></ng-template>
+
+            <div class="mt-4 space-y-4">
+              <div *ngIf="responsibilityCommunity as community" class="min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-x-2">
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-braDark">Recrutamento</h3>
+                    <p class="break-words text-xs text-gray-600">{{ community.name }}</p>
+                  </div>
+                  <a [routerLink]="['/painel/comunidades', community.communityId, 'triagem']" class="inline-flex min-h-11 items-center text-sm font-bold text-braPurple hover:underline">Ver todas na triagem →</a>
+                </div>
+                <div class="mt-1 grid gap-2">
+                  <div *ngIf="pendingReview as review" class="responsibility-row flex min-w-0 items-center gap-3 rounded-xl border border-purple-100 p-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-braPurple" aria-hidden="true">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6m-6 4h6m-6 4h3"/></svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-bold text-braPurple">{{ review.action === 'VOTE' ? 'Voto pendente' : 'Parecer pendente' }}</p>
+                      <p class="mt-1 break-words text-sm font-bold text-braDark">{{ review.processTitle }}</p>
+                      <p class="break-words text-xs text-gray-600">{{ review.stageName }}</p>
+                    </div>
+                  </div>
+                  <div *ngIf="pendingDecision as decision" class="responsibility-row flex min-w-0 items-center gap-3 rounded-xl border border-purple-100 p-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-braPurple" aria-hidden="true">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-xs font-bold text-braPurple">{{ decision.objective ? 'Prova a consolidar' : 'Decisão pendente' }}</p>
+                      <p class="mt-1 break-words text-sm font-bold text-braDark">{{ decision.processTitle }}</p>
+                      <p class="break-words text-xs text-gray-600">{{ decision.stageName }}</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="min-w-0 flex-1"><h3 class="break-words font-bold text-braDark">{{ managed.eventName }}</h3><p class="mt-1 text-sm text-gray-600">{{ formatEventDate(managed.startingDatetime, managed.endingDatetime) }}<span *ngIf="managed.point"> · {{ managed.point }}</span></p></div>
-              <span aria-hidden="true">→</span>
-            </a>
+              <div *ngIf="dashboardData?.nextManagedEvent as managed" class="min-w-0" [class.responsibility-divider]="responsibilityCommunity">
+                <div class="flex flex-wrap items-center justify-between gap-x-2">
+                  <h3 class="text-sm font-bold text-braDark">Organização de eventos</h3>
+                  <a routerLink="/painel/eventos/gerenciar" class="home-link inline-flex min-h-11 items-center text-sm font-bold text-braPurple hover:underline">Gerenciar →</a>
+                </div>
+                <a [routerLink]="['/painel/eventos', managed.id]" class="responsibility-row mt-1 flex min-w-0 items-center gap-3 rounded-xl border border-amber-100 p-3 transition hover:border-braPurple">
+                  <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-amber-100 text-amber-800">
+                    <img *ngIf="managed.eventLogoUrl; else managedIcon" [src]="managed.eventLogoUrl" alt="" class="h-full w-full object-cover">
+                    <ng-template #managedIcon><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></ng-template>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-amber-800">Próximo compromisso</p>
+                    <h4 class="mt-1 break-words text-sm font-bold text-braDark sm:text-base">{{ managed.eventName }}</h4>
+                    <p class="mt-0.5 break-words text-xs text-gray-600">{{ formatEventDate(managed.startingDatetime, managed.endingDatetime) }}<span *ngIf="managed.point"> · {{ managed.point }}</span></p>
+                  </div>
+                  <span class="shrink-0 text-braPurple" aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
           </section>
           <section class="home-card min-w-0 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="portal-agenda">
   <div class="flex flex-wrap items-center justify-between gap-3">

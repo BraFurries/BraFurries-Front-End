@@ -173,6 +173,16 @@ export class InicioComponent implements OnInit, OnDestroy {
       ? state.activeCommunity : null;
   }
 
+  get responsibilityCommunity() {
+    const community = this.activeCommunity;
+    return community && community.communityId === this.pendingCommunityId && (this.pendingReview || this.pendingDecision)
+      ? community : null;
+  }
+
+  get hasResponsibilities(): boolean {
+    return !!(this.responsibilityCommunity || this.dashboardData?.nextManagedEvent);
+  }
+
   get selectedServer() {
     return this.dashboardData?.servers?.[this.selectedServerIndex] ?? null;
   }
