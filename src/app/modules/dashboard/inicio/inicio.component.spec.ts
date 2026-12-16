@@ -56,6 +56,31 @@ describe('InicioComponent', () => {
     expect(component.communityShortcuts.map(item => item.link)).toEqual([['/painel/comunidades', 20, 'membros']]);
   });
 
+  it('keeps a two-community preview, prioritizes the active one and counts the rest', () => {
+    const others = [20, 30, 40, 50, 60].map(communityId => ({...community, communityId, name: 'Comunidade ' + communityId}));
+    const communities = [...others, community];
+    state$.next({...ready, communities});
+    component.ngOnInit();
+    expect(component.communityPreview.map(item => item.communityId)).toEqual([10, 20]);
+    expect(component.hiddenCommunityCount).toBe(4);
+    expect(component.visibleCommunities).toEqual(communities);
+    expect(communities.map(item => item.communityId)).toEqual([20, 30, 40, 50, 60, 10]);
+
+    state$.next({...ready, communities, activeCommunity: others[2], activeAccess: {...access, communityId: 40}});
+    expect(component.communityPreview.map(item => item.communityId)).toEqual([40, 20]);
+
+    state$.next({...ready, communities, activeCommunity: others[2]});
+    expect(component.communityPreview.map(item => item.communityId)).toEqual([20, 30]);
+
+    state$.next({...ready, status: 'loading'});
+    expect(component.communityPreview).toEqual([]);
+    expect(component.hiddenCommunityCount).toBe(0);
+
+    state$.next(ready);
+    expect(component.communityPreview).toEqual([community]);
+    expect(component.hiddenCommunityCount).toBe(0);
+  });
+
   it('does not query recruitment without authorized triage access', () => {
     component.ngOnInit();
     expect(reviews.pending).not.toHaveBeenCalled();

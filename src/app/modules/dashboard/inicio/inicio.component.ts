@@ -13,6 +13,7 @@ type PendingQueue<T> = { items: T[]; state: QueueState };
 type RecruitmentAction = 'assessment' | 'vote' | 'decision' | 'objective';
 type RecruitmentGroup = { processId: number; stageId: number; title: string; stageName: string; counts: { count: number; label: string }[] };
 const MAX_PENDING_PAGES = 3;
+const MAX_COMMUNITY_PREVIEW = 2;
 const emptyQueue = <T>(state: QueueState = 'idle'): PendingQueue<T> => ({ items: [], state });
 
 type HomeShortcut = { feature: CommunityScopedFeature; label: string; description: string; symbol: string; link: (string | number)[] };
@@ -226,6 +227,20 @@ export class InicioComponent implements OnInit, OnDestroy {
 
   get visibleCommunities() {
     return this.communityState?.status === 'ready' ? this.communityState.communities : [];
+  }
+
+  get communityPreview() {
+    const communities = this.visibleCommunities;
+    const activeId = this.activeCommunity?.communityId;
+    const activeIndex = communities.findIndex(community => community.communityId === activeId);
+    if (activeIndex <= 0) return communities.slice(0, MAX_COMMUNITY_PREVIEW);
+    // Prioritize the confirmed active Community, without mutating or widening the visible list.
+    return [communities[activeIndex], ...communities.slice(0, MAX_COMMUNITY_PREVIEW)
+      .filter(community => community.communityId !== activeId).slice(0, MAX_COMMUNITY_PREVIEW - 1)];
+  }
+
+  get hiddenCommunityCount(): number {
+    return Math.max(0, this.visibleCommunities.length - MAX_COMMUNITY_PREVIEW);
   }
 
   get activeCommunity() {
