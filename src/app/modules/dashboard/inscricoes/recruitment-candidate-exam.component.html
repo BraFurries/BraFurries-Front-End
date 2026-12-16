@@ -106,14 +106,16 @@
   <p *ngIf="appealNotice" role="status" class="mt-2 text-sm text-green-700">{{appealNotice}}</p>
   <div *ngIf="exam as current">
     <h4 class="font-amaranth text-lg font-bold">{{current.publicName}}</h4>
-    <p class="mt-2 text-sm text-gray-600">
-      Esta prova foi liberada para sua candidatura. Uma tentativa iniciada usa o tempo
-      do servidor. Suas respostas são salvas como rascunho no servidor durante a prova,
-      mas só o botão de envio conclui a tentativa.
+    <p *ngIf="current.maxAttempts != null" class="mt-1 text-sm text-gray-600">
+      {{current.attemptsUsed}} de {{current.maxAttempts}} tentativas utilizadas
+    </p>
+    <p *ngIf="canStartOrResume && !session" class="mt-2 text-sm text-gray-600">
+      Uma tentativa iniciada usa o tempo do servidor. Suas respostas são salvas como
+      rascunho, mas só o botão de envio conclui a tentativa.
     </p>
     <p *ngIf="notice" class="mt-2 text-sm text-green-700" role="status">{{notice}}</p>
 
-    <div *ngIf="scores.length" class="mt-3 rounded-lg border bg-white p-3">
+    <div *ngIf="scores.length && !hasReleasedCurrentScores" class="mt-3 rounded-lg border bg-white p-3">
       <p class="font-bold">Notas desta prova</p>
       <p class="mt-1 text-xs text-gray-500">
         Mostradas porque a etapa permite divulgação após o envio.
@@ -125,12 +127,17 @@
       </p>
     </div>
 
-    <p *ngIf="blocked" role="alert" class="mt-3 text-sm text-amber-800">
-      Esta etapa está bloqueada para sua candidatura. A gestão poderá analisar a situação.
+    <p *ngIf="!session && !loading && examAvailabilityMessage" role="status"
+      class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      {{examAvailabilityMessage}}
     </p>
-    <button *ngIf="!session && !blocked" type="button" (click)="start()" [disabled]="busy || loading"
+    <button *ngIf="!session && canStartOrResume" type="button" (click)="start()" [disabled]="busy || loading"
       class="mt-3 rounded-lg border border-braPurple px-4 py-2 font-bold text-braPurple disabled:opacity-40 min-h-[44px]">
-      {{busy ? 'Consultando...' : 'Iniciar ou retomar tentativa'}}
+      {{busy ? 'Consultando...' : current.availability==='RESUMABLE' ? 'Retomar tentativa' : 'Iniciar tentativa'}}
+    </button>
+    <button *ngIf="session && secondsLeft===0" type="button" (click)="refreshExpiredAttempt()"
+      [disabled]="busy" class="mt-3 min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold text-braPurple">
+      Consultar novas oportunidades
     </button>
 
     <div *ngIf="session as attempt" class="mt-4 space-y-4"

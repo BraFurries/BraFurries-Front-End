@@ -6,7 +6,7 @@ import { RecruitmentVotingDecision } from '../../../core/services/recruitment-co
 import { RecruitmentExamNotice, RecruitmentExamNoticesService } from '../../../core/services/recruitment-exam-notices.service';
 import {
   RecruitmentDecisionDeskService, DecisionQueueItem, DecisionApplicationDetail,
-  DecisionStageEvidence, DecisionStageSummary
+  DecisionStageEvidence, DecisionStageSummary, ObjectiveGradeSummary
 } from '../../../core/services/recruitment-decision-desk.service';
 
 /** Manager-only experience; the API enforces capability, membership and decision rules. */
@@ -27,6 +27,10 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   noticesError='';
   selected: DecisionApplicationDetail|null=null;
   evidence: DecisionStageEvidence|null=null;
+  objective: ObjectiveGradeSummary|null=null;
+  objectiveLoading=false;
+  objectiveError='';
+  objectiveConfirmed=false;
   expandedStageId:number|null=null;
   readonly applicationStatusLabel=recruitmentApplicationStatusLabel;
   readonly stageStatusLabel=recruitmentStageStatusLabel;
@@ -184,6 +188,9 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
           if (context!==this.contextGeneration || request!==this.detailGeneration) return;
           this.selected=data;
           this.detailLoading=false;
+          const activeExam=data.stages.find(stage=>stage.stageType==='AUTO_EVALUATION'
+            && stage.internalStatus==='AWAITING_CANDIDATE');
+          if(activeExam) this.openObjective(activeExam);
         },
         error: err => {
           if (context!==this.contextGeneration || request!==this.detailGeneration) return;
@@ -241,8 +248,107 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   }
 
   canInspect(stage: DecisionStageSummary): boolean {
-    return ['IN_PROGRESS','AWAITING_REVIEW','COMPLETED','AWAITING_PUBLICATION']
-      .includes(stage.internalStatus);
+    return stage.stageType!=='AUTO_EVALUATION' &&
+      ['IN_PROGRESS','AWAITING_REVIEW','COMPLETED','AWAITING_PUBLICATION'].includes(stage.internalStatus);
+  }
+
+  canInspectObjective(stage:DecisionStageSummary):boolean {
+    return stage.stageType==='AUTO_EVALUATION' &&
+      ['AWAITING_CANDIDATE','IN_PROGRESS','COMPLETED','BLOCKED','AWAITING_PUBLICATION'].includes(stage.internalStatus);
+  }
+
+  toggleObjective(stage:DecisionStageSummary):void {
+    if(this.deciding) return;
+    if(this.expandedStageId===stage.stageId) {
+      this.evidenceGeneration++;
+      this.clearEvidence();
+    } else this.openObjective(stage);
+  }
+
+  openObjective(stage:DecisionStageSummary):void {
+    const selected=this.selected;
+    if(!selected || this.communityId===null || this.deciding ||
+      !selected.stages.some(s=>s.stageId===stage.stageId && this.canInspectObjective(s))) return;
+    const communityId=this.communityId,applicationId=selected.application.id;
+    const context=this.contextGeneration,detail=this.detailGeneration,request=++this.evidenceGeneration;
+    this.clearEvidence();
+    this.expandedStageId=stage.stageId;
+    this.objectiveLoading=true;
+    this.service.objectiveGrades(communityId,applicationId,stage.stageId)
+      .pipe(takeUntil(this.destroyed$)).subscribe({
+        next: summary=>{
+          if(context!==this.contextGeneration || detail!==this.detailGeneration ||
+             request!==this.evidenceGeneration) return;
+          this.objectiveLoading=false;
+          if(summary.applicationId!==applicationId || summary.stageId!==stage.stageId) {
+            this.objectiveError='Notas indisponíveis para esta etapa.';
+            return;
+          }
+          this.objective=summary;
+        },
+        error: err=>{
+          if(context!==this.contextGeneration || detail!==this.detailGeneration ||
+             request!==this.evidenceGeneration) return;
+          this.objectiveLoading=false;
+          this.objectiveError=this.failure(err);
+        }
+      });
+  }
+
+  objectiveStatusLabel(status:string):string {
+    switch(status) {
+      case 'READY': return 'Aguardando consolidação';
+      case 'OPEN': return 'Ainda há tentativas disponíveis';
+      case 'LIVE_ATTEMPT': return 'Tentativa em andamento';
+      case 'GRADING_PENDING': return 'Aguardando correção';
+      case 'FINALIZED': return 'Consolidada';
+      default: return 'Consolidação indisponível';
+    }
+  }
+
+  get canFinalizeObjective():boolean {
+    const objective=this.objective,selected=this.selected;
+    if(!objective || !selected || this.deciding || this.objectiveLoading ||
+       !objective.provisional || objective.finalizationStatus!=='READY' ||
+       objective.applicationId!==selected.application.id ||
+       selected.application.internalStatus!=='IN_PROGRESS') return false;
+    const index=selected.stages.findIndex(s=>s.stageId===objective.stageId);
+    if(index<0) return false;
+    const stage=selected.stages[index];
+    return stage.stageType==='AUTO_EVALUATION' && stage.internalStatus==='AWAITING_CANDIDATE'
+      && stage.decisionOutcome===null
+      && selected.stages.slice(0,index).every(s=>s.internalStatus==='COMPLETED')
+      && selected.stages.slice(index+1).every(s=>s.internalStatus==='PENDING');
+  }
+
+  finalizeObjective():void {
+    if(!this.canFinalizeObjective || !this.objectiveConfirmed || !this.selected ||
+       !this.objective || this.communityId===null) return;
+    const communityId=this.communityId,application=this.selected.application,
+      stageId=this.objective.stageId,context=this.contextGeneration,detail=this.detailGeneration;
+    this.deciding=true;
+    this.detailError='';
+    this.objectiveError='';
+    this.service.finalizeObjective(communityId,application.id,stageId)
+      .pipe(takeUntil(this.destroyed$)).subscribe({
+        next: result=>{
+          if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
+          this.deciding=false;
+          this.notice=result.applicationStatus==='AWAITING_PUBLICATION'
+            ? 'Prova consolidada. Resultado privado até publicação manual.'
+            : 'Prova consolidada. Próxima etapa liberada.';
+          this.open(application);
+          this.loadQueue();
+        },
+        error: err=>{
+          if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
+          this.deciding=false;
+          this.objectiveConfirmed=false;
+          this.objectiveError=err.status===409
+            ? 'A situação da prova mudou. Atualize as notas antes de consolidar novamente.'
+            : this.failure(err);
+        }
+      });
   }
 
   get canDecide(): boolean {
@@ -333,6 +439,10 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   private clearEvidence(): void {
     this.expandedStageId=null;
     this.evidence=null;
+    this.objective=null;
+    this.objectiveLoading=false;
+    this.objectiveError='';
+    this.objectiveConfirmed=false;
     this.evidenceLoading=false;
     this.evidenceError='';
     this.outcome='APPROVE';

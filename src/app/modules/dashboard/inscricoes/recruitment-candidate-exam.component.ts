@@ -107,18 +107,25 @@ export class RecruitmentCandidateExamComponent implements OnChanges, OnDestroy {
     this.error = '';
     this.loadIncidentNotices(generation,communityId,applicationId);
     this.loadReleasedScores(generation,communityId,applicationId);
+    this.loadCurrentExam(generation,communityId,applicationId);
+  }
+
+  private loadCurrentExam(generation:number,communityId:number,applicationId:number):void {
+    this.loading=true;
     this.api.currentExams(communityId,applicationId)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: exams => {
           if (generation !== this.generation) return;
           this.exam = exams.length ? exams[0] : null;
-          this.blocked = this.exam?.blocked === true;
+          this.blocked = this.exam?.blocked === true || this.exam?.availability==='BLOCKED';
           this.loading = false;
+          if (!this.canStartOrResume && this.exam) this.error='';
           if (this.exam) this.loadScores(generation,communityId,applicationId,this.exam.stageId);
         },
         error: error => {
           if (generation !== this.generation) return;
           this.loading = false;
+          this.exam = null;
           // Never disclose stage details on a feature/auth denial, but do not
           // silently hide the entire exam section when the API returns 404.
           this.error = error.status===404 || error.status===403
@@ -129,9 +136,34 @@ export class RecruitmentCandidateExamComponent implements OnChanges, OnDestroy {
       });
   }
 
+  get canStartOrResume():boolean {
+    return !this.blocked && (this.exam?.availability==='AVAILABLE' || this.exam?.availability==='RESUMABLE');
+  }
+
+  get examAvailabilityMessage():string {
+    if(this.blocked) return 'Esta etapa está bloqueada para sua candidatura. A gestão poderá analisar a situação.';
+    switch(this.exam?.availability) {
+      case 'EXHAUSTED': return 'Todas as tentativas foram utilizadas. Aguarde a conclusão desta etapa pela Staff.';
+      case 'DEADLINE_PASSED': return 'O prazo para novas tentativas terminou. Aguarde a conclusão da etapa.';
+      case 'AVAILABLE':
+      case 'RESUMABLE': return '';
+      default: return 'Não foi possível confirmar novas oportunidades. Atualize a situação da prova.';
+    }
+  }
+
+  get hasReleasedCurrentScores():boolean {
+    return this.releasedScores.some(stage=>stage.stageId===this.exam?.stageId && stage.scores.length>0);
+  }
+
+  refreshExpiredAttempt():void {
+    if(!this.session || this.secondsLeft>0 || this.busy) return;
+    this.clearAttempt();
+    this.refresh();
+  }
+
   start(): void {
     if (!this.exam || this.communityId === null || this.applicationId === null ||
-        this.loading || this.busy || this.session || this.blocked) return;
+        this.loading || this.busy || this.session || !this.canStartOrResume) return;
     const generation = this.generation;
     const communityId = this.communityId;
     const applicationId = this.applicationId;
@@ -166,6 +198,7 @@ export class RecruitmentCandidateExamComponent implements OnChanges, OnDestroy {
           if (generation !== this.generation) return;
           this.busy = false;
           this.error = this.failure(error);
+          if(error.status===409) this.loadCurrentExam(generation,communityId,applicationId);
         }
       });
   }
@@ -231,6 +264,7 @@ export class RecruitmentCandidateExamComponent implements OnChanges, OnDestroy {
             : 'Tentativa enviada. A nota será mantida privada até sua divulgação.';
           if (receipt.score) this.scores=[...this.scores.filter(s=>s.attemptId!==receipt.score!.attemptId),receipt.score];
           this.loadReleasedScores(generation,communityId,applicationId);
+          this.loadCurrentExam(generation,communityId,applicationId);
         },
         error: error => {
           if (generation !== this.generation) return;
