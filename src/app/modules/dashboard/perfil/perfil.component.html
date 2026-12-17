@@ -255,7 +255,7 @@
               </section>
               <section class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100">
                 <h4 class="font-amaranth font-bold text-braYellow text-xl mb-5">💰 Economia local</h4>
-                <ng-container [ngSwitch]="data.economy.state"><p *ngSwitchCase="'AVAILABLE'" class="text-4xl font-black text-braDark">{{ data.economy.balance }}</p><p *ngSwitchCase="'AMBIGUOUS'" class="text-sm text-gray-500">Dados de economia indisponíveis com segurança.</p><p *ngSwitchDefault class="text-sm text-gray-500">Sem dados de economia nesta comunidade.</p></ng-container>
+                <ng-container [ngSwitch]="data.economy.state"><div *ngSwitchCase="'AVAILABLE'" class="min-w-0"><p class="economy-balance text-4xl font-black text-braDark break-words">{{ data.economy.currencyPrefix ? data.economy.currencyPrefix + ' ' : '' }}{{ data.economy.balance }}</p><p *ngIf="data.economy.currencyName" class="economy-currency-name mt-1 text-sm text-gray-600 break-words">{{ data.economy.currencyName }}</p></div><p *ngSwitchCase="'AMBIGUOUS'" class="text-sm text-gray-500">Dados de economia indisponíveis com segurança.</p><p *ngSwitchDefault class="text-sm text-gray-500">Sem dados de economia nesta comunidade.</p></ng-container>
               </section>
               <section class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 lg:col-span-2">
                 <h4 class="font-amaranth font-bold text-braPurple text-xl mb-5">🎒 Inventário</h4>
