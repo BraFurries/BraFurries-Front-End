@@ -1,148 +1,210 @@
-<section class="mx-auto max-w-5xl p-6 md:p-10">
-  <div>
-    <h1 class="font-amaranth text-3xl font-bold text-braDark">Membros</h1>
-    <p class="mt-2 text-gray-600">Pessoas vinculadas à Comunidade ativa, com estado reconciliado pelas redes conectadas.</p>
-  </div>
+<section class="mx-auto min-w-0 max-w-6xl space-y-3 p-2 md:p-6">
+  <p *ngIf="errorMessage" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">{{ errorMessage }}</p>
 
-  <p *ngIf="errorMessage" class="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{{ errorMessage }}</p>
-
-  <ng-container *ngIf="selectedCommunityId !== null && selectedAccess">
-    <div class="mt-4 rounded-xl bg-gray-50 p-3 text-xs text-gray-600">
-      <span *ngIf="canViewMemberDetails() && canViewMemberNotes()">Você pode abrir a ficha detalhada e as notas internas dos membros desta Comunidade.</span>
-      <span *ngIf="canViewMemberDetails() && !canViewMemberNotes()">Você pode abrir a ficha detalhada dos membros. Notas internas exigem <strong>MEMBER_NOTES_VIEW</strong>.</span>
-      <span *ngIf="!canViewMemberDetails() && canViewMemberNotes()">Você pode abrir as notas internas dos membros, mas a ficha administrativa detalhada exige <strong>MEMBER_DETAILS_VIEW</strong>.</span>
-      <span *ngIf="!canViewMemberDetails() && !canViewMemberNotes()">Você possui acesso somente ao resumo dos membros.</span>
-    </div>
-
-    <form class="mt-6 flex flex-col gap-2 sm:flex-row" (ngSubmit)="search()">
-      <input [(ngModel)]="searchTerm" name="member-search" aria-label="Pesquisar membros"
-        placeholder="Nome, usuário ou Discord User ID..."
-        class="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-4 py-3">
-      <div class="flex gap-2">
-        <button type="submit" [disabled]="loadingMembers"
-          class="flex-1 rounded-xl bg-braPurple px-5 py-3 font-bold text-white disabled:opacity-60 sm:flex-none">Pesquisar</button>
-        <button *ngIf="searchTerm" type="button" (click)="clearSearch()" [disabled]="loadingMembers"
-          class="rounded-xl border border-gray-300 px-4 py-3 font-bold text-gray-600 disabled:opacity-60">Limpar</button>
+  <ng-container *ngIf="selectedCommunityId !== null && selectedAccess && !selectedMember">
+    <header class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <h1 class="font-amaranth text-2xl font-bold text-braDark">Membros</h1>
+      <p class="mt-1 text-sm text-gray-600">Consulte quem faz parte da Comunidade e o histórico de cada pessoa.</p>
+      <div *ngIf="summary" class="mt-3 flex flex-wrap gap-2" aria-label="Filtrar membros">
+        <button type="button" (click)="setFilter('all')" [attr.aria-pressed]="filter === 'all'"
+          class="min-h-11 rounded-lg border px-4 py-2 text-left text-sm" [class.border-braPurple]="filter === 'all'" [class.bg-purple-50]="filter === 'all'">
+          <strong class="mr-1 text-base text-braDark">{{ summary.members }}</strong> membros
+        </button>
+        <button *ngIf="summary.withActiveWarnings !== null" type="button" (click)="setFilter('warned')" [attr.aria-pressed]="filter === 'warned'"
+          class="min-h-11 rounded-lg border px-4 py-2 text-left text-sm" [class.border-braPurple]="filter === 'warned'" [class.bg-purple-50]="filter === 'warned'">
+          <strong class="mr-1 text-base text-amber-700">{{ summary.withActiveWarnings }}</strong> com advertência ativa
+        </button>
+        <button *ngIf="summary.withActiveBans !== null" type="button" (click)="setFilter('banned')" [attr.aria-pressed]="filter === 'banned'"
+          class="min-h-11 rounded-lg border px-4 py-2 text-left text-sm" [class.border-braPurple]="filter === 'banned'" [class.bg-purple-50]="filter === 'banned'">
+          <strong class="mr-1 text-base text-red-700">{{ summary.withActiveBans }}</strong> com ban ativo
+        </button>
       </div>
-    </form>
-
-    <div class="mt-5 flex items-center justify-between text-sm text-gray-500">
-      <span>{{ pagination.totalElements }} {{ pagination.totalElements === 1 ? 'membro' : 'membros' }}</span>
-      <span *ngIf="pagination.totalPages > 0">Página {{ pagination.page }} de {{ pagination.totalPages }}</span>
-    </div>
-
-    <div *ngIf="loadingMembers" class="mt-6 rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
-      Carregando membros...
-    </div>
-
-    <div *ngIf="!loadingMembers && !members.length" class="mt-6 rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center">
-      <p class="font-amaranth text-xl font-bold text-braDark">Nenhum membro encontrado.</p>
-      <p class="mt-1 text-sm text-gray-500">Tente ajustar a pesquisa.</p>
-    </div>
-
-    <div *ngIf="!loadingMembers && members.length" class="mt-6 grid gap-3 sm:grid-cols-2">
-      <button *ngFor="let member of members" type="button" (click)="openMember(member)"
-        [disabled]="!canOpenMember()"
-        class="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-sm transition enabled:hover:border-braPurple/30 enabled:hover:shadow-md disabled:cursor-default">
-        <img *ngIf="member.profileImageUrl; else memberAvatar" [src]="member.profileImageUrl" [alt]="member.displayName"
-          class="h-12 w-12 shrink-0 rounded-xl object-cover">
-        <ng-template #memberAvatar>
-          <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-braPurple/10 font-amaranth text-xl font-bold text-braPurple">{{ memberInitial(member) }}</span>
-        </ng-template>
-        <div class="min-w-0 flex-1">
-          <span class="truncate font-amaranth text-lg font-bold text-braDark">{{ member.displayName }}</span>
-          <p class="truncate text-sm text-gray-500">{{ member.username ? '@' + member.username : 'Sem username' }}</p>
-          <div class="mt-1 flex items-center justify-between gap-2">
-            <p class="text-xs font-bold"
-              [class.text-green-600]="member.status === 'active'"
-              [class.text-red-600]="member.status === 'banned'"
-              [class.text-gray-500]="member.status !== 'active' && member.status !== 'banned'">{{ statusLabel(member) }}</p>
-            <span *ngIf="member.roleIds.length" class="text-xs text-gray-400">
-              {{ member.roleIds.length }} {{ member.roleIds.length === 1 ? 'cargo' : 'cargos' }}
-            </span>
-          </div>
+      <form class="mt-3 flex flex-col gap-2 sm:flex-row" (ngSubmit)="search()">
+        <input [(ngModel)]="searchTerm" name="member-search" aria-label="Pesquisar membros" maxlength="100"
+          placeholder="Nome no servidor, nome global, @usuário ou ID"
+          class="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-base md:text-sm">
+        <div class="flex gap-2">
+          <button type="submit" [disabled]="loadingMembers" class="min-h-11 flex-1 rounded-lg bg-braPurple px-5 py-2 text-sm font-bold text-white disabled:opacity-60">Pesquisar</button>
+          <button *ngIf="searchTerm" type="button" (click)="clearSearch()" [disabled]="loadingMembers" class="min-h-11 rounded-lg border px-4 py-2 text-sm font-bold text-gray-600">Limpar</button>
         </div>
-      </button>
-    </div>
+      </form>
+    </header>
 
-    <div *ngIf="!loadingMembers && pagination.totalPages > 1" class="mt-6 flex items-center justify-center gap-3">
-      <button type="button" (click)="goToPage(pagination.page - 1)" [disabled]="pagination.page <= 1"
-        class="rounded-xl border border-gray-300 px-4 py-2 font-bold text-gray-600 disabled:opacity-40">Anterior</button>
-      <button type="button" (click)="goToPage(pagination.page + 1)" [disabled]="pagination.page >= pagination.totalPages"
-        class="rounded-xl border border-gray-300 px-4 py-2 font-bold text-gray-600 disabled:opacity-40">Próxima</button>
+    <p *ngIf="loadingMembers" role="status" class="rounded-xl bg-white p-6 text-center text-sm text-gray-500">Carregando membros...</p>
+    <p *ngIf="!loadingMembers && !members.length && !errorMessage" class="rounded-xl border border-dashed bg-white p-6 text-center text-sm text-gray-500">Nenhum membro encontrado.</p>
+
+    <ul *ngIf="!loadingMembers && members.length" class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <li *ngFor="let member of members" class="border-b border-gray-100 last:border-0">
+        <button type="button" (click)="openMember(member)" class="flex w-full items-center gap-3 p-3 text-left hover:bg-purple-50/50">
+          <img *ngIf="member.profileImageUrl; else rowAvatar" [src]="member.profileImageUrl" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover">
+          <ng-template #rowAvatar><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-braPurple/10 font-bold text-braPurple">{{ memberInitial(member) }}</span></ng-template>
+          <span class="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] md:items-center md:gap-3">
+            <span class="block min-w-0">
+              <span class="block truncate font-bold text-braDark">{{ member.displayName }}</span>
+              <span class="block truncate text-xs text-gray-500">{{ member.username ? '@' + member.username : 'Sem usuário' }}<ng-container *ngIf="member.globalName && member.globalName !== member.displayName"> · {{ member.globalName }}</ng-container></span>
+            </span>
+            <span class="block truncate text-xs text-gray-500">ID {{ member.userId }}<ng-container *ngIf="member.discordId"> · Discord {{ member.discordId }}</ng-container></span>
+            <span class="mt-1 flex flex-wrap gap-1 md:mt-0 md:justify-end">
+              <span *ngIf="member.activeBans" class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">Ban ativo</span>
+              <span *ngIf="member.totalWarnings" class="rounded-full px-2 py-0.5 text-xs font-bold"
+                [ngClass]="member.activeWarnings ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'">{{ member.activeWarnings }}/{{ member.totalWarnings }} advertências</span>
+              <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{{ statusLabel(member) }}</span>
+            </span>
+          </span>
+        </button>
+      </li>
+    </ul>
+
+    <div *ngIf="!loadingMembers && pagination.totalPages > 1" class="flex items-center justify-center gap-3 text-sm">
+      <button type="button" (click)="goToPage(pagination.page - 1)" [disabled]="pagination.page <= 1" class="min-h-11 rounded-lg border bg-white px-4 font-bold text-gray-600 disabled:opacity-40">Anterior</button>
+      <span class="text-gray-500">{{ pagination.page }} de {{ pagination.totalPages }}</span>
+      <button type="button" (click)="goToPage(pagination.page + 1)" [disabled]="pagination.page >= pagination.totalPages" class="min-h-11 rounded-lg border bg-white px-4 font-bold text-gray-600 disabled:opacity-40">Próxima</button>
     </div>
   </ng-container>
-</section>
 
-<div *ngIf="selectedMember" class="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" (click)="closeMember()">
-  <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" (click)="$event.stopPropagation()">
-    <div class="flex items-start justify-between gap-4">
-      <div class="flex min-w-0 items-center gap-4">
-        <img *ngIf="selectedMember.profileImageUrl; else detailAvatar" [src]="selectedMember.profileImageUrl" [alt]="selectedMember.displayName"
-          class="h-16 w-16 shrink-0 rounded-2xl object-cover">
-        <ng-template #detailAvatar>
-          <span class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-braPurple/10 font-amaranth text-2xl font-bold text-braPurple">{{ memberInitial(selectedMember) }}</span>
-        </ng-template>
-        <div class="min-w-0">
-          <h2 class="truncate font-amaranth text-2xl font-bold text-braDark">{{ selectedMember.displayName }}</h2>
-          <p class="truncate text-sm text-gray-500">{{ selectedMember.username ? '@' + selectedMember.username : 'Sem username' }}</p>
+  <ng-container *ngIf="selectedMember as member">
+    <header class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <div class="flex items-start gap-3">
+        <img *ngIf="member.profileImageUrl; else detailAvatar" [src]="member.profileImageUrl" alt="" class="h-14 w-14 shrink-0 rounded-xl object-cover">
+        <ng-template #detailAvatar><span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-braPurple/10 text-xl font-bold text-braPurple">{{ memberInitial(member) }}</span></ng-template>
+        <div class="min-w-0 flex-1">
+          <h1 class="break-words font-amaranth text-2xl font-bold text-braDark">{{ member.displayName }}</h1>
+          <p class="break-words text-sm text-gray-500">{{ member.username ? '@' + member.username : 'Sem usuário' }}</p>
+          <div class="mt-1 flex flex-wrap gap-1">
+            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{{ statusLabel(member) }}</span>
+            <span *ngIf="member.activeBans" class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">Ban ativo</span>
+            <span *ngIf="member.activeWarnings" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">{{ member.activeWarnings }} advertência(s) ativa(s)</span>
+          </div>
         </div>
+        <button type="button" (click)="closeMember()" [disabled]="noteSaving" class="min-h-11 rounded-lg border border-purple-200 px-3 text-sm font-bold text-braPurple">← Voltar</button>
       </div>
-      <button type="button" (click)="closeMember()" class="rounded-lg px-3 py-2 text-gray-500 hover:bg-gray-100" aria-label="Fechar">✕</button>
+      <nav class="mt-3 flex gap-1 overflow-x-auto border-t pt-3" aria-label="Seções da ficha">
+        <button *ngFor="let item of tabs" type="button" (click)="tab = item.id" [attr.aria-pressed]="tab === item.id"
+          class="min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold" [ngClass]="tab === item.id ? 'bg-braPurple text-white' : 'text-gray-600 hover:bg-gray-100'">{{ item.label }}</button>
+      </nav>
+    </header>
+
+    <p *ngIf="loadingDossier" role="status" class="rounded-xl bg-white p-4 text-sm text-gray-500">Carregando ficha...</p>
+    <div *ngIf="dossierErrorMessage" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+      <p role="alert">{{ dossierErrorMessage }}</p>
+      <button type="button" (click)="loadDossier()" class="min-h-11 font-bold text-braPurple">Tentar novamente</button>
     </div>
+    <p *ngIf="detailErrorMessage" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">{{ detailErrorMessage }}</p>
 
-    <p *ngIf="loadingDetail" class="mt-6 text-sm text-gray-500">Carregando ficha detalhada...</p>
-    <p *ngIf="detailErrorMessage" class="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{{ detailErrorMessage }}</p>
+    <ng-container *ngIf="tab === 'overview' && dossier">
+      <section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-braDark">Identificação</h2>
+        <dl class="mt-2 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div><dt class="text-xs text-gray-500">Nome no servidor</dt><dd class="break-words font-semibold">{{ dossier.localName || '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Nome na conta</dt><dd class="break-words font-semibold">{{ dossier.globalName || '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Usuário</dt><dd class="break-words font-semibold">{{ dossier.username ? '@' + dossier.username : '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">ID BraFurries</dt><dd><button type="button" (click)="copy('' + dossier.userId)" class="font-semibold text-braPurple">{{ dossier.userId }} {{ copied === '' + dossier.userId ? '✓ copiado' : '⧉' }}</button></dd></div>
+        </dl>
+        <div *ngFor="let account of dossier.accounts" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-sm">
+          <strong class="capitalize">{{ account.network }}</strong>
+          <span class="break-all">{{ account.displayName || '—' }} · {{ account.username ? '@' + account.username : 'sem usuário' }}</span>
+          <button *ngIf="account.externalId" type="button" (click)="copy(account.externalId)" class="break-all text-braPurple">ID {{ account.externalId }} {{ copied === account.externalId ? '✓ copiado' : '⧉' }}</button>
+        </div>
+      </section>
 
-    <ng-container *ngIf="!loadingDetail && selectedMemberDetail as detail">
-      <div class="mt-6 grid gap-3 sm:grid-cols-2">
-        <div class="rounded-xl bg-gray-50 p-4">
-          <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Estado</p>
-          <p class="mt-1 font-bold text-braDark">{{ statusLabel(detail) }}</p>
-        </div>
-        <div class="rounded-xl bg-gray-50 p-4">
-          <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Membro desde</p>
-          <p class="mt-1 font-bold text-braDark">{{ detail.memberSince ? (detail.memberSince | date:'dd/MM/yyyy HH:mm') : '—' }}</p>
-        </div>
-        <div class="rounded-xl bg-gray-50 p-4">
-          <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Última entrada</p>
-          <p class="mt-1 font-bold text-braDark">{{ detail.lastJoinDate ? (detail.lastJoinDate | date:'dd/MM/yyyy HH:mm') : '—' }}</p>
-        </div>
-        <div class="rounded-xl bg-gray-50 p-4">
-          <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Aprovação</p>
-          <p class="mt-1 font-bold text-braDark">{{ detail.approved === true ? 'Aprovado' : detail.approved === false ? 'Não aprovado' : 'Indefinido' }}</p>
-          <p *ngIf="detail.approvedAt" class="mt-1 text-xs text-gray-500">{{ detail.approvedAt | date:'dd/MM/yyyy HH:mm' }}</p>
-          <p class="mt-1 text-xs text-gray-500">O estado do membro considera também se a Portaria está ativa e se aprovação era exigida na entrada.</p>
-        </div>
-        <div class="rounded-xl bg-gray-50 p-4">
-          <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Presença</p>
-          <p class="mt-1 font-bold text-braDark">{{ detail.present === true ? 'Presente' : detail.present === false ? 'Fora da Comunidade' : 'Indefinido' }}</p>
-          <p *ngIf="detail.leftAt" class="mt-1 text-xs text-gray-500">Saída: {{ detail.leftAt | date:'dd/MM/yyyy HH:mm' }}</p>
-        </div>
-        <div class="rounded-xl bg-gray-50 p-4">
-          <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Banimento na Comunidade</p>
-          <p class="mt-1 font-bold text-braDark">{{ detail.banned === true ? 'Banido' : detail.banned === false ? 'Não banido' : 'Indefinido' }}</p>
-        </div>
-        <div class="rounded-xl bg-gray-50 p-4">
-          <p class="text-xs font-bold uppercase tracking-wide text-gray-400">VIP</p>
-          <p class="mt-1 font-bold text-braDark">{{ detail.vip === true ? 'Sim' : detail.vip === false ? 'Não' : 'Indefinido' }}</p>
-        </div>
-        <div class="rounded-xl bg-gray-50 p-4">
-          <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Parceiro</p>
-          <p class="mt-1 font-bold text-braDark">{{ detail.partner === true ? 'Sim' : detail.partner === false ? 'Não' : 'Indefinido' }}</p>
-        </div>
-      </div>
+      <p *ngIf="loadingDetail" role="status" class="text-sm text-gray-500">Carregando vínculo...</p>
+      <section *ngIf="selectedMemberDetail as detail" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-braDark">Vínculo com a Comunidade</h2>
+        <dl class="mt-2 grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
+          <div><dt class="text-xs text-gray-500">Membro desde</dt><dd class="font-semibold">{{ (detail.memberSince | date:'dd/MM/yyyy') || '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Última entrada</dt><dd class="font-semibold">{{ (detail.lastJoinDate | date:'dd/MM/yyyy HH:mm') || '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Saída</dt><dd class="font-semibold">{{ (detail.leftAt | date:'dd/MM/yyyy HH:mm') || '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Aprovação</dt><dd class="font-semibold">{{ detail.approved === true ? 'Aprovado' : detail.approved === false ? 'Não aprovado' : 'Indefinido' }} <span *ngIf="detail.approvedAt" class="text-xs text-gray-500">em {{ detail.approvedAt | date:'dd/MM/yyyy' }}</span></dd></div>
+          <div><dt class="text-xs text-gray-500">VIP</dt><dd class="font-semibold">{{ detail.vip === true ? 'Sim' : detail.vip === false ? 'Não' : 'Indefinido' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Parceiro</dt><dd class="font-semibold">{{ detail.partner === true ? 'Sim' : detail.partner === false ? 'Não' : 'Indefinido' }}</dd></div>
+          <div *ngIf="dossier.context?.memberships?.[0] as invite"><dt class="text-xs text-gray-500">Convite usado</dt><dd class="break-all font-semibold">{{ invite.inviteLinkUsed || '—' }}<span *ngIf="invite.invitedBy" class="text-xs text-gray-500"> · por {{ invite.invitedBy }}</span></dd></div>
+          <div *ngIf="dossier.birthday as birthday"><dt class="text-xs text-gray-500">Aniversário</dt><dd class="font-semibold">{{ birthdayLabel(birthday) }} · {{ birthday.adult ? '18+' : 'maioridade não confirmada' }}</dd></div>
+        </dl>
+        <p *ngIf="detail.membershipDataState === 'AMBIGUOUS'" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Existem {{ detail.membershipRecordCount }} registros para este membro; o estado atual não é inferido.</p>
+      </section>
 
-      <div class="mt-4 rounded-xl bg-gray-50 p-4">
-        <p class="text-xs font-bold uppercase tracking-wide text-gray-400">Cargos internos</p>
-        <p class="mt-1 text-sm font-bold text-braDark">
-          {{ detail.roleIds.length ? detail.roleIds.length + (detail.roleIds.length === 1 ? ' cargo atribuído' : ' cargos atribuídos') : 'Nenhum cargo atribuído' }}
-        </p>
-      </div>
-
-      <p *ngIf="detail.membershipDataState === 'AMBIGUOUS'" class="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
-        Existem {{ detail.membershipRecordCount }} registros históricos para este membro. O sistema não está inferindo um estado atual.
-      </p>
+      <section *ngIf="dossier.roles" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-braDark">Cargos internos</h2>
+        <p *ngIf="!dossier.roles.length" class="mt-1 text-sm text-gray-500">Nenhum cargo atribuído.</p>
+        <div class="mt-2 flex flex-wrap gap-1"><span *ngFor="let role of dossier.roles" class="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-braPurple">{{ role }}</span></div>
+      </section>
     </ng-container>
-  </div>
-</div>
+
+    <ng-container *ngIf="tab === 'moderation' && dossier?.moderation">
+      <section *ngFor="let type of ['warn', 'ban']" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <ng-container *ngIf="type === 'warn' ? records('warn') : records('ban') as list">
+          <h2 class="text-sm font-bold text-braDark">{{ type === 'warn' ? 'Advertências' : 'Bans' }} ({{ list.length }})</h2>
+          <p *ngIf="!list.length" class="mt-1 text-sm text-gray-500">{{ type === 'warn' ? 'Nenhuma advertência registrada.' : 'Nenhum ban registrado.' }}</p>
+          <details *ngFor="let record of list" class="mt-2 rounded-lg border p-3" [ngClass]="record.status === 'active' ? (type === 'ban' ? 'border-red-200 bg-red-50/50' : 'border-amber-200 bg-amber-50/50') : 'border-gray-200'">
+            <summary class="cursor-pointer text-sm">
+              <strong>{{ recordStatusLabel(record) }}</strong> · {{ record.date | date:'dd/MM/yyyy' }}
+              <span class="mt-1 block break-words">{{ record.reason }}</span>
+            </summary>
+            <dl class="mt-3 grid gap-2 border-t pt-3 text-sm sm:grid-cols-2">
+              <div><dt class="text-xs text-gray-500">Aplicado por</dt><dd>{{ record.appliedBy || 'Não registrado' }}</dd></div>
+              <div *ngIf="record.registeredAt"><dt class="text-xs text-gray-500">Registrado em</dt><dd>{{ record.registeredAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+              <div *ngIf="type === 'ban'"><dt class="text-xs text-gray-500">Validade</dt><dd>{{ record.validUntil ? (record.validUntil | date:'dd/MM/yyyy') : 'Permanente' }}</dd></div>
+              <div *ngIf="record.canAppeal !== null"><dt class="text-xs text-gray-500">Recurso</dt><dd>{{ record.canAppeal ? 'Permitido' : 'Não permitido' }}</dd></div>
+              <div *ngIf="record.details" class="sm:col-span-2"><dt class="text-xs text-gray-500">Detalhes (somente staff)</dt><dd class="whitespace-pre-wrap break-words">{{ record.details }}</dd></div>
+              <div *ngIf="record.revokedAt" class="sm:col-span-2"><dt class="text-xs text-gray-500">Revogado</dt><dd>{{ record.revokedAt | date:'dd/MM/yyyy HH:mm' }} por {{ record.revokedBy || 'não registrado' }}<span *ngIf="record.revocationReason" class="block break-words">{{ record.revocationReason }}</span></dd></div>
+            </dl>
+          </details>
+        </ng-container>
+      </section>
+    </ng-container>
+
+    <ng-container *ngIf="tab === 'activity' && dossier">
+      <section *ngIf="dossier.context as context" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-braDark">Progresso e benefícios</h2>
+        <dl class="mt-2 grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
+          <div><dt class="text-xs text-gray-500">Nível</dt><dd class="font-semibold">{{ context.progression.level ?? '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">XP total</dt><dd class="font-semibold">{{ context.progression.totalXp === null ? '—' : (context.progression.totalXp | number) }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Saldo</dt><dd class="font-semibold">{{ context.economy.state === 'available' ? context.economy.records[0].balance : '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Cargos VIP personalizados</dt><dd class="font-semibold">{{ context.vip.customRoles.length }}</dd></div>
+        </dl>
+        <h3 class="mt-4 text-xs font-bold text-gray-500">Cargos temporários</h3>
+        <p *ngIf="!context.temporaryRoles.length" class="text-sm text-gray-500">Nenhum.</p>
+        <p *ngFor="let role of context.temporaryRoles" class="break-words border-t py-2 text-sm">Cargo {{ role.roleId }} · até {{ role.expiringAt | date:'dd/MM/yyyy HH:mm' }} · {{ role.reason }}</p>
+        <h3 class="mt-3 text-xs font-bold text-gray-500">Inventário</h3>
+        <p *ngIf="!context.inventory.length" class="text-sm text-gray-500">Vazio.</p>
+        <p *ngFor="let item of context.inventory" class="border-t py-2 text-sm">{{ item.quantity }}× {{ item.name }}</p>
+      </section>
+      <section *ngIf="dossier.events" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-braDark">Entradas e saídas</h2>
+        <p *ngIf="!dossier.events.length" class="mt-1 text-sm text-gray-500">Nenhum registro.</p>
+        <p *ngFor="let event of dossier.events" class="border-b border-gray-100 py-2 text-sm last:border-0"><strong>{{ eventLabel(event.type) }}</strong> · {{ event.occurredAt | date:'dd/MM/yyyy HH:mm' }} · <span class="capitalize">{{ event.network }}</span></p>
+      </section>
+      <section *ngIf="dossier.applications" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-braDark">Candidaturas em seleções</h2>
+        <p *ngIf="!dossier.applications.length" class="mt-1 text-sm text-gray-500">Nenhuma candidatura.</p>
+        <p *ngFor="let application of dossier.applications" class="border-b border-gray-100 py-2 text-sm last:border-0"><strong>{{ application.processTitle }}</strong> · {{ applicationStatusLabel(application.status) }} · {{ application.submittedAt | date:'dd/MM/yyyy' }}</p>
+      </section>
+    </ng-container>
+
+    <section *ngIf="tab === 'notes' && canViewMemberNotes()" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-braDark">Notas internas</h2>
+        <button type="button" (click)="toggleArchivedNotes()" [disabled]="noteSaving" class="min-h-11 text-sm font-semibold text-braPurple">{{ includeArchivedNotes ? 'Ocultar arquivadas' : 'Ver arquivadas' }}</button>
+      </div>
+      <p *ngIf="notesErrorMessage" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ notesErrorMessage }}</p>
+      <p *ngIf="loadingNotes" role="status" class="text-sm text-gray-500">Carregando notas...</p>
+      <div *ngIf="canManageMemberNotes()" class="mt-2">
+        <textarea [(ngModel)]="noteDraft" [disabled]="noteSaving" maxlength="4000" rows="3" aria-label="Conteúdo da nota"
+          placeholder="Escreva uma nota visível apenas à staff autorizada" class="w-full rounded-lg border p-3 text-base md:text-sm"></textarea>
+        <div class="mt-1 flex gap-2">
+          <button type="button" (click)="saveNote()" [disabled]="noteSaving || !noteDraft.trim()" class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-40">{{ editingNoteId === null ? 'Adicionar nota' : 'Salvar alteração' }}</button>
+          <button *ngIf="editingNoteId !== null" type="button" (click)="cancelNoteEdit()" [disabled]="noteSaving" class="min-h-11 rounded-lg border px-4 text-sm">Cancelar</button>
+        </div>
+      </div>
+      <p *ngIf="!loadingNotes && !notes.length && !notesErrorMessage" class="mt-2 text-sm text-gray-500">Nenhuma nota.</p>
+      <article *ngFor="let note of notes" class="mt-3 rounded-lg border p-3 text-sm">
+        <p class="whitespace-pre-wrap break-words">{{ note.content }}</p>
+        <p class="mt-2 text-xs text-gray-500">{{ note.authorDisplayName }} · {{ note.createdAt | date:'dd/MM/yyyy HH:mm' }}<span *ngIf="note.archivedAt"> · arquivada</span></p>
+        <div *ngIf="canManageMemberNotes() && !note.archivedAt" class="flex gap-3">
+          <button type="button" (click)="startEditNote(note)" [disabled]="noteSaving" class="min-h-11 text-sm font-semibold text-braPurple">Editar</button>
+          <button type="button" (click)="archiveNote(note)" [disabled]="noteSaving" class="min-h-11 text-sm font-semibold text-gray-600">Arquivar</button>
+        </div>
+      </article>
+    </section>
+  </ng-container>
+</section>

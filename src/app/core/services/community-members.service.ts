@@ -68,6 +68,71 @@ export interface CommunityMemberSummaryResponse {
   pagination: CommunityMembersPagination;
 }
 
+export type MemberDirectoryFilter = 'all' | 'warned' | 'banned';
+
+/** Moderation counters are null when the viewer lacks MEMBER_DETAILS_VIEW. */
+export interface DirectoryMember {
+  userId: number;
+  displayName: string;
+  localName: string | null;
+  globalName: string | null;
+  username: string | null;
+  discordId: string | null;
+  profileImageUrl: string | null;
+  status: CommunityMemberStatus;
+  activeWarnings: number | null;
+  totalWarnings: number | null;
+  activeBans: number | null;
+  totalBans: number | null;
+}
+
+export interface MemberDirectoryResponse {
+  items: DirectoryMember[];
+  summary: { members: number; withActiveWarnings: number | null; withActiveBans: number | null };
+  page: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface MemberModerationRecord {
+  id: number;
+  type: 'warn' | 'ban';
+  status: 'active' | 'expired' | 'revoked';
+  date: string | null;
+  reason: string;
+  details: string | null;
+  appliedBy: string | null;
+  canAppeal: boolean | null;
+  validUntil: string | null;
+  registeredAt: string | null;
+  revokedAt: string | null;
+  revokedBy: string | null;
+  revocationReason: string | null;
+}
+
+/** Sections the viewer is not allowed to see come as null. */
+export interface MemberDossier {
+  userId: number;
+  localName: string | null;
+  globalName: string | null;
+  username: string | null;
+  accounts: { network: 'discord' | 'telegram'; externalId: string | null; username: string | null; displayName: string | null }[];
+  birthday: { day: number | null; month: number | null; adult: boolean } | null;
+  moderation: MemberModerationRecord[] | null;
+  context: {
+    progression: { state: string; level: number | null; totalXp: number | null };
+    economy: { state: string; records: { id: number; balance: number }[] };
+    inventory: { id: number; name: string; quantity: number }[];
+    vip: { membershipVip: boolean | null; customRoles: { id: number; color: string | null; roleId: string | null }[] };
+    temporaryRoles: { id: number; roleId: string | null; expiringAt: string | null; reason: string | null }[];
+    memberships: { invitedBy: string | null; inviteLinkUsed: string | null }[];
+  } | null;
+  events: { type: string; network: string; source: string; occurredAt: string }[] | null;
+  roles: string[] | null;
+  applications: { id: number; processTitle: string; status: string; submittedAt: string }[] | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CommunityMembersService {
   constructor(private readonly http: HttpClient) {}
@@ -102,6 +167,25 @@ export class CommunityMembersService {
     return this.http.get<CommunityMemberDetail>(
       `${this.communityUrl(communityId)}/${userId}`
     );
+  }
+
+  directory(
+    communityId: number,
+    page = 1,
+    search = '',
+    filter: MemberDirectoryFilter = 'all'
+  ): Observable<MemberDirectoryResponse> {
+    let params = this.params(page, 20, search);
+    if (filter !== 'all') params = params.set('filter', filter);
+    return this.http.get<MemberDirectoryResponse>(this.directoryUrl(communityId), { params });
+  }
+
+  dossier(communityId: number, userId: number): Observable<MemberDossier> {
+    return this.http.get<MemberDossier>(`${this.directoryUrl(communityId)}/${userId}`);
+  }
+
+  private directoryUrl(communityId: number): string {
+    return `${environment.apiBaseUrl}/user/me/communities/${communityId}/directory`;
   }
 
   private params(page: number, pageSize: number, search?: string): HttpParams {
