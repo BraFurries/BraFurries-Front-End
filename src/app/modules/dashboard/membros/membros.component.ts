@@ -9,14 +9,20 @@ import {
 import {
   CommunityMemberDetail,
   CommunityMemberStatus,
-  CommunityMemberSummary,
-  CommunityMembersPagination,
-  CommunityMembersService
+  CommunityMembersService,
+  DirectoryMember,
+  MemberDirectoryFilter,
+  MemberDirectoryResponse,
+  MemberDossier,
+  MemberModerationRecord
 } from '../../../core/services/community-members.service';
 import {
   CommunityMemberNote,
   CommunityMemberNotesService
 } from '../../../core/services/community-member-notes.service';
+import { recruitmentApplicationStatusLabel } from '../recrutamento/recruitment-labels';
+
+export type MemberTab = 'overview' | 'moderation' | 'activity' | 'notes';
 
 @Component({
   selector: 'app-membros',
@@ -25,15 +31,23 @@ import {
 })
 export class MembrosComponent implements OnInit, OnDestroy {
 
-  members: CommunityMemberSummary[] = [];
-  pagination: CommunityMembersPagination = { page: 1, pageSize: 20, totalElements: 0, totalPages: 0 };
+  members: DirectoryMember[] = [];
+  summary: MemberDirectoryResponse['summary'] | null = null;
+  pagination = { page: 1, totalElements: 0, totalPages: 0 };
   searchTerm = '';
+  filter: MemberDirectoryFilter = 'all';
+  tab: MemberTab = 'overview';
+  dossier?: MemberDossier;
+  loadingDossier = false;
+  dossierErrorMessage = '';
+  copied = '';
+  readonly applicationStatusLabel = recruitmentApplicationStatusLabel;
 
   loadingMembers = false;
   loadingDetail = false;
   errorMessage = '';
   detailErrorMessage = '';
-  selectedMember?: CommunityMemberSummary;
+  selectedMember?: DirectoryMember;
   selectedMemberDetail?: CommunityMemberDetail;
 
   notes: CommunityMemberNote[] = [];
@@ -49,6 +63,7 @@ export class MembrosComponent implements OnInit, OnDestroy {
   private membersLoadGeneration = 0;
   private detailLoadGeneration = 0;
   private notesLoadGeneration = 0;
+  private dossierGeneration = 0;
 
   constructor(
     private readonly communityContext: CommunityContextService,
@@ -86,8 +101,11 @@ export class MembrosComponent implements OnInit, OnDestroy {
 
     this.activeCommunityId = communityId;
     this.members = [];
-    this.pagination = { page: 1, pageSize: 20, totalElements: 0, totalPages: 0 };
+    this.summary = null;
+    this.pagination = { page: 1, totalElements: 0, totalPages: 0 };
     this.searchTerm = '';
+    this.filter = 'all';
+    this.resetDossier();
     this.selectedMember = undefined;
     this.selectedMemberDetail = undefined;
     this.detailErrorMessage = '';
@@ -106,6 +124,12 @@ export class MembrosComponent implements OnInit, OnDestroy {
     this.loadMembers(1);
   }
 
+  setFilter(filter: MemberDirectoryFilter): void {
+    if (filter === this.filter || (filter !== 'all' && !this.canViewMemberDetails())) return;
+    this.filter = filter;
+    this.loadMembers(1);
+  }
+
   goToPage(page: number): void {
     if (page < 1 || (this.pagination.totalPages > 0 && page > this.pagination.totalPages)) return;
     this.loadMembers(page);
@@ -118,21 +142,18 @@ export class MembrosComponent implements OnInit, OnDestroy {
     this.loadingMembers = true;
     this.errorMessage = '';
 
-    this.communityMembers.listCommunity(
-      communityId,
-      page,
-      this.pagination.pageSize,
-      this.searchTerm
-    ).subscribe({
+    this.communityMembers.directory(communityId, page, this.searchTerm, this.filter).subscribe({
       next: response => {
         if (communityId !== this.selectedCommunityId || generation !== this.membersLoadGeneration) return;
         this.members = response.items;
-        this.pagination = response.pagination;
+        this.summary = response.summary;
+        this.pagination = response;
         this.loadingMembers = false;
       },
       error: error => {
         if (communityId !== this.selectedCommunityId || generation !== this.membersLoadGeneration) return;
         this.loadingMembers = false;
+        this.members = [];
         this.errorMessage = error?.error?.message || 'Não foi possível carregar os membros da Comunidade.';
       }
     });
@@ -150,18 +171,16 @@ export class MembrosComponent implements OnInit, OnDestroy {
     return this.selectedAccess?.capabilities.includes('MEMBER_NOTES_MANAGE') === true;
   }
 
-  canOpenMember(): boolean {
-    return this.canViewMemberDetails() || this.canViewMemberNotes();
-  }
-
-  openMember(member: CommunityMemberSummary): void {
-    if (this.selectedCommunityId == null || !this.canOpenMember()) return;
+  openMember(member: DirectoryMember): void {
+    if (this.selectedCommunityId == null) return;
 
     const communityId = this.selectedCommunityId;
     this.selectedMember = member;
     this.selectedMemberDetail = undefined;
     this.detailErrorMessage = '';
-    this.resetNotesState(false);
+    this.resetNotesState();
+    this.tab = 'overview';
+    this.loadDossier();
 
     if (this.canViewMemberDetails()) {
       const generation = ++this.detailLoadGeneration;
@@ -204,7 +223,74 @@ export class MembrosComponent implements OnInit, OnDestroy {
     this.selectedMemberDetail = undefined;
     this.loadingDetail = false;
     this.detailErrorMessage = '';
+    this.resetDossier();
     this.resetNotesState();
+  }
+
+  loadDossier(): void {
+    if (this.selectedCommunityId == null || !this.selectedMember) return;
+    this.resetDossier();
+    const communityId = this.selectedCommunityId;
+    const userId = this.selectedMember.userId;
+    const generation = this.dossierGeneration;
+    const current = () => generation === this.dossierGeneration && communityId === this.selectedCommunityId;
+    this.loadingDossier = true;
+    this.communityMembers.dossier(communityId, userId).subscribe({
+      next: dossier => {
+        if (!current()) return;
+        this.dossier = dossier;
+        this.loadingDossier = false;
+      },
+      error: error => {
+        if (!current()) return;
+        this.loadingDossier = false;
+        this.dossierErrorMessage = error?.error?.message || 'Não foi possível carregar a ficha do membro.';
+      }
+    });
+  }
+
+  get tabs(): { id: MemberTab; label: string }[] {
+    const tabs: { id: MemberTab; label: string }[] = [{ id: 'overview', label: 'Resumo' }];
+    if (this.canViewMemberDetails()) {
+      tabs.push({ id: 'moderation', label: 'Advertências e bans' }, { id: 'activity', label: 'Atividade' });
+    }
+    if (this.canViewMemberNotes()) tabs.push({ id: 'notes', label: 'Notas' });
+    return tabs;
+  }
+
+  records(type: MemberModerationRecord['type']): MemberModerationRecord[] {
+    return this.dossier?.moderation?.filter(record => record.type === type) ?? [];
+  }
+
+  recordStatusLabel(record: MemberModerationRecord): string {
+    if (record.status === 'revoked') return 'Revogado';
+    const ending = record.type === 'warn' ? 'a' : 'o';
+    return record.status === 'active' ? `Ativ${ending}` : `Expirad${ending}`;
+  }
+
+  eventLabel(type: string): string {
+    const value = type.toUpperCase();
+    if (value.includes('JOIN')) return 'Entrou';
+    if (value.includes('LEAVE') || value.includes('LEFT') || value.includes('REMOVE')) return 'Saiu';
+    if (value.includes('APPROV')) return 'Aprovado';
+    return type;
+  }
+
+  birthdayLabel(birthday: NonNullable<MemberDossier['birthday']>): string {
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return birthday.day && birthday.month ? `${pad(birthday.day)}/${pad(birthday.month)}` : 'Não compartilhado';
+  }
+
+  copy(value: string): void {
+    void navigator.clipboard?.writeText(value).then(() => this.copied = value);
+  }
+
+  private resetDossier(): void {
+    this.dossierGeneration++;
+    this.dossier = undefined;
+    this.loadingDossier = false;
+    this.dossierErrorMessage = '';
+    this.copied = '';
   }
 
   loadNotes(): void {

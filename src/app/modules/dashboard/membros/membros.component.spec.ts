@@ -7,9 +7,10 @@ import {
 } from '../../../core/services/community-context.service';
 import {
   CommunityMemberDetail,
-  CommunityMemberSummary,
-  CommunityMemberSummaryResponse,
-  CommunityMembersService
+  CommunityMembersService,
+  DirectoryMember,
+  MemberDirectoryResponse,
+  MemberDossier
 } from '../../../core/services/community-members.service';
 import {
   CommunityMemberNote,
@@ -51,13 +52,17 @@ describe('MembrosComponent', () => {
     managedServersAvailable: true,
     errorMessage: ''
   };
-  const summary: CommunityMemberSummary = {
-    userId: 7,
-    displayName: 'Fox',
-    username: 'fox',
-    profileImageUrl: null,
-    status: 'active',
-    roleIds: [2]
+  const summary: DirectoryMember = {
+    userId: 7, displayName: 'Fox', localName: 'Fox', globalName: 'Fox Global', username: 'fox',
+    discordId: 'discord-id-ficticio', profileImageUrl: null, status: 'active',
+    activeWarnings: 1, totalWarnings: 2, activeBans: 0, totalBans: 0
+  };
+  const dossier: MemberDossier = {
+    userId: 7, localName: 'Fox', globalName: 'Fox Global', username: 'fox', accounts: [], birthday: null,
+    moderation: [{ id: 1, type: 'warn', status: 'active', date: '2026-10-01', reason: 'Spam', details: null,
+      appliedBy: 'Admin', canAppeal: null, validUntil: null, registeredAt: null, revokedAt: null,
+      revokedBy: null, revocationReason: null }],
+    context: null, events: [], roles: null, applications: null
   };
   const detail: CommunityMemberDetail = {
     userId: 7,
@@ -91,17 +96,10 @@ describe('MembrosComponent', () => {
     archivedAt: null
   };
 
-  const response = (
-    items: CommunityMemberSummary[],
-    page = 1
-  ): CommunityMemberSummaryResponse => ({
+  const response = (items: DirectoryMember[], page = 1): MemberDirectoryResponse => ({
     items,
-    pagination: {
-      page,
-      pageSize: 20,
-      totalElements: items.length,
-      totalPages: items.length ? 1 : 0
-    }
+    summary: { members: items.length, withActiveWarnings: 0, withActiveBans: 0 },
+    page, pageSize: 20, totalElements: items.length, totalPages: items.length ? 1 : 0
   });
 
   beforeEach(() => {
@@ -112,7 +110,8 @@ describe('MembrosComponent', () => {
     } as CommunityContextService;
 
     membersService = jasmine.createSpyObj('CommunityMembersService', [
-      'listCommunity',
+      'directory',
+      'dossier',
       'getCommunityDetail'
     ]);
     notesService = jasmine.createSpyObj('CommunityMemberNotesService', [
@@ -122,7 +121,8 @@ describe('MembrosComponent', () => {
       'archive'
     ]);
 
-    membersService.listCommunity.and.returnValue(of(response([])));
+    membersService.directory.and.returnValue(of(response([])));
+    membersService.dossier.and.returnValue(of(dossier));
     membersService.getCommunityDetail.and.returnValue(of(detail));
     notesService.list.and.returnValue(of([]));
     notesService.create.and.returnValue(of(note));
@@ -136,7 +136,7 @@ describe('MembrosComponent', () => {
   afterEach(() => component.ngOnDestroy());
 
   it('loads members from the already-authorized global Community context', () => {
-    expect(membersService.listCommunity).toHaveBeenCalledWith(10, 1, 20, '');
+    expect(membersService.directory).toHaveBeenCalledWith(10, 1, '', 'all');
   });
 
   it('switches tenant when the global context changes and clears local member state', () => {
@@ -155,14 +155,14 @@ describe('MembrosComponent', () => {
     expect(component.members).toEqual([]);
     expect(component.selectedMember).toBeUndefined();
     expect(component.notes).toEqual([]);
-    expect(membersService.listCommunity).toHaveBeenCalledWith(20, 1, 20, '');
+    expect(membersService.directory).toHaveBeenCalledWith(20, 1, '', 'all');
   });
 
   it('ignores a stale member response after context changes', () => {
-    const first = new Subject<CommunityMemberSummaryResponse>();
-    const second = new Subject<CommunityMemberSummaryResponse>();
-    membersService.listCommunity.calls.reset();
-    membersService.listCommunity.and.returnValues(first, second);
+    const first = new Subject<MemberDirectoryResponse>();
+    const second = new Subject<MemberDirectoryResponse>();
+    membersService.directory.calls.reset();
+    membersService.directory.and.returnValues(first, second);
 
     context$.next({ ...state, activeCommunity: { ...community, communityId: 11 }, activeAccess: { ...access, communityId: 11 } });
     context$.next({ ...state, activeCommunity: { ...community, communityId: 12 }, activeAccess: { ...access, communityId: 12 } });
@@ -173,16 +173,36 @@ describe('MembrosComponent', () => {
     expect(component.members.map(item => item.displayName)).toEqual(['Atual']);
   });
 
-  it('does not open details with MEMBERS_VIEW alone', () => {
-    context$.next({
-      ...state,
-      activeAccess: { ...access, capabilities: ['MEMBERS_VIEW'] }
-    });
+  it('opens only the permitted sections with MEMBERS_VIEW alone', () => {
+    context$.next({ ...state, activeAccess: { ...access, capabilities: ['MEMBERS_VIEW'] } });
 
     component.openMember(summary);
+    component.setFilter('banned');
 
-    expect(component.selectedMember).toBeUndefined();
+    expect(membersService.dossier).toHaveBeenCalledWith(10, 7);
     expect(membersService.getCommunityDetail).not.toHaveBeenCalled();
+    expect(component.tabs.map(tab => tab.id)).toEqual(['overview']);
+    expect(component.filter).toBe('all');
+  });
+
+  it('filters by moderation and separates warns from bans', () => {
+    component.setFilter('warned');
+    component.openMember(summary);
+
+    expect(membersService.directory).toHaveBeenCalledWith(10, 1, '', 'warned');
+    expect(component.records('warn').length).toBe(1);
+    expect(component.records('ban')).toEqual([]);
+    expect(component.recordStatusLabel(component.records('warn')[0])).toBe('Ativa');
+  });
+
+  it('discards a dossier that arrives after the member was closed', () => {
+    const pending = new Subject<MemberDossier>();
+    membersService.dossier.and.returnValue(pending);
+    component.openMember(summary);
+    component.closeMember();
+    pending.next(dossier);
+
+    expect(component.dossier).toBeUndefined();
   });
 
   it('loads detailed membership with MEMBER_DETAILS_VIEW', () => {
