@@ -67,6 +67,7 @@ export interface SocialProviderLogin {
   identityId: number;
   provider: SocialAuthProvider;
   loginEnabled: boolean;
+  canUnlink?: boolean;
 }
 export interface SocialLoginChangeResult {
   status: 'RELOGIN_REQUIRED' | 'ALREADY_DISABLED' | 'ALREADY_ENABLED';
@@ -74,6 +75,7 @@ export interface SocialLoginChangeResult {
 export interface LocalEmailProofStatus {
   email: string | null;
   verified: boolean;
+  credentialChangesAvailable?: boolean;
 }
 export interface LocalEmailProofRequestResult {
   status: 'ALREADY_VERIFIED' | 'VERIFICATION_SENT_RELOGIN_REQUIRED';
@@ -245,6 +247,26 @@ export class UserService implements OnDestroy {
     return this.http.post<DiscordLinkConfirmation>(
       `${environment.apiBaseUrl}/user/me/discord-link/confirm`, { ticket }
     );
+  }
+
+  verifyCurrentPassword(password: string): Observable<{ ticket: string }> {
+    return this.http.post<{ ticket: string }>(`${environment.apiBaseUrl}/user/me/credentials/password/verify`, { password });
+  }
+
+  changeAccountPassword(ticket: string, password: string, confirmation: string): Observable<{ status: 'RELOGIN_REQUIRED' }> {
+    return this.http.post<{ status: 'RELOGIN_REQUIRED' }>(`${environment.apiBaseUrl}/user/me/credentials/password`, { ticket, password, confirmation });
+  }
+
+  requestAccountEmailChange(email: string, password: string): Observable<{ status: 'VERIFICATION_SENT' }> {
+    return this.http.post<{ status: 'VERIFICATION_SENT' }>(`${environment.apiBaseUrl}/user/me/credentials/email`, { email, password });
+  }
+
+  confirmAccountEmailChange(token: string): Observable<{ status: 'RELOGIN_REQUIRED'; userId: number }> {
+    return this.http.post<{ status: 'RELOGIN_REQUIRED'; userId: number }>(`${environment.apiBaseUrl}/auth/confirm-email-change`, { token });
+  }
+
+  unlinkSocialLogin(identityId: number, password: string): Observable<SocialLoginChangeResult> {
+    return this.http.post<SocialLoginChangeResult>(`${environment.apiBaseUrl}/user/me/social-logins/${identityId}/unlink`, { password });
   }
 
   /** Manage login permission only; never delete a provider subject or Discord history. */
