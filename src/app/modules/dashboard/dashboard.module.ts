@@ -22,8 +22,9 @@ import { RoleSelectionComponent } from './servidores/role-selection.component';
 import { OperationModalComponent } from './servidores/operation-modal.component';
 import { EquipesComponent } from './equipes/equipes.component';
 import { TeamOrgChartComponent } from './equipes/team-org-chart/team-org-chart.component';
+import { MemberAccessComponent } from './membros/member-access/member-access.component';
+import { TeamRoleDetailComponent } from './equipes/team-role-detail/team-role-detail.component';
 import { MembrosComponent } from './membros/membros.component';
-import { CommunityAccessComponent } from './community-access/community-access.component';
 import { CommerceAccessComponent } from './commerce/commerce-access.component';
 import { CommerceArtworkPreviewComponent } from './commerce/commerce-artwork-preview.component';
 import { CommerceCatalogComponent } from './commerce/commerce-catalog.component';
@@ -73,8 +74,9 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     OperationModalComponent,
     EquipesComponent,
     TeamOrgChartComponent,
+    TeamRoleDetailComponent,
+    MemberAccessComponent,
     MembrosComponent,
-    CommunityAccessComponent,
     CommerceAccessComponent,
     CommerceCatalogComponent,
     CommerceFinanceComponent,

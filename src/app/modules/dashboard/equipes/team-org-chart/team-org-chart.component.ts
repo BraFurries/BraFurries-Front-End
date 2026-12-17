@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 
 import { TeamMemberRef } from '../../../../core/services/community-team-assignments.service';
 import { CommunityTeamRole } from '../../../../core/services/community-team-roles.service';
@@ -89,6 +89,8 @@ export class TeamOrgChartComponent implements OnChanges {
   @Input() hierarchyRoles: CommunityTeamRole[] = [];
   @Input() showInactive = false;
   @Input() showMembers = false;
+  @Input() selectedRoleId: number | null = null;
+  @Output() roleSelect = new EventEmitter<CommunityTeamRole>();
   @Input() membersByRole: Record<number, TeamMemberRef[]> = {};
   @Input() memberStateByRole: Record<number, 'loading' | 'loaded' | 'error'> = {};
   @Input() emptyMessage = 'Nenhum cargo cadastrado para montar o organograma.';

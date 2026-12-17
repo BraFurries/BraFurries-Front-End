@@ -58,8 +58,7 @@ export class InicioComponent implements OnInit, OnDestroy {
     { feature: 'membros', label: 'Membros', description: 'Consulte os participantes', symbol: 'users' },
     { feature: 'times', label: 'Times', description: 'Conheça e organize equipes', symbol: 'users' },
     { feature: 'coddy', label: 'Coddy', description: 'Acesse as redes gerenciadas', symbol: 'bot' },
-    { feature: 'atividade', label: 'Atividade', description: 'Consulte o histórico da comunidade', symbol: 'activity' },
-    { feature: 'acessos', label: 'Acessos', description: 'Gerencie permissões', symbol: 'shield' }
+    { feature: 'atividade', label: 'Atividade', description: 'Consulte o histórico da comunidade', symbol: 'activity' }
   ];
 
   constructor(

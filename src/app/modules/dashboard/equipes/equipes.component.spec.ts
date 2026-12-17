@@ -265,14 +265,10 @@ describe('EquipesComponent', () => {
       activeRoleIds: []
     });
     component.roles = [role];
-    teamAssignments.listMembersCommunity.and.returnValue(of([member]));
-
-    component.openRoleMembers(role);
 
     expect(component.canViewRoleMembers(role.id)).toBeTrue();
     expect(component.canAssignRole(role.id)).toBeFalse();
-    expect(teamAssignments.listMembersCommunity).toHaveBeenCalledWith(10, role.id);
-    expect(teamAssignments.listMemberCandidatesCommunity).not.toHaveBeenCalled();
+    expect(component.canEditAccess).toBeFalse();
   });
 
   it('allows scoped assignment only to allowed descendant roles', () => {
@@ -291,19 +287,11 @@ describe('EquipesComponent', () => {
       }]
     });
     component.roles = [source, child];
-    teamAssignments.listMembersCommunity.and.returnValue(of([]));
-    teamAssignments.listMemberCandidatesCommunity.and.returnValue(of({
-      items: [member],
-      pagination: { page: 1, pageSize: 100, totalElements: 1, totalPages: 1 }
-    }));
 
     expect(component.canViewRoleMembers(source.id)).toBeFalse();
     expect(component.canViewRoleMembers(child.id)).toBeTrue();
-
-    component.openRoleMembers(child);
-    component.assignMember(member);
-
-    expect(teamAssignments.assignCommunity).toHaveBeenCalledWith(10, 3, 7);
+    expect(component.canAssignRole(source.id)).toBeFalse();
+    expect(component.canAssignRole(child.id)).toBeTrue();
   });
 
   it('does not expose organization member names for TEAM_VIEW alone', () => {

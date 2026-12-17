@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityAccess } from '../../../core/services/community-access.service';
 import {
@@ -9,6 +9,7 @@ import { CommunityTeamRole, CommunityTeamRoleDeletionImpact, CommunityTeamRolesS
 import { CommunityTeamDemand, CommunityTeamDemandsService, SaveCommunityTeamDemandRequest } from '../../../core/services/community-team-demands.service';
 import { CommunityTeamAssignmentsService, TeamMemberRef } from '../../../core/services/community-team-assignments.service';
 import { buildTeamOrgChart, flattenTeamOrgChart } from './team-org-chart/team-org-chart.component';
+import { TeamRoleDetailComponent, TeamRolePermissions } from './team-role-detail/team-role-detail.component';
 
 type AssignmentFilter = 'all' | 'assigned' | 'unassigned';
 type TeamViewMode = 'mine' | 'all';
@@ -28,15 +29,6 @@ export class EquipesComponent implements OnInit, OnDestroy {
   roleMembers: Record<number, TeamMemberRef[]> = {};
   roleMemberStates: Record<number, 'loading' | 'loaded' | 'error'> = {};
   showOrgMembers = false;
-  managingMembersRole?: CommunityTeamRole;
-  assignedMembers: TeamMemberRef[] = [];
-  memberCandidates: TeamMemberRef[] = [];
-  memberSearchTerm = '';
-  memberCandidateTotal = 0;
-  memberAssignmentsLoading = false;
-  memberSearchLoading = false;
-  memberSavingUserId?: number;
-  memberError = '';
   visibleRoles: { role: CommunityTeamRole; depth: number }[] = [];
   teamViewMode: TeamViewMode = 'all';
   loadingRoles = false;
@@ -50,8 +42,15 @@ export class EquipesComponent implements OnInit, OnDestroy {
   roleDemandFilter: AssignmentFilter = 'all';
   structureFiltersOpen = false;
   demandFiltersOpen = false;
-  editingRole?: CommunityTeamRole;
   formOpen = false;
+  selectedRoleId: number | null = null;
+  @ViewChild(TeamRoleDetailComponent) roleDetail?: TeamRoleDetailComponent;
+  readonly rolePermissions: TeamRolePermissions = {
+    canManage: roleId => this.canManageStructureRole(roleId),
+    canAssign: roleId => this.canAssignRole(roleId),
+    canViewMembers: roleId => this.canViewRoleMembers(roleId),
+    parentOptions: role => this.parentOptionsFor(role)
+  };
   saving = false;
   activeTab: 'structure' | 'demands' = 'structure';
   structureView: 'list' | 'chart' = 'list';
@@ -72,7 +71,6 @@ export class EquipesComponent implements OnInit, OnDestroy {
   private activeAccessSignature = '';
   private demandLoadGeneration = 0;
   private roleLoadGeneration = 0;
-  private memberSearchGeneration = 0;
   private roleMemberLoadGenerations: Record<number, number> = {};
   draft: SaveCommunityTeamRoleRequest = { name: '', description: null, parentRoleId: null };
 
@@ -117,7 +115,7 @@ export class EquipesComponent implements OnInit, OnDestroy {
     const changedAccess = accessSignature !== this.activeAccessSignature;
 
     if (!changedCommunity && !changedAccess) return;
-    if (this.saving || this.demandSaving || this.deletionLoading || this.memberSavingUserId !== undefined) return;
+    if (this.saving || this.demandSaving || this.deletionLoading) return;
 
     this.activeCommunityId = communityId;
     this.activeAccessSignature = accessSignature;
@@ -140,16 +138,7 @@ export class EquipesComponent implements OnInit, OnDestroy {
     this.roleMemberStates = {};
     this.roleMemberLoadGenerations = {};
     this.showOrgMembers = false;
-    this.managingMembersRole = undefined;
-    this.assignedMembers = [];
-    this.memberCandidates = [];
-    this.memberSearchTerm = '';
-    this.memberCandidateTotal = 0;
-    this.memberAssignmentsLoading = false;
-    this.memberSearchLoading = false;
-    this.memberSavingUserId = undefined;
-    this.memberError = '';
-    this.memberSearchGeneration++;
+    this.selectedRoleId = null;
     this.formOpen = false;
     this.demandFormOpen = false;
     this.deletingRole = undefined;
@@ -186,11 +175,11 @@ export class EquipesComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadRoles(): void {
+  loadRoles(silent = false): void {
     if (this.selectedCommunityId == null) return;
     const communityId = this.selectedCommunityId;
     const generation = ++this.roleLoadGeneration;
-    this.loadingRoles = true;
+    if (!silent) this.loadingRoles = true;
     this.errorMessage = '';
     this.teamRoles.listCommunity(communityId).subscribe({
       next: roles => {
@@ -207,21 +196,12 @@ export class EquipesComponent implements OnInit, OnDestroy {
 
   openCreate(): void {
     if (this.saving || !this.canCreateRole()) return;
-    this.editingRole = undefined;
     const scope = this.teamScope('TEAM_MANAGE_STRUCTURE');
     this.draft = {
       name: '',
       description: null,
       parentRoleId: scope?.unrestricted ? null : (scope?.sourceRoleIds[0] ?? null)
     };
-    this.formErrorMessage = '';
-    this.formOpen = true;
-  }
-
-  openEdit(role: CommunityTeamRole): void {
-    if (this.saving || !this.canManageStructureRole(role.id)) return;
-    this.editingRole = role;
-    this.draft = { name: role.name, description: role.description, parentRoleId: role.parentRoleId };
     this.formErrorMessage = '';
     this.formOpen = true;
   }
@@ -236,20 +216,9 @@ export class EquipesComponent implements OnInit, OnDestroy {
     this.saving = true;
     this.formErrorMessage = '';
     const request = { ...this.draft, name: this.draft.name.trim(), description: this.draft.description?.trim() || null };
-    const response = this.editingRole
-      ? this.teamRoles.updateCommunity(this.selectedCommunityId, this.editingRole.id, request)
-      : this.teamRoles.createCommunity(this.selectedCommunityId, request);
-    response.subscribe({
-      next: () => { this.saving = false; this.formOpen = false; this.loadRoles(); },
+    this.teamRoles.createCommunity(this.selectedCommunityId, request).subscribe({
+      next: role => { this.saving = false; this.formOpen = false; this.selectedRoleId = role?.id ?? null; this.loadRoles(true); },
       error: error => { this.saving = false; this.formErrorMessage = error?.error?.message || 'Não foi possível salvar o cargo.'; }
-    });
-  }
-
-  setActive(role: CommunityTeamRole, active: boolean): void {
-    if (this.selectedCommunityId == null || !this.canManageStructureRole(role.id)) return;
-    this.teamRoles.setActiveCommunity(this.selectedCommunityId, role.id, active).subscribe({
-      next: () => this.loadRoles(),
-      error: error => this.errorMessage = error?.error?.message || 'Não foi possível atualizar o cargo.'
     });
   }
 
@@ -339,130 +308,6 @@ export class EquipesComponent implements OnInit, OnDestroy {
     return this.roleMembers[roleId] ?? [];
   }
 
-  openRoleMembers(role: CommunityTeamRole): void {
-    if (this.selectedCommunityId == null || this.memberSavingUserId !== undefined || !this.canViewRoleMembers(role.id)) return;
-    this.managingMembersRole = role;
-    this.assignedMembers = [];
-    this.memberCandidates = [];
-    this.memberSearchTerm = '';
-    this.memberCandidateTotal = 0;
-    this.memberError = '';
-    this.loadAssignedMembers(role);
-    if (this.canAssignRole(role.id)) this.searchMemberCandidates();
-  }
-
-  closeRoleMembers(): void {
-    if (this.memberSavingUserId !== undefined) return;
-    this.managingMembersRole = undefined;
-    this.assignedMembers = [];
-    this.memberCandidates = [];
-    this.memberAssignmentsLoading = false;
-    this.memberSearchLoading = false;
-    this.memberError = '';
-    this.memberSearchGeneration++;
-  }
-
-  searchMemberCandidates(): void {
-    if (this.selectedCommunityId == null || !this.managingMembersRole || !this.canAssignRole(this.managingMembersRole.id)) return;
-    const communityId = this.selectedCommunityId;
-    const roleId = this.managingMembersRole.id;
-    const generation = ++this.memberSearchGeneration;
-    this.memberSearchLoading = true;
-    this.memberError = '';
-    this.teamAssignments.listMemberCandidatesCommunity(
-      communityId,
-      roleId,
-      1,
-      100,
-      this.memberSearchTerm
-    ).subscribe({
-      next: response => {
-        if (communityId !== this.selectedCommunityId || roleId !== this.managingMembersRole?.id || generation !== this.memberSearchGeneration) return;
-        this.memberCandidates = response.items;
-        this.memberCandidateTotal = response.pagination.totalElements;
-        this.memberSearchLoading = false;
-      },
-      error: error => {
-        if (communityId !== this.selectedCommunityId || roleId !== this.managingMembersRole?.id || generation !== this.memberSearchGeneration) return;
-        this.memberSearchLoading = false;
-        this.memberError = error?.error?.message || 'Não foi possível carregar os candidatos deste cargo.';
-      }
-    });
-  }
-
-  assignMember(member: TeamMemberRef): void {
-    const role = this.managingMembersRole;
-    if (this.selectedCommunityId == null || !role || !this.canAssignRole(role.id) || this.memberSavingUserId !== undefined || this.isMemberAssigned(member.userId)) return;
-    const communityId = this.selectedCommunityId;
-    this.memberSavingUserId = member.userId;
-    this.memberError = '';
-    this.teamAssignments.assignCommunity(communityId, role.id, member.userId).subscribe({
-      next: () => {
-        this.memberSavingUserId = undefined;
-        if (communityId === this.selectedCommunityId && role.id === this.managingMembersRole?.id) this.loadAssignedMembers(role);
-      },
-      error: error => {
-        this.memberSavingUserId = undefined;
-        if (communityId === this.selectedCommunityId && role.id === this.managingMembersRole?.id) {
-          this.memberError = error?.error?.message || 'Não foi possível atribuir o membro ao cargo.';
-        }
-      }
-    });
-  }
-
-  removeMember(member: TeamMemberRef): void {
-    const role = this.managingMembersRole;
-    if (this.selectedCommunityId == null || !role || !this.canAssignRole(role.id) || this.memberSavingUserId !== undefined) return;
-    const communityId = this.selectedCommunityId;
-    this.memberSavingUserId = member.userId;
-    this.memberError = '';
-    this.teamAssignments.removeCommunity(communityId, role.id, member.userId).subscribe({
-      next: () => {
-        this.memberSavingUserId = undefined;
-        if (communityId === this.selectedCommunityId && role.id === this.managingMembersRole?.id) this.loadAssignedMembers(role);
-      },
-      error: error => {
-        this.memberSavingUserId = undefined;
-        if (communityId === this.selectedCommunityId && role.id === this.managingMembersRole?.id) {
-          this.memberError = error?.error?.message || 'Não foi possível remover o membro do cargo.';
-        }
-      }
-    });
-  }
-
-  isMemberAssigned(userId: number): boolean {
-    return this.assignedMembers.some(member => member.userId === userId);
-  }
-
-  private loadAssignedMembers(role: CommunityTeamRole): void {
-    if (this.selectedCommunityId == null || !this.canViewRoleMembers(role.id)) return;
-    const communityId = this.selectedCommunityId;
-    const roleId = role.id;
-    const generation = (this.roleMemberLoadGenerations[roleId] ?? 0) + 1;
-    this.roleMemberLoadGenerations = { ...this.roleMemberLoadGenerations, [roleId]: generation };
-    this.memberAssignmentsLoading = true;
-    this.roleMemberStates = { ...this.roleMemberStates, [roleId]: 'loading' };
-    this.teamAssignments.listMembersCommunity(communityId, roleId).subscribe({
-      next: members => {
-        if (communityId !== this.selectedCommunityId || generation !== this.roleMemberLoadGenerations[roleId]) return;
-        this.roleMembers = { ...this.roleMembers, [roleId]: members };
-        this.roleMemberStates = { ...this.roleMemberStates, [roleId]: 'loaded' };
-        if (this.managingMembersRole?.id === roleId) {
-          this.assignedMembers = members;
-          this.memberAssignmentsLoading = false;
-        }
-      },
-      error: error => {
-        if (communityId !== this.selectedCommunityId || generation !== this.roleMemberLoadGenerations[roleId]) return;
-        this.roleMemberStates = { ...this.roleMemberStates, [roleId]: 'error' };
-        if (this.managingMembersRole?.id === roleId) {
-          this.memberAssignmentsLoading = false;
-          this.memberError = error?.error?.message || 'Não foi possível carregar os membros do cargo.';
-        }
-      }
-    });
-  }
-
   private loadRoleMembers(roleId: number): void {
     if (this.selectedCommunityId == null || !this.hasCapability('MEMBERS_VIEW')) return;
     const currentState = this.roleMemberStates[roleId];
@@ -484,18 +329,60 @@ export class EquipesComponent implements OnInit, OnDestroy {
   }
 
   availableParents(): CommunityTeamRole[] {
-    const invalid = this.editingRole
-      ? new Set([this.editingRole.id, ...this.descendantIds(this.editingRole.id)])
+    return this.parentOptionsFor();
+  }
+
+  /** Valid parents when creating a role, or when editing the given one. */
+  parentOptionsFor(editing?: CommunityTeamRole): CommunityTeamRole[] {
+    const invalid = editing
+      ? new Set([editing.id, ...this.descendantIds(editing.id)])
       : new Set<number>();
 
     return this.roles.filter(role => {
       if (invalid.has(role.id)) return false;
-      const activeEnough = role.active || role.id === this.editingRole?.parentRoleId;
+      const activeEnough = role.active || role.id === editing?.parentRoleId;
       if (!activeEnough) return false;
-      return this.editingRole
-        ? this.canUseStructureParent(this.editingRole.id, role.id)
+      return editing
+        ? this.canUseStructureParent(editing.id, role.id)
         : this.canUseCreateParent(role.id);
     });
+  }
+
+  get selectedRole(): CommunityTeamRole | undefined {
+    return this.roles.find(role => role.id === this.selectedRoleId);
+  }
+
+  get canEditAccess(): boolean {
+    return this.selectedAccess?.owner === true || this.selectedAccess?.communityAdmin === true;
+  }
+
+  selectRole(role: CommunityTeamRole): void {
+    this.selectedRoleId = role.id;
+  }
+
+  clearRoleSelection(): void {
+    this.selectedRoleId = null;
+  }
+
+  hasPendingRole(roleId: number): boolean {
+    return this.roleDetail?.hasPending(roleId) === true;
+  }
+
+  onRolesSaved(): void {
+    this.loadRoles(true);
+    this.loadDemands();
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.roleDetail?.dirty && !this.roleDetail?.saving) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
+  /** Prevent leaving the screen with unsaved role changes. */
+  canDeactivate(): boolean {
+    return this.roleDetail?.canDeactivate() ?? true;
   }
 
   hasCapability(code: string): boolean {

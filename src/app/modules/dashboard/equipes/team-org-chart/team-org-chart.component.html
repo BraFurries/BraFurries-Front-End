@@ -14,8 +14,10 @@
 
 <ng-template #nodeTemplate let-node>
   <div class="flex flex-col items-center">
-    <article class="w-52 overflow-hidden rounded-xl border bg-white text-center shadow-sm transition hover:shadow-md"
-      [ngClass]="node.role.active ? 'border-gray-200' : 'border-dashed border-gray-300 opacity-70'">
+    <article tabindex="0" role="button" (click)="roleSelect.emit(node.role)" (keydown.enter)="roleSelect.emit(node.role)" (keydown.space)="roleSelect.emit(node.role); $event.preventDefault()"
+      [attr.aria-pressed]="selectedRoleId === node.role.id"
+      class="w-52 cursor-pointer overflow-hidden rounded-xl border bg-white text-center shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple"
+      [ngClass]="(node.role.active ? 'border-gray-200' : 'border-dashed border-gray-300 opacity-70') + (selectedRoleId === node.role.id ? ' ring-2 ring-braPurple' : '')">
       <div class="h-1.5" [ngClass]="node.role.active ? 'bg-braPurple' : 'bg-gray-300'"></div>
       <div class="px-3 py-3">
         <h3 class="break-words font-amaranth text-base font-bold leading-tight text-braDark">{{ node.role.name }}</h3>

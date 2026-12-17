@@ -8,7 +8,6 @@ import { ServidoresComponent } from './servidores/servidores.component';
 import { PartnerPostingComponent } from './servidores/partner-posting.component';
 import { EquipesComponent } from './equipes/equipes.component';
 import { MembrosComponent } from './membros/membros.component';
-import { CommunityAccessComponent } from './community-access/community-access.component';
 import { CommunitiesComponent } from './communities/communities.component';
 import { CommunityActivityComponent } from './community-activity/community-activity.component';
 import { CommunityContextLayoutComponent } from './community-context/community-context-layout.component';
@@ -49,13 +48,14 @@ const routes: Routes = [
         path: 'comunidades/:communityId',
         component: CommunityContextLayoutComponent,
         children: [
-          { path: 'membros', component: MembrosComponent, data: { communityFeature: 'membros' } },
-          { path: 'times', component: EquipesComponent, data: { communityFeature: 'times' } },
+          { path: 'membros', component: MembrosComponent, canDeactivate: [(component: MembrosComponent) =>
+            !inject(UserService).getUser() || component.canDeactivate()], data: { communityFeature: 'membros' } },
+          { path: 'times', component: EquipesComponent, canDeactivate: [(component: EquipesComponent) =>
+            !inject(UserService).getUser() || component.canDeactivate()], data: { communityFeature: 'times' } },
           { path: 'recrutamento', component: RecrutamentoComponent, data: { communityFeature: 'recrutamento' } },
           { path: 'inscricoes', component: InscricoesComponent, data: { communityFeature: 'inscricoes' } },
           { path: 'triagem', component: TriagemComponent, data: { communityFeature: 'triagem' } },
-          { path: 'acessos', component: CommunityAccessComponent, canDeactivate: [(component: CommunityAccessComponent) =>
-            !inject(UserService).getUser() || component.canDeactivate()], data: { communityFeature: 'acessos' } },
+          { path: 'acessos', redirectTo: 'times', pathMatch: 'full' },
           { path: 'atividade', component: CommunityActivityComponent, data: { communityFeature: 'atividade' } },
           { path: 'coddy', component: ServidoresComponent, data: { communityFeature: 'coddy' } },
           { path: 'coddy/:guildId', component: ServidoresComponent, data: { communityFeature: 'coddy' } },
