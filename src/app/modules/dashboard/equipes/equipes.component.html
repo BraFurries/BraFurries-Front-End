@@ -1,33 +1,167 @@
-<section class="mx-auto max-w-5xl p-6 md:p-10">
-    <h1 class="font-amaranth text-3xl font-bold text-braDark">Times</h1>
-    <p class="mt-2 text-gray-600">Gerencie cargos, membros e responsabilidades da Community atual.</p>
+<section class="mx-auto min-w-0 max-w-6xl space-y-3 p-2 pb-8 md:p-6">
+    <header class="rounded-xl border border-gray-200 bg-white px-4 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h1 class="font-amaranth text-xl font-bold text-braDark md:text-2xl">Times</h1>
+                <p class="text-sm text-gray-600">Cargos, membros e responsabilidades da comunidade.</p>
+            </div>
+            <nav *ngIf="selectedCommunityId !== null && selectedAccess" class="grid w-full grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 sm:w-auto sm:min-w-[260px]" aria-label="Áreas de Times">
+                <button type="button" (click)="activeTab = 'structure'" [attr.aria-pressed]="activeTab === 'structure'"
+                    [ngClass]="activeTab === 'structure' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600 hover:text-braPurple'"
+                    class="min-h-11 rounded-md px-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple">Estrutura</button>
+                <button type="button" (click)="activeTab = 'demands'" [attr.aria-pressed]="activeTab === 'demands'"
+                    [ngClass]="activeTab === 'demands' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600 hover:text-braPurple'"
+                    class="min-h-11 rounded-md px-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple">Demandas</button>
+            </nav>
+        </div>
+    </header>
 
-    <p *ngIf="errorMessage" class="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{{ errorMessage }}</p>
+    <p *ngIf="errorMessage" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">{{ errorMessage }}</p>
 
     <ng-container *ngIf="selectedCommunityId !== null && selectedAccess">
-        <div *ngIf="hasMyTeam()" class="mt-6 flex flex-wrap items-center gap-2">
-            <span class="text-sm font-bold text-gray-600">Visualização:</span>
-            <button type="button" (click)="setTeamViewMode('mine')" [attr.aria-pressed]="teamViewMode === 'mine'"
-                [class.bg-braPurple]="teamViewMode === 'mine'" [class.text-white]="teamViewMode === 'mine'"
-                class="rounded-xl border border-braPurple px-3 py-2 text-sm font-bold">Meu time</button>
-            <button type="button" (click)="setTeamViewMode('all')" [attr.aria-pressed]="teamViewMode === 'all'"
-                [class.bg-braPurple]="teamViewMode === 'all'" [class.text-white]="teamViewMode === 'all'"
-                class="rounded-xl border border-braPurple px-3 py-2 text-sm font-bold">Organograma completo</button>
-            <span class="text-xs text-gray-500">O organograma completo continua respeitando suas permissões de edição.</span>
+        <div *ngIf="hasMyTeam()" class="flex flex-wrap items-center gap-2 px-1">
+            <span class="text-sm font-bold text-gray-600">Ver:</span>
+            <div class="flex gap-1 rounded-lg bg-gray-100 p-1">
+                <button type="button" (click)="setTeamViewMode('mine')" [attr.aria-pressed]="teamViewMode === 'mine'"
+                    [ngClass]="teamViewMode === 'mine' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'"
+                    class="min-h-9 rounded-md px-3 text-sm font-bold">Meu time</button>
+                <button type="button" (click)="setTeamViewMode('all')" [attr.aria-pressed]="teamViewMode === 'all'"
+                    [ngClass]="teamViewMode === 'all' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'"
+                    class="min-h-9 rounded-md px-3 text-sm font-bold">Organograma completo</button>
+            </div>
+            <span class="text-xs text-gray-500">Suas permissões de edição continuam valendo.</span>
         </div>
 
-        <div class="mt-8 flex gap-2 border-b border-gray-200">
-            <button type="button" (click)="activeTab = 'structure'" [attr.aria-pressed]="activeTab === 'structure'" [class.border-braPurple]="activeTab === 'structure'" class="border-b-2 px-4 py-2 font-bold">Estrutura</button>
-            <button type="button" (click)="activeTab = 'demands'" [attr.aria-pressed]="activeTab === 'demands'" [class.border-braPurple]="activeTab === 'demands'" class="border-b-2 px-4 py-2 font-bold">Demandas</button>
-        </div>
         <ng-container *ngIf="activeTab === 'structure'">
-            <div class="mt-8 flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-amaranth text-2xl font-bold text-braDark">Cargos</h2><p class="text-sm text-gray-500">Estrutura interna da comunidade.</p></div><button *ngIf="structureView === 'list' && canCreateRole()" type="button" (click)="openCreate()" [disabled]="saving" class="rounded-xl bg-braPurple px-4 py-2 font-amaranth font-bold text-white hover:bg-braPurple/90 disabled:cursor-not-allowed disabled:opacity-60">+ Novo cargo</button></div>
-            <div class="mt-5 flex flex-wrap items-center justify-between gap-3"><div class="flex gap-2" aria-label="Visualização da estrutura"><button type="button" (click)="setStructureView('list')" [attr.aria-pressed]="structureView === 'list'" [class.bg-braPurple]="structureView === 'list'" [class.text-white]="structureView === 'list'" class="rounded-lg px-3 py-2 text-sm font-bold">Lista</button><button type="button" (click)="setStructureView('chart')" [attr.aria-pressed]="structureView === 'chart'" [class.bg-braPurple]="structureView === 'chart'" [class.text-white]="structureView === 'chart'" class="rounded-lg px-3 py-2 text-sm font-bold">Organograma</button><button *ngIf="structureView === 'chart' && canShowOrgMembers()" type="button" (click)="toggleOrgMembers()" [attr.aria-pressed]="showOrgMembers" [class.bg-braPurple]="showOrgMembers" [class.text-white]="showOrgMembers" class="rounded-lg px-3 py-2 text-sm font-bold">{{ showOrgMembers ? 'Ocultar membros' : 'Mostrar membros' }}</button></div><div class="flex w-full flex-wrap items-center gap-2 sm:w-auto"><input [(ngModel)]="roleSearchTerm" (ngModelChange)="onRoleSearchChange()" aria-label="Pesquisar cargos" placeholder="Pesquisar cargos..." class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2 text-sm sm:w-56"><div class="relative"><button type="button" (click)="structureFiltersOpen = !structureFiltersOpen" [attr.aria-expanded]="structureFiltersOpen" aria-controls="structure-filters" class="rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold text-gray-700">{{ structureFilterLabel() }}</button><div *ngIf="structureFiltersOpen" id="structure-filters" class="absolute right-0 z-10 mt-2 w-56 rounded-xl border border-gray-200 bg-white p-3 shadow-lg"><label class="flex items-center gap-2 text-sm"><input type="checkbox" [(ngModel)]="showInactive" (ngModelChange)="refreshRoleViews()"> Mostrar inativos</label></div></div></div></div>
-            <div *ngIf="loadingRoles" class="mt-5 text-sm text-gray-500">Carregando cargos...</div>
-            <ng-container *ngIf="!loadingRoles"><div *ngIf="structureView === 'list' && !roles.length" class="mt-5 rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center"><p class="font-amaranth text-xl font-bold text-braDark">Nenhum cargo cadastrado.</p><p class="mt-1 text-sm text-gray-500">Crie os cargos que representam a estrutura da sua comunidade.</p><button *ngIf="canCreateRole()" type="button" (click)="openCreate()" [disabled]="saving" class="mt-5 rounded-xl bg-braPurple px-4 py-2 font-bold text-white">Criar primeiro cargo</button></div><div *ngIf="structureView === 'list' && roles.length && !filteredRoleList.length" class="mt-5 rounded-2xl border border-dashed border-gray-300 p-8 text-center text-gray-500">Nenhum cargo encontrado.</div><div *ngIf="structureView === 'list' && filteredRoleList.length" class="mt-5 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"><div *ngFor="let entry of visibleRoles" class="flex items-center justify-between gap-3 rounded-xl px-3 py-3 hover:bg-gray-50" [style.padding-left.px]="12 + entry.depth * 26"><div class="min-w-0"><span class="mr-2 text-gray-400" *ngIf="entry.depth">└</span><span class="font-amaranth font-bold text-braDark">{{ entry.role.name }}</span><span *ngIf="!entry.role.active" class="ml-2 text-xs text-gray-400">Inativo</span><p *ngIf="entry.role.description" class="truncate text-sm text-gray-500">{{ entry.role.description }}</p></div><div class="flex shrink-0 gap-2"><button *ngIf="canViewRoleMembers(entry.role.id)" type="button" (click)="openRoleMembers(entry.role)" [disabled]="memberSavingUserId !== undefined" class="rounded-lg px-3 py-1 text-sm font-bold text-braPurple hover:bg-braPurple/10">Membros</button><button *ngIf="canManageStructureRole(entry.role.id)" type="button" (click)="openEdit(entry.role)" [disabled]="saving" class="rounded-lg px-3 py-1 text-sm font-bold text-braPurple hover:bg-braPurple/10">Editar</button><button *ngIf="canManageStructureRole(entry.role.id)" type="button" (click)="setActive(entry.role, !entry.role.active)" class="rounded-lg px-3 py-1 text-sm font-bold text-gray-600 hover:bg-gray-100">{{ entry.role.active ? 'Desativar' : 'Ativar' }}</button><button *ngIf="canManageStructureRole(entry.role.id)" type="button" (click)="openRoleDelete(entry.role)" class="rounded-lg px-3 py-1 text-sm font-bold text-red-600 hover:bg-red-50">Excluir</button></div></div></div><app-team-org-chart *ngIf="structureView === 'chart'" class="mt-5 block" [roles]="filteredOrgChartRoles" [hierarchyRoles]="roles" [showInactive]="true" [showMembers]="showOrgMembers" [membersByRole]="roleMembers" [memberStateByRole]="roleMemberStates" [emptyMessage]="roles.length ? 'Nenhum cargo encontrado com os filtros atuais.' : 'Nenhum cargo cadastrado para montar o organograma.'"></app-team-org-chart></ng-container>
+            <div class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex gap-1 rounded-lg bg-gray-100 p-1" role="group" aria-label="Visualização da estrutura">
+                        <button type="button" (click)="setStructureView('list')" [attr.aria-pressed]="structureView === 'list'"
+                            [ngClass]="structureView === 'list' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'"
+                            class="min-h-9 rounded-md px-3 text-sm font-bold">Lista</button>
+                        <button type="button" (click)="setStructureView('chart')" [attr.aria-pressed]="structureView === 'chart'"
+                            [ngClass]="structureView === 'chart' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'"
+                            class="min-h-9 rounded-md px-3 text-sm font-bold">Organograma</button>
+                    </div>
+                    <input [(ngModel)]="roleSearchTerm" (ngModelChange)="onRoleSearchChange()" aria-label="Pesquisar cargos" placeholder="Pesquisar cargos..."
+                        class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-base sm:min-w-[12rem] md:text-sm">
+                    <button *ngIf="structureView === 'chart' && canShowOrgMembers()" type="button" (click)="toggleOrgMembers()" [attr.aria-pressed]="showOrgMembers"
+                        [ngClass]="showOrgMembers ? 'border-braPurple bg-purple-50 text-braPurple' : 'border-gray-300 text-gray-700'"
+                        class="min-h-11 rounded-lg border px-3 text-sm font-bold">{{ showOrgMembers ? 'Ocultar membros' : 'Mostrar membros' }}</button>
+                    <div class="relative">
+                        <button type="button" (click)="structureFiltersOpen = !structureFiltersOpen" [attr.aria-expanded]="structureFiltersOpen" aria-controls="structure-filters"
+                            class="min-h-11 rounded-lg border border-gray-300 px-3 text-sm font-bold text-gray-700">{{ structureFilterLabel() }}</button>
+                        <div *ngIf="structureFiltersOpen" id="structure-filters" class="absolute right-0 z-10 mt-2 w-56 rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
+                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" [(ngModel)]="showInactive" (ngModelChange)="refreshRoleViews()"> Mostrar inativos</label>
+                        </div>
+                    </div>
+                    <button *ngIf="canCreateRole()" type="button" (click)="openCreate()" [disabled]="saving"
+                        class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white hover:bg-braDark disabled:cursor-not-allowed disabled:opacity-60 sm:ml-auto">+ Novo cargo</button>
+                </div>
+            </div>
+
+            <p *ngIf="loadingRoles" role="status" class="px-2 text-sm text-gray-500">Carregando cargos...</p>
+            <ng-container *ngIf="!loadingRoles">
+                <div *ngIf="structureView === 'list' && !roles.length" class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
+                    <p class="font-amaranth text-xl font-bold text-braDark">Nenhum cargo cadastrado.</p>
+                    <p class="mt-1 text-sm text-gray-500">Crie os cargos que representam a estrutura da sua comunidade.</p>
+                    <button *ngIf="canCreateRole()" type="button" (click)="openCreate()" [disabled]="saving" class="mt-5 min-h-11 rounded-lg bg-braPurple px-4 font-bold text-white">Criar primeiro cargo</button>
+                </div>
+                <div *ngIf="structureView === 'list' && roles.length && !filteredRoleList.length" class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhum cargo encontrado.</div>
+
+                <ul *ngIf="structureView === 'list' && filteredRoleList.length" class="rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
+                    <li *ngFor="let entry of visibleRoles" class="border-b border-gray-100 last:border-0" [style.padding-left.px]="entry.depth * 20">
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5 hover:bg-gray-50"
+                            [ngClass]="entry.depth ? 'ml-2 border-l-2 border-braPurple/20' : ''">
+                            <div class="min-w-0 flex-1" [class.opacity-60]="!entry.role.active">
+                                <p class="flex flex-wrap items-center gap-2">
+                                    <span class="font-amaranth font-bold text-braDark">{{ entry.role.name }}</span>
+                                    <span *ngIf="!entry.role.active" class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-500">Inativo</span>
+                                </p>
+                                <p *ngIf="entry.role.description" class="truncate text-sm text-gray-500">{{ entry.role.description }}</p>
+                            </div>
+                            <div class="flex flex-wrap gap-1">
+                                <button *ngIf="canViewRoleMembers(entry.role.id)" type="button" (click)="openRoleMembers(entry.role)" [disabled]="memberSavingUserId !== undefined"
+                                    class="min-h-9 rounded-lg bg-braPurple/10 px-3 text-sm font-bold text-braPurple hover:bg-braPurple/20">Membros</button>
+                                <button *ngIf="canManageStructureRole(entry.role.id)" type="button" (click)="openEdit(entry.role)" [disabled]="saving"
+                                    class="min-h-9 rounded-lg px-3 text-sm font-bold text-braPurple hover:bg-braPurple/10">Editar</button>
+                                <button *ngIf="canManageStructureRole(entry.role.id)" type="button" (click)="setActive(entry.role, !entry.role.active)"
+                                    class="min-h-9 rounded-lg px-3 text-sm font-bold text-gray-600 hover:bg-gray-100">{{ entry.role.active ? 'Desativar' : 'Ativar' }}</button>
+                                <button *ngIf="canManageStructureRole(entry.role.id)" type="button" (click)="openRoleDelete(entry.role)"
+                                    class="min-h-9 rounded-lg px-3 text-sm font-bold text-red-600 hover:bg-red-50">Excluir</button>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+
+                <app-team-org-chart *ngIf="structureView === 'chart'" class="block" [roles]="filteredOrgChartRoles" [hierarchyRoles]="roles" [showInactive]="true" [showMembers]="showOrgMembers" [membersByRole]="roleMembers" [memberStateByRole]="roleMemberStates" [emptyMessage]="roles.length ? 'Nenhum cargo encontrado com os filtros atuais.' : 'Nenhum cargo cadastrado para montar o organograma.'"></app-team-org-chart>
+            </ng-container>
         </ng-container>
 
-        <div *ngIf="activeTab === 'demands'" class="mt-8"><div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-amaranth text-2xl font-bold text-braDark">Demandas</h2><p class="text-sm text-gray-500">Responsabilidades permanentes da comunidade.</p></div><button *ngIf="demandView === 'demand' && canCreateDemand()" type="button" (click)="openDemandCreate()" class="rounded-xl bg-braPurple px-4 py-2 font-bold text-white">+ Nova demanda</button></div><div class="mt-5 flex flex-wrap items-center justify-between gap-3"><div class="flex gap-2" aria-label="Visualização das demandas"><button type="button" (click)="setDemandView('demand')" [attr.aria-pressed]="demandView === 'demand'" [class.bg-braPurple]="demandView === 'demand'" [class.text-white]="demandView === 'demand'" class="rounded-lg px-3 py-2 text-sm font-bold">Por demanda</button><button type="button" (click)="setDemandView('role')" [attr.aria-pressed]="demandView === 'role'" [class.bg-braPurple]="demandView === 'role'" [class.text-white]="demandView === 'role'" class="rounded-lg px-3 py-2 text-sm font-bold">Por cargo</button></div><div class="flex w-full flex-wrap items-center gap-2 sm:w-auto"><input [(ngModel)]="demandSearchTerm" (ngModelChange)="onDemandSearchChange()" [attr.aria-label]="demandView === 'demand' ? 'Pesquisar demandas' : 'Pesquisar cargos'" [placeholder]="demandView === 'demand' ? 'Pesquisar demandas...' : 'Pesquisar cargos...'" class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2 text-sm sm:w-56"><div class="relative"><button type="button" (click)="demandFiltersOpen = !demandFiltersOpen" [attr.aria-expanded]="demandFiltersOpen" aria-controls="demand-filters" class="rounded-xl border border-gray-300 px-3 py-2 text-sm font-bold text-gray-700">{{ demandFilterLabel() }}</button><div *ngIf="demandFiltersOpen" id="demand-filters" class="absolute right-0 z-10 mt-2 w-64 rounded-xl border border-gray-200 bg-white p-3 shadow-lg"><p class="mb-2 text-sm font-bold">{{ demandView === 'demand' ? 'Status de atribuição' : 'Status de demandas' }}</p><label class="mb-2 flex gap-2 text-sm"><input type="radio" [name]="demandView === 'demand' ? 'demand-assignment-filter' : 'role-demand-filter'" [checked]="(demandView === 'demand' ? demandAssignmentFilter : roleDemandFilter) === 'all'" (change)="demandView === 'demand' ? setDemandAssignmentFilter('all') : setRoleDemandFilter('all')"> Todos</label><label class="mb-2 flex gap-2 text-sm"><input type="radio" [name]="demandView === 'demand' ? 'demand-assignment-filter' : 'role-demand-filter'" [checked]="(demandView === 'demand' ? demandAssignmentFilter : roleDemandFilter) === 'assigned'" (change)="demandView === 'demand' ? setDemandAssignmentFilter('assigned') : setRoleDemandFilter('assigned')"> {{ demandView === 'demand' ? 'Com responsáveis' : 'Com demandas' }}</label><label class="flex gap-2 text-sm"><input type="radio" [name]="demandView === 'demand' ? 'demand-assignment-filter' : 'role-demand-filter'" [checked]="(demandView === 'demand' ? demandAssignmentFilter : roleDemandFilter) === 'unassigned'" (change)="demandView === 'demand' ? setDemandAssignmentFilter('unassigned') : setRoleDemandFilter('unassigned')"> {{ demandView === 'demand' ? 'Sem responsáveis' : 'Sem demandas' }}</label></div></div></div></div><p *ngIf="loadingDemands" class="mt-5 text-sm text-gray-500">Carregando demandas...</p><ng-container *ngIf="!loadingDemands && demandView === 'demand'"><div *ngIf="!demands.length" class="mt-5 rounded-2xl border border-dashed border-gray-300 p-8 text-center text-gray-500">Nenhuma demanda cadastrada.</div><div *ngIf="demands.length && !visibleDemands.length" class="mt-5 rounded-2xl border border-dashed border-gray-300 p-8 text-center text-gray-500">Nenhuma demanda encontrada.</div><div *ngFor="let demand of visibleDemands" class="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"><div class="flex justify-between gap-3"><div><h3 class="font-amaranth text-xl font-bold text-braDark">{{ demand.name }}</h3><p *ngIf="demand.description" class="mt-1 text-sm text-gray-600">{{ demand.description }}</p><p class="mt-3 text-sm font-bold text-gray-600">Responsáveis:</p><div class="mt-1 flex flex-wrap gap-2"><span *ngFor="let role of demandRoles(demand)" class="rounded-full bg-braPurple/10 px-3 py-1 text-xs text-braPurple">{{ roleLabel(role) }}</span><span *ngIf="!demand.roleIds.length" class="text-sm text-gray-400">Nenhum cargo associado</span></div></div><div class="flex h-fit gap-2"><button *ngIf="canManageDemand(demand)" type="button" (click)="openDemandEdit(demand)" class="font-bold text-braPurple">Editar</button><button *ngIf="canManageDemand(demand)" type="button" (click)="openDemandDelete(demand)" class="font-bold text-red-600">Excluir</button></div></div></div></ng-container><ng-container *ngIf="!loadingDemands && demandView === 'role'"><div *ngIf="!roles.length" class="mt-5 rounded-2xl border border-dashed border-gray-300 p-8 text-center text-gray-500">Nenhum cargo cadastrado.</div><div *ngIf="roles.length && !visibleDemandRoles.length" class="mt-5 rounded-2xl border border-dashed border-gray-300 p-8 text-center text-gray-500">Nenhum cargo encontrado.</div><div *ngFor="let role of visibleDemandRoles" class="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"><h3 class="font-amaranth text-xl font-bold text-braDark">{{ role.name }}<span *ngIf="!role.active" class="ml-2 text-xs font-sans text-gray-500">Inativo</span></h3><p class="mt-2 text-sm font-bold text-gray-600">{{ demandsForRole(role).length }} {{ demandsForRole(role).length === 1 ? 'demanda' : 'demandas' }}</p><ul *ngIf="demandsForRole(role).length; else noRoleDemands" class="mt-3 list-disc pl-5 text-sm text-gray-600"><li *ngFor="let demand of demandsForRole(role)">{{ demand.name }}</li></ul><ng-template #noRoleDemands><p class="mt-3 text-sm text-gray-500">Nenhuma demanda atribuída.</p></ng-template></div></ng-container></div>
+        <ng-container *ngIf="activeTab === 'demands'">
+            <div class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex gap-1 rounded-lg bg-gray-100 p-1" role="group" aria-label="Visualização das demandas">
+                        <button type="button" (click)="setDemandView('demand')" [attr.aria-pressed]="demandView === 'demand'"
+                            [ngClass]="demandView === 'demand' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'" class="min-h-9 rounded-md px-3 text-sm font-bold">Por demanda</button>
+                        <button type="button" (click)="setDemandView('role')" [attr.aria-pressed]="demandView === 'role'"
+                            [ngClass]="demandView === 'role' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'" class="min-h-9 rounded-md px-3 text-sm font-bold">Por cargo</button>
+                    </div>
+                    <input [(ngModel)]="demandSearchTerm" (ngModelChange)="onDemandSearchChange()" [attr.aria-label]="demandView === 'demand' ? 'Pesquisar demandas' : 'Pesquisar cargos'"
+                        [placeholder]="demandView === 'demand' ? 'Pesquisar demandas...' : 'Pesquisar cargos...'"
+                        class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-base sm:min-w-[12rem] md:text-sm">
+                    <div class="relative">
+                        <button type="button" (click)="demandFiltersOpen = !demandFiltersOpen" [attr.aria-expanded]="demandFiltersOpen" aria-controls="demand-filters"
+                            class="min-h-11 rounded-lg border border-gray-300 px-3 text-sm font-bold text-gray-700">{{ demandFilterLabel() }}</button>
+                        <div *ngIf="demandFiltersOpen" id="demand-filters" class="absolute right-0 z-10 mt-2 w-64 rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
+                            <p class="mb-2 text-sm font-bold">{{ demandView === 'demand' ? 'Status de atribuição' : 'Status de demandas' }}</p>
+                            <label class="mb-2 flex gap-2 text-sm"><input type="radio" [name]="demandView === 'demand' ? 'demand-assignment-filter' : 'role-demand-filter'" [checked]="(demandView === 'demand' ? demandAssignmentFilter : roleDemandFilter) === 'all'" (change)="demandView === 'demand' ? setDemandAssignmentFilter('all') : setRoleDemandFilter('all')"> Todos</label>
+                            <label class="mb-2 flex gap-2 text-sm"><input type="radio" [name]="demandView === 'demand' ? 'demand-assignment-filter' : 'role-demand-filter'" [checked]="(demandView === 'demand' ? demandAssignmentFilter : roleDemandFilter) === 'assigned'" (change)="demandView === 'demand' ? setDemandAssignmentFilter('assigned') : setRoleDemandFilter('assigned')"> {{ demandView === 'demand' ? 'Com responsáveis' : 'Com demandas' }}</label>
+                            <label class="flex gap-2 text-sm"><input type="radio" [name]="demandView === 'demand' ? 'demand-assignment-filter' : 'role-demand-filter'" [checked]="(demandView === 'demand' ? demandAssignmentFilter : roleDemandFilter) === 'unassigned'" (change)="demandView === 'demand' ? setDemandAssignmentFilter('unassigned') : setRoleDemandFilter('unassigned')"> {{ demandView === 'demand' ? 'Sem responsáveis' : 'Sem demandas' }}</label>
+                        </div>
+                    </div>
+                    <button *ngIf="demandView === 'demand' && canCreateDemand()" type="button" (click)="openDemandCreate()"
+                        class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white hover:bg-braDark sm:ml-auto">+ Nova demanda</button>
+                </div>
+            </div>
+
+            <p *ngIf="loadingDemands" role="status" class="px-2 text-sm text-gray-500">Carregando demandas...</p>
+
+            <ng-container *ngIf="!loadingDemands && demandView === 'demand'">
+                <div *ngIf="!demands.length" class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhuma demanda cadastrada.</div>
+                <div *ngIf="demands.length && !visibleDemands.length" class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhuma demanda encontrada.</div>
+                <div class="grid gap-3 md:grid-cols-2">
+                    <article *ngFor="let demand of visibleDemands" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                        <div class="flex items-start justify-between gap-3">
+                            <h3 class="min-w-0 break-words font-amaranth text-lg font-bold text-braDark">{{ demand.name }}</h3>
+                            <div class="flex shrink-0 gap-1">
+                                <button *ngIf="canManageDemand(demand)" type="button" (click)="openDemandEdit(demand)" class="min-h-9 rounded-lg px-3 text-sm font-bold text-braPurple hover:bg-braPurple/10">Editar</button>
+                                <button *ngIf="canManageDemand(demand)" type="button" (click)="openDemandDelete(demand)" class="min-h-9 rounded-lg px-3 text-sm font-bold text-red-600 hover:bg-red-50">Excluir</button>
+                            </div>
+                        </div>
+                        <p *ngIf="demand.description" class="mt-1 text-sm text-gray-600">{{ demand.description }}</p>
+                        <p class="mt-3 text-xs font-bold uppercase tracking-wide text-gray-400">Responsáveis</p>
+                        <div class="mt-1 flex flex-wrap gap-2">
+                            <span *ngFor="let role of demandRoles(demand)" class="rounded-full bg-braPurple/10 px-3 py-1 text-xs font-bold text-braPurple">{{ roleLabel(role) }}</span>
+                            <span *ngIf="!demand.roleIds.length" class="text-sm text-gray-400">Nenhum cargo associado</span>
+                        </div>
+                    </article>
+                </div>
+            </ng-container>
+
+            <ng-container *ngIf="!loadingDemands && demandView === 'role'">
+                <div *ngIf="!roles.length" class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhum cargo cadastrado.</div>
+                <div *ngIf="roles.length && !visibleDemandRoles.length" class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhum cargo encontrado.</div>
+                <div class="grid gap-3 md:grid-cols-2">
+                    <article *ngFor="let role of visibleDemandRoles" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                        <h3 class="font-amaranth text-lg font-bold text-braDark">{{ role.name }}<span *ngIf="!role.active" class="ml-2 rounded-full bg-gray-100 px-2 py-0.5 font-sans text-xs text-gray-500">Inativo</span></h3>
+                        <p class="mt-1 text-xs font-bold uppercase tracking-wide text-gray-400">{{ demandsForRole(role).length }} {{ demandsForRole(role).length === 1 ? 'demanda' : 'demandas' }}</p>
+                        <ul *ngIf="demandsForRole(role).length; else noRoleDemands" class="mt-2 list-disc pl-5 text-sm text-gray-600"><li *ngFor="let demand of demandsForRole(role)">{{ demand.name }}</li></ul>
+                        <ng-template #noRoleDemands><p class="mt-2 text-sm text-gray-500">Nenhuma demanda atribuída.</p></ng-template>
+                    </article>
+                </div>
+            </ng-container>
+        </ng-container>
     </ng-container>
 
     <div *ngIf="formOpen" class="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4">
