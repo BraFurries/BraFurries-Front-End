@@ -30,6 +30,18 @@ export class AdminPermissionsComponent implements OnInit, OnDestroy {
     this.permissionGroups = Array.from(groups, ([label, permissions]) => ({ label, permissions }));
   }
 
+  view: 'people' | 'roles' = 'people';
+  readonly viewTabs = [{ key: 'people', label: 'Pessoas autorizadas' }, { key: 'roles', label: 'Cargos do Time' }] as const;
+
+  selectView(view: 'people' | 'roles'): void {
+    this.view = view;
+  }
+
+  /** Permissions the selected target has, to show how many are on in the list. */
+  grantedCount(permissions: readonly string[]): number {
+    return this.permissionDefinitions.filter(definition => permissions.includes(definition.code)).length;
+  }
+
   access: PlatformAccess | null = null;
   people: PlatformApprovedPerson[] = [];
   roles: PlatformTeamRole[] = [];

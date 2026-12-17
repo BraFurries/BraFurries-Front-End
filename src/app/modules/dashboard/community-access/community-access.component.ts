@@ -27,6 +27,20 @@ interface PendingCapabilityChange {
   granted: boolean;
 }
 
+export type AccessView = 'members' | 'roles';
+
+export interface CapabilityGroup {
+  title: string;
+  definitions: CommunityCapabilityDefinition[];
+}
+
+const CAPABILITY_GROUPS: { title: string; prefix: string }[] = [
+  { title: 'Comunidade', prefix: 'COMMUNITY_' },
+  { title: 'Membros', prefix: 'MEMBER' },
+  { title: 'Recrutamento', prefix: 'RECRUITMENT_' },
+  { title: 'Times', prefix: 'TEAM_' }
+];
+
 @Component({
   selector: 'app-community-access',
   standalone: false,
@@ -44,6 +58,8 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
   roleGrants = new Set<string>();
 
   memberSearch = '';
+  view: AccessView = 'members';
+  readonly viewTabs = [{ key: 'members', label: 'Pessoas' }, { key: 'roles', label: 'Cargos' }];
   loadingTargets = false;
   loadingMemberGrants = false;
   loadingRoleGrants = false;
@@ -159,9 +175,9 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
     this.memberSearch = '';
     this.successMessage = '';
     this.errorMessage = wasSaving
-      ? 'A Community foi alterada durante o salvamento. Confira o estado anterior antes de editar novamente.'
+      ? 'A comunidade foi alterada durante o salvamento. Confira o estado anterior antes de editar novamente.'
       : hadPending
-        ? 'As alterações não salvas da Community anterior foram descartadas.'
+        ? 'As alterações não salvas da comunidade anterior foram descartadas.'
         : '';
     this.loadTargets();
   }
@@ -186,13 +202,13 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
         this.catalog = catalog.capabilities;
         this.members = members.items;
         this.memberTotal = members.pagination.totalElements;
-        this.roles = roles;
+        this.roles = this.sortByHierarchy(roles);
         this.loadingTargets = false;
       },
       error: error => {
         if (!this.isCurrentCommunity(communityId)) return;
         this.loadingTargets = false;
-        this.errorMessage = error?.error?.message || 'Não foi possível carregar os alvos de acesso da Community.';
+        this.errorMessage = error?.error?.message || 'Não foi possível carregar os alvos de acesso da comunidade.';
       }
     });
   }
@@ -288,6 +304,65 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
           this.errorMessage = error?.error?.message || 'Não foi possível carregar os acessos deste cargo.';
         }
       });
+  }
+
+  selectView(view: string): void {
+    this.view = view === 'roles' ? 'roles' : 'members';
+  }
+
+  /** Back to the list on narrow screens; drafts stay staged. */
+  closeSelection(): void {
+    if (this.view === 'members') {
+      this.memberRequestId++;
+      this.selectedMember = undefined;
+      this.directGrants = new Set<string>();
+      this.loadingMemberGrants = false;
+    } else {
+      this.roleRequestId++;
+      this.selectedRole = undefined;
+      this.roleGrants = new Set<string>();
+      this.loadingRoleGrants = false;
+    }
+  }
+
+  groups(definitions: CommunityCapabilityDefinition[]): CapabilityGroup[] {
+    const known = CAPABILITY_GROUPS.map(group => ({
+      title: group.title,
+      definitions: definitions.filter(definition => definition.code.startsWith(group.prefix))
+    }));
+    const other = definitions.filter(definition =>
+      !CAPABILITY_GROUPS.some(group => definition.code.startsWith(group.prefix)));
+    return [...known, { title: 'Outros', definitions: other }].filter(group => group.definitions.length);
+  }
+
+  hasPendingTarget(view: AccessView, id: number): boolean {
+    const draft = (view === 'members' ? this.memberDrafts : this.roleDrafts).get(id);
+    return !!draft && this.countDifferences(draft) > 0;
+  }
+
+  isPending(code: string): boolean {
+    const draft = this.view === 'members'
+      ? this.selectedMember && this.memberDrafts.get(this.selectedMember.userId)
+      : this.selectedRole && this.roleDrafts.get(this.selectedRole.id);
+    return !!draft && draft.selected.has(code) !== draft.persisted.has(code);
+  }
+
+  roleNames(member: CommunityMemberSummary): string[] {
+    return this.roles.filter(role => member.roleIds.includes(role.id)).map(role => role.name);
+  }
+
+  roleDepth(role: CommunityTeamRole): number {
+    const seen = new Set<number>([role.id]);
+    let parentId = role.parentRoleId;
+    while (parentId != null && !seen.has(parentId) && seen.size <= 4) {
+      seen.add(parentId);
+      parentId = this.roles.find(candidate => candidate.id === parentId)?.parentRoleId ?? null;
+    }
+    return seen.size - 1;
+  }
+
+  parentRoleName(role: CommunityTeamRole): string {
+    return this.roles.find(candidate => candidate.id === role.parentRoleId)?.name ?? '';
   }
 
   directDefinitions(): CommunityCapabilityDefinition[] {
@@ -392,6 +467,24 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Each top role is followed by its whole tree, level by level, alphabetically within a level. */
+  private sortByHierarchy(roles: CommunityTeamRole[]): CommunityTeamRole[] {
+    const byName = (a: CommunityTeamRole, b: CommunityTeamRole) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
+    const ids = new Set(roles.map(role => role.id));
+    const roots = roles.filter(role => role.parentRoleId == null || !ids.has(role.parentRoleId)).sort(byName);
+    const ordered = new Set<CommunityTeamRole>();
+    for (const root of roots) {
+      let level = [root];
+      while (level.length) {
+        level.forEach(role => ordered.add(role));
+        const parents = new Set(level.map(role => role.id));
+        level = roles.filter(role => !ordered.has(role) && role.parentRoleId != null && parents.has(role.parentRoleId)).sort(byName);
+      }
+    }
+    // Keep roles from a broken (cyclic) hierarchy visible.
+    return [...ordered, ...roles.filter(role => !ordered.has(role)).sort(byName)];
+  }
+
   private createDraft(codes: string[]): CapabilityDraft {
     return { persisted: new Set(codes), selected: new Set(codes) };
   }
@@ -454,7 +547,7 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
 
   capabilityLabel(code: string): string {
     const labels: Record<string, string> = {
-      COMMUNITY_ADMIN: 'Administrador da Community',
+      COMMUNITY_ADMIN: 'Administrador da comunidade',
       TEAM_ASSIGN_MEMBERS: 'Atribuir membros aos cargos abaixo',
       TEAM_MANAGE_STRUCTURE: 'Gerenciar cargos abaixo',
       TEAM_MANAGE_DEMANDS: 'Gerenciar demandas abaixo',
@@ -470,22 +563,18 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
   }
 
   capabilityHelp(definition: CommunityCapabilityDefinition): string {
-    if (definition.code === 'COMMUNITY_ADMIN') {
-      return 'Acesso operacional completo à Community. Somente o Owner pode adicionar ou remover outro administrador.';
-    }
     const descriptions: Record<string, string> = {
+      COMMUNITY_ADMIN: 'Acesso operacional completo. Somente o dono pode adicionar ou remover outro administrador.',
+      MEMBERS_VIEW: 'Pesquisar membros e ver a identificação de cada um.',
+      MEMBER_DETAILS_VIEW: 'Ficha completa, com advertências, bans e atividade, e ações de gestão do membro.',
+      MEMBER_NOTES_VIEW: 'Ler as notas que a staff deixou sobre os membros.',
+      MEMBER_NOTES_MANAGE: 'Criar, editar e arquivar notas internas.',
       RECRUITMENT_MANAGE_PROCESSES: 'Criar, configurar e gerenciar processos seletivos e suas etapas.',
       RECRUITMENT_PUBLISH_PROCESSES: 'Publicar e administrar a divulgação dos processos seletivos.',
       RECRUITMENT_REVIEW_APPLICATIONS: 'Analisar inscrições e participar das avaliações de candidaturas.'
     };
     if (descriptions[definition.code]) return descriptions[definition.code];
-    if (definition.hierarchicalTeamScope) {
-      return 'O poder vale somente para cargos estritamente abaixo deste cargo na hierarquia.';
-    }
-    if (definition.code === 'MEMBER_DETAILS_VIEW') {
-      return 'Inclui a ficha detalhada e as ações de gestão do membro dentro desta Community.';
-    }
-    return '';
+    return definition.hierarchicalTeamScope ? 'Vale somente para os cargos abaixo deste na hierarquia.' : '';
   }
 
   memberStatusLabel(member: CommunityMemberSummary): string {

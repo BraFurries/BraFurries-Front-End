@@ -12,6 +12,7 @@ import {
   CommunityCapabilityService,
   CommunityMemberSummary
 } from '../../../core/services/community-capability.service';
+import { DashboardNavigationComponent } from '../shared/dashboard-navigation.component';
 import { CommunityAccessComponent } from './community-access.component';
 
 describe('CommunityAccessComponent', () => {
@@ -125,7 +126,7 @@ describe('CommunityAccessComponent', () => {
     });
 
     await TestBed.configureTestingModule({
-      declarations: [CommunityAccessComponent],
+      declarations: [CommunityAccessComponent, DashboardNavigationComponent],
       imports: [CommonModule, FormsModule],
       providers: [
         { provide: CommunityContextService, useValue: context },
@@ -154,6 +155,36 @@ describe('CommunityAccessComponent', () => {
     expect(component.capabilityLabel('RECRUITMENT_REVIEW_APPLICATIONS')).toBe('Avaliar candidaturas');
     expect(component.capabilityHelp(find('RECRUITMENT_REVIEW_APPLICATIONS'))).toContain('candidaturas');
     expect(component.capabilityLabel('UNRECOGNIZED_CAPABILITY')).toBe('UNRECOGNIZED_CAPABILITY');
+  });
+
+  it('groups permissions and keeps staged changes while moving between people and roles', () => {
+    component.selectMember(members[0]);
+    component.toggleDirect(find('MEMBER_NOTES_VIEW'));
+    expect(component.isPending('MEMBER_NOTES_VIEW')).toBeTrue();
+    expect(component.hasPendingTarget('members', 7)).toBeTrue();
+    component.selectView('roles');
+    component.closeSelection();
+    component.selectView('members');
+    component.closeSelection();
+
+    expect(component.selectedMember).toBeUndefined();
+    expect(component.pendingCount).toBe(1);
+    expect(component.groups(component.directDefinitions()).map(group => group.title))
+      .toEqual(['Comunidade', 'Membros', 'Recrutamento']);
+    expect(component.roleDepth(roles[1])).toBe(1);
+  });
+
+  it('orders roles tree by tree, then by level and name', () => {
+    const role = (id: number, name: string, parentRoleId: number | null) => ({ ...roles[0], id, name, parentRoleId });
+    capabilities.listRoles.and.returnValue(of([
+      role(1, 'teste', null), role(2, 'Moderador', 4), role(3, 'Dono', null), role(4, 'Coordenador', 3),
+      role(5, 'Lider', 3), role(6, 'Colaborador', 2), role(7, 'Construtor', 5), role(8, 'abaixo do teste', 1)
+    ]));
+
+    component.loadTargets();
+
+    expect(component.roles.map(item => item.name)).toEqual(
+      ['Dono', 'Coordenador', 'Lider', 'Construtor', 'Moderador', 'Colaborador', 'teste', 'abaixo do teste']);
   });
 
   it('never writes when a checkbox is clicked, only on Save', () => {
