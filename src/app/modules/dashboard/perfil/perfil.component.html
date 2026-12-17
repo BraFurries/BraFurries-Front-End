@@ -375,7 +375,7 @@
               <section class="profile-panel data-card economy-card p-4 break-words">
                 <h3 class="data-title mb-3.5 flex min-w-0 items-center gap-2.5 font-amaranth text-lg font-bold leading-tight text-braDark"><span class="section-icon section-icon-amber inline-grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base bg-amber-50 text-amber-800" aria-hidden="true">💰</span> Economia local</h3>
                 <ng-container [ngSwitch]="data.economy.state">
-                  <p *ngSwitchCase="'AVAILABLE'" class="metric-value font-amaranth text-amber-800 font-bold leading-tight break-words">{{ data.economy.balance }}</p>
+                  <p *ngSwitchCase="'AVAILABLE'" class="metric-value font-amaranth text-amber-800 font-bold leading-tight break-words">{{ data.economy.currencyPrefix ? data.economy.currencyPrefix + ' ' : '' }}{{ data.economy.balance }}</p>
                   <p *ngSwitchCase="'AMBIGUOUS'" class="text-sm text-gray-600">Dados de economia indisponíveis com segurança.</p><p *ngSwitchDefault class="text-sm text-gray-600">Sem dados de economia nesta comunidade.</p>
                 </ng-container>
               </section>
