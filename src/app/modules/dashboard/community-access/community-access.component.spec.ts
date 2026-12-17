@@ -174,6 +174,19 @@ describe('CommunityAccessComponent', () => {
     expect(component.roleDepth(roles[1])).toBe(1);
   });
 
+  it('orders roles tree by tree, then by level and name', () => {
+    const role = (id: number, name: string, parentRoleId: number | null) => ({ ...roles[0], id, name, parentRoleId });
+    capabilities.listRoles.and.returnValue(of([
+      role(1, 'teste', null), role(2, 'Moderador', 4), role(3, 'Dono', null), role(4, 'Coordenador', 3),
+      role(5, 'Lider', 3), role(6, 'Colaborador', 2), role(7, 'Construtor', 5), role(8, 'abaixo do teste', 1)
+    ]));
+
+    component.loadTargets();
+
+    expect(component.roles.map(item => item.name)).toEqual(
+      ['Dono', 'Coordenador', 'Lider', 'Construtor', 'Moderador', 'Colaborador', 'teste', 'abaixo do teste']);
+  });
+
   it('never writes when a checkbox is clicked, only on Save', () => {
     component.selectMember(members[0]);
     component.toggleDirect(find('RECRUITMENT_REVIEW_APPLICATIONS'));

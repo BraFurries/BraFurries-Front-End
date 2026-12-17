@@ -202,7 +202,7 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
         this.catalog = catalog.capabilities;
         this.members = members.items;
         this.memberTotal = members.pagination.totalElements;
-        this.roles = roles;
+        this.roles = this.sortByHierarchy(roles);
         this.loadingTargets = false;
       },
       error: error => {
@@ -465,6 +465,24 @@ export class CommunityAccessComponent implements OnInit, OnDestroy {
           + (error?.error?.message || 'Não foi possível concluir o salvamento. Os acessos restantes continuam pendentes.');
       }
     });
+  }
+
+  /** Each top role is followed by its whole tree, level by level, alphabetically within a level. */
+  private sortByHierarchy(roles: CommunityTeamRole[]): CommunityTeamRole[] {
+    const byName = (a: CommunityTeamRole, b: CommunityTeamRole) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
+    const ids = new Set(roles.map(role => role.id));
+    const roots = roles.filter(role => role.parentRoleId == null || !ids.has(role.parentRoleId)).sort(byName);
+    const ordered = new Set<CommunityTeamRole>();
+    for (const root of roots) {
+      let level = [root];
+      while (level.length) {
+        level.forEach(role => ordered.add(role));
+        const parents = new Set(level.map(role => role.id));
+        level = roles.filter(role => !ordered.has(role) && role.parentRoleId != null && parents.has(role.parentRoleId)).sort(byName);
+      }
+    }
+    // Keep roles from a broken (cyclic) hierarchy visible.
+    return [...ordered, ...roles.filter(role => !ordered.has(role)).sort(byName)];
   }
 
   private createDraft(codes: string[]): CapabilityDraft {
