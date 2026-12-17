@@ -140,8 +140,34 @@ describe('PerfilComponent', () => {
     ])));
     service.getCommunityContext.and.callFake((id) => id === 7 ? first : second);
     const fresh = TestBed.createComponent(PerfilComponent); fresh.detectChanges();
-    fresh.componentInstance.selectCommunity(8); first.next(context()); second.next({ ...context(), community: { communityId: 8, communityName: 'B', guildId: null } });
+    fresh.componentInstance.selectCommunity(8);
+    first.next({ ...context(), economy: { ...context().economy, currencyPrefix: 'A$', currencyName: 'Moeda A' } });
+    second.next({ ...context(), community: { communityId: 8, communityName: 'B', guildId: null },
+      economy: { ...context().economy, balance: 123, currencyPrefix: 'B$', currencyName: 'Moeda B' } });
+    fresh.detectChanges();
+    expect(fresh.nativeElement.querySelector('.economy-balance').textContent.trim()).toBe('B$ 123');
+    expect(fresh.nativeElement.querySelector('.economy-currency-name').textContent.trim()).toBe('Moeda B');
     expect(fresh.componentInstance.context?.community.communityId).toBe(8);
+  });
+
+  it('shows the currency configured for the selected community and tolerates missing metadata', () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const balance = () => root.querySelector('.economy-balance')?.textContent?.trim();
+    const currency = () => root.querySelector('.economy-currency-name')?.textContent?.trim();
+    expect(balance()).toBe('50');
+    expect(currency()).toBeUndefined();
+    component.context!.economy = { state: 'AVAILABLE', recordCount: 1, balance: 0, currencyPrefix: '🐾', currencyName: 'Patinhas' };
+    fixture.detectChanges();
+    expect(balance()).toBe('🐾 0');
+    expect(currency()).toBe('Patinhas');
+    component.context!.economy = { state: 'AVAILABLE', recordCount: 1, balance: 42, currencyPrefix: null, currencyName: 'Créditos' };
+    fixture.detectChanges();
+    expect(balance()).toBe('42');
+    expect(currency()).toBe('Créditos');
+    component.context!.economy = { state: 'NOT_FOUND', recordCount: 0, balance: null };
+    fixture.detectChanges();
+    expect(balance()).toBeUndefined();
+    expect(currency()).toBeUndefined();
   });
 
   it('keeps context visible when moderation fails and renders defensive states', () => {
