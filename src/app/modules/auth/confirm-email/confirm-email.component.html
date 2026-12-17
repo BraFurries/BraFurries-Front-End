@@ -16,6 +16,12 @@
                 <h2 class="text-3xl font-amaranth font-bold text-braDark italic mb-2">Confirmação de E-mail</h2>
             </div>
 
+            <div *ngIf="awaitingChangeConfirmation" class="text-center">
+                <h3 class="text-xl font-bold text-gray-800 mb-2">Confirmar novo e-mail</h3>
+                <p class="text-gray-600 mb-6">Seu endereço de acesso será atualizado e suas sessões anteriores serão encerradas. Confirme apenas se você solicitou esta alteração.</p>
+                <button type="button" (click)="confirmChange()" class="w-full text-white font-amaranth font-bold text-lg py-3 rounded-2xl shadow-xl bg-braPurple hover:bg-braDark">Confirmar alteração</button>
+            </div>
+
             <!-- Loading State -->
             <div *ngIf="isLoading" class="text-center">
                 <p class="text-gray-500 mb-4 font-semibold uppercase tracking-widest text-sm">Aguarde...</p>
@@ -36,7 +42,7 @@
                     </svg>
                 </div>
                 <h3 class="text-xl font-bold text-gray-800 mb-2">E-mail Confirmado!</h3>
-                <p class="text-gray-600 mb-6">Sua conta foi ativada com sucesso. Você será redirecionado em instantes.</p>
+                <p class="text-gray-600 mb-6">{{ isEmailChange ? 'Seu novo e-mail foi confirmado. Entre novamente com o novo endereço.' : 'Sua conta foi ativada com sucesso. Você será redirecionado em instantes.' }}</p>
                 <a routerLink="/login" class="inline-block w-full text-center text-white font-amaranth font-bold text-lg py-3 rounded-2xl shadow-xl transition-all duration-300 bg-braDark hover:bg-braPurple">
                     Ir para Login
                 </a>

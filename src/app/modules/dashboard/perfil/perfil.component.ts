@@ -7,7 +7,7 @@ import { DiscordLinkPreview, LocalEmailProofStatus, SocialProviderLogin, UserSer
 import { SeoService } from '../../../core/services/seo-service.service';
 import { MemberCommunityContextResponse, MemberCommunitySummary, MemberModerationPage, MemberProfileResponse } from '../../../shared/models/api/member-profile/member-profile';
 
-type AccountAction = 'email' | 'disable' | 'google-enable' | 'google-connect' | 'discord-enable' | 'reset';
+type AccountAction = 'email' | 'disable' | 'unlink' | 'password-verify' | 'password-change' | 'google-enable' | 'google-connect' | 'discord-enable' | 'reset';
 
 const BRAFURRIES_MAIN_GUILD_ID = '753321055682035712';
 
@@ -45,6 +45,12 @@ export class PerfilComponent implements OnInit, OnDestroy {
   accountAction: AccountAction | null = null;
   private actionIdentity: SocialProviderLogin | null = null;
   passwordResetLoading = false;
+  credentialChanging = false;
+  credentialError = '';
+  credentialSuccess = '';
+  private passwordTicket = '';
+  newPassword = '';
+  newPasswordConfirmation = '';
   passwordResetSuccess = '';
   passwordResetError = '';
   socialLogins: SocialProviderLogin[] = [];
@@ -103,16 +109,20 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.socialLoginPassword = '';
+    this.passwordTicket = ''; this.newPassword = ''; this.newPasswordConfirmation = '';
     this.destroy$.next(); this.destroy$.complete();
   }
 
   get accountActionBusy(): boolean {
-    return this.socialLoginChanging || this.localEmailProofSaving || this.passwordResetLoading;
+    return this.socialLoginChanging || this.localEmailProofSaving || this.passwordResetLoading || this.credentialChanging;
   }
 
   get accountActionTitle(): string {
     switch (this.accountAction) {
-      case 'email': return 'Alterar ou confirmar e-mail';
+      case 'email': return this.localEmailProof?.verified ? 'Alterar e-mail' : 'Alterar ou confirmar e-mail';
+      case 'unlink': return 'Desvincular Google';
+      case 'password-verify': return 'Confirme sua senha atual';
+      case 'password-change': return 'Escolha uma nova senha';
       case 'disable': return 'Desativar login com ' + (this.actionIdentity?.provider === 'discord' ? 'Discord' : 'Google');
       case 'google-enable': return 'Reativar login com Google';
       case 'google-connect': return 'Conectar Google';
@@ -124,7 +134,10 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
   get accountActionDescription(): string {
     switch (this.accountAction) {
-      case 'email': return 'Enviaremos um link de confirmação ao endereço informado. As sessões atuais serão encerradas.';
+      case 'email': return this.localEmailProof?.verified ? 'Seu e-mail atual continuará funcionando até você confirmar o novo endereço. Ao confirmar, será necessário entrar novamente.' : 'Enviaremos um link de confirmação ao endereço informado. As sessões atuais serão encerradas.';
+      case 'unlink': return 'O login Google será removido desta conta. Seu histórico comunitário será preservado. Você precisará entrar novamente.';
+      case 'password-verify': return 'Confirme sua senha atual para continuar.';
+      case 'password-change': return 'Use uma senha de pelo menos oito caracteres. Suas sessões serão encerradas após a alteração.';
       case 'disable': return 'Você continuará com seu vínculo e histórico. Será necessário entrar novamente com outro método.';
       case 'reset': return 'Enviaremos um link de redefinição para seu e-mail BraFurries confirmado.';
       default: return 'Confirme a senha atual para concluir a alteração com segurança.';
@@ -133,7 +146,8 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
   get accountActionError(): string {
     switch (this.accountAction) {
-      case 'email': return this.localEmailProofError;
+      case 'email': return this.localEmailProof?.verified ? this.credentialError : this.localEmailProofError;
+      case 'unlink': case 'password-verify': case 'password-change': return this.credentialError;
       case 'google-enable': case 'google-connect': return this.googleLoginError;
       case 'disable': case 'discord-enable': return this.socialLoginsError;
       case 'reset': return this.passwordResetError;
@@ -144,9 +158,10 @@ export class PerfilComponent implements OnInit, OnDestroy {
   openAccountAction(action: AccountAction, identity?: SocialProviderLogin): void {
     if (this.accountActionBusy || this.accountAction) return;
     this.socialLoginPassword = '';
+    this.credentialError = ''; this.credentialSuccess = '';
     this.actionIdentity = identity ?? null;
     if (action === 'email') {
-      this.localEmailDraft = this.localEmailProof?.email || '';
+      this.localEmailDraft = this.localEmailProof?.verified ? '' : (this.localEmailProof?.email || '');
       this.localEmailProofError = '';
     } else if (action === 'google-enable' || action === 'google-connect') {
       this.googleLoginError = '';
@@ -170,14 +185,76 @@ export class PerfilComponent implements OnInit, OnDestroy {
     this.socialLoginPassword = '';
     this.accountAction = null;
     this.actionIdentity = null;
+    this.passwordTicket = ''; this.newPassword = ''; this.newPasswordConfirmation = '';
     this.accountDialog?.nativeElement.close();
   }
 
+  get accountActionRequiresCurrentPassword(): boolean {
+    return this.accountAction !== 'reset' && this.accountAction !== 'password-change';
+  }
+
+  get accountSubmitDisabled(): boolean {
+    return this.accountActionBusy || !this.accountAction ||
+      (this.accountActionRequiresCurrentPassword && !this.socialLoginPassword) ||
+      (this.accountAction === 'email' && !this.localEmailDraft.trim()) ||
+      (this.accountAction === 'password-change' && (this.newPassword.length < 8 || this.newPassword !== this.newPasswordConfirmation));
+  }
+
   submitAccountAction(): void {
-    if (this.accountActionBusy || !this.accountAction ||
-        (this.accountAction !== 'reset' && !this.socialLoginPassword)) return;
+    if (this.accountSubmitDisabled) return;
     switch (this.accountAction) {
-      case 'email': this.requestLocalEmailProof(); break;
+      case 'email':
+        if (!this.localEmailProof?.verified) { this.requestLocalEmailProof(); break; }
+        this.credentialChanging = true;
+        this.credentialError = '';
+        this.userService.requestAccountEmailChange(this.localEmailDraft.trim(), this.socialLoginPassword)
+          .pipe(takeUntil(this.destroy$)).subscribe({
+            next: () => {
+              this.credentialChanging = false;
+              this.credentialSuccess = 'Enviamos um link ao novo e-mail. Seu endereço atual permanece ativo até a confirmação.';
+              this.closeAccountAction();
+            },
+            error: () => this.credentialFailure('Não foi possível solicitar a troca. Confira a senha e se o endereço está disponível.')
+          });
+        break;
+      case 'unlink':
+        if (!this.actionIdentity?.canUnlink) break;
+        this.credentialChanging = true;
+        this.credentialError = '';
+        this.userService.unlinkSocialLogin(this.actionIdentity.identityId, this.socialLoginPassword)
+          .pipe(takeUntil(this.destroy$)).subscribe({
+            next: () => this.finishCredentialChange(),
+            error: () => this.credentialFailure('Não foi possível desvincular. Confira a senha e o domínio do e-mail.')
+          });
+        break;
+      case 'password-verify':
+        this.credentialChanging = true;
+        this.credentialError = '';
+        this.userService.verifyCurrentPassword(this.socialLoginPassword).pipe(takeUntil(this.destroy$)).subscribe({
+          next: ({ticket}) => {
+            this.credentialChanging = false;
+            this.socialLoginPassword = '';
+            this.accountDialog?.nativeElement.close();
+            this.passwordTicket = ticket;
+            this.accountAction = 'password-change';
+            this.changeDetector.detectChanges();
+            this.accountDialog?.nativeElement.showModal();
+          },
+          error: () => this.credentialFailure('Não foi possível confirmar a senha atual.')
+        });
+        break;
+      case 'password-change':
+        this.credentialChanging = true;
+        this.credentialError = '';
+        this.userService.changeAccountPassword(this.passwordTicket, this.newPassword, this.newPasswordConfirmation)
+          .pipe(takeUntil(this.destroy$)).subscribe({
+            next: () => this.finishCredentialChange(),
+            error: () => {
+              this.newPassword = ''; this.newPasswordConfirmation = '';
+              this.credentialFailure('Não foi possível alterar a senha. Se a confirmação expirou, reabra o formulário.');
+            }
+          });
+        break;
       case 'disable': if (this.actionIdentity) this.disableSocialLogin(this.actionIdentity); break;
       case 'google-enable': this.reenableGoogleLogin(); break;
       case 'google-connect': this.confirmGoogleConnection(); break;
@@ -203,8 +280,21 @@ export class PerfilComponent implements OnInit, OnDestroy {
     }
   }
 
+  private credentialFailure(message: string): void {
+    this.credentialChanging = false;
+    this.socialLoginPassword = '';
+    this.credentialError = message;
+  }
+
+  private finishCredentialChange(): void {
+    this.credentialChanging = false;
+    this.closeAccountAction();
+    this.userService.finishSocialLoginSecurityChange();
+    this.router.navigate(['/login']);
+  }
+
   toggleSecurity(): void {
-    if (this.socialLoginChanging || this.localEmailProofSaving || this.discordLinkConfirming || this.discordLinkConsolidating) return;
+    if (this.accountActionBusy || this.discordLinkConfirming || this.discordLinkConsolidating) return;
     this.securityExpanded = !this.securityExpanded;
     // Do not retain a local password after the user leaves security settings.
     if (!this.securityExpanded) this.closeAccountAction();

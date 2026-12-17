@@ -15,6 +15,9 @@ export class ConfirmEmailComponent implements OnInit {
   isLoading = true;
   isSuccess = false;
   errorMessage = '';
+  isEmailChange = false;
+  awaitingChangeConfirmation = false;
+  private changeToken = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -31,6 +34,14 @@ export class ConfirmEmailComponent implements OnInit {
       return;
     }
 
+    this.isEmailChange = this.route.snapshot.queryParamMap.get('change') === '1';
+    if (this.isEmailChange) {
+      // A GET/link preview never changes a credential. Require an explicit click.
+      this.changeToken = token;
+      this.awaitingChangeConfirmation = true;
+      this.isLoading = false;
+      return;
+    }
     this.userService.confirmEmail(token).subscribe({
       next: () => {
         this.isLoading = false;
@@ -47,6 +58,24 @@ export class ConfirmEmailComponent implements OnInit {
         } else {
           this.errorMessage = 'Ocorreu um erro ao confirmar o e-mail.';
         }
+      }
+    });
+  }
+  confirmChange(): void {
+    if (this.isLoading || !this.awaitingChangeConfirmation || !this.changeToken) return;
+    this.isLoading = true;
+    this.awaitingChangeConfirmation = false;
+    this.userService.confirmAccountEmailChange(this.changeToken).subscribe({
+      next: result => {
+        this.changeToken = '';
+        if (this.userService.getUser()?.id === result.userId) this.userService.finishSocialLoginSecurityChange();
+        this.isLoading = false;
+        this.isSuccess = true;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.changeToken = '';
+        this.isLoading = false;
+        this.errorMessage = (err.error as ApiErrorResponse)?.message || 'Não foi possível confirmar o novo e-mail. Solicite outro link no perfil.';
       }
     });
   }

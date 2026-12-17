@@ -194,13 +194,14 @@
                   <p class="mt-1 break-all text-sm text-gray-600">{{ proof.email || 'Não informado' }}</p>
                   <p *ngIf="!proof.verified" class="mt-1 text-xs text-amber-800">Seu e-mail ainda não tem confirmação local comprovada.</p>
                 </div>
-                <button *ngIf="!proof.verified" type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" (click)="openAccountAction('email')">Alterar ou confirmar e-mail</button>
+                <button *ngIf="!proof.verified || proof.credentialChangesAvailable" type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" (click)="openAccountAction('email')">{{ proof.verified ? 'Alterar e-mail' : 'Alterar ou confirmar e-mail' }}</button>
               </div>
               <p *ngIf="localEmailProofError" role="alert" class="text-sm text-red-700">{{ localEmailProofError }}</p>
-              <div *ngIf="localEmailProof?.verified && localEmailProof?.email" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
-                <div><p class="text-sm font-bold">Senha</p><p class="mt-1 text-xs text-gray-600">Redefinição pelo e-mail confirmado</p></div>
-                <button type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" (click)="openAccountAction('reset')">Redefinir senha</button>
+              <div *ngIf="localEmailProof?.credentialChangesAvailable || (localEmailProof?.verified && localEmailProof?.email)" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
+                <div><p class="text-sm font-bold">Senha</p><p class="mt-1 text-xs text-gray-600">Senha de acesso BraFurries</p></div>
+                <button type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" (click)="openAccountAction(localEmailProof?.credentialChangesAvailable ? 'password-verify' : 'reset')">{{ localEmailProof?.credentialChangesAvailable ? 'Alterar senha' : 'Redefinir senha' }}</button>
               </div>
+              <p *ngIf="credentialSuccess" role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ credentialSuccess }}</p>
               <p *ngIf="passwordResetSuccess" role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ passwordResetSuccess }}</p>
             </div>
             <div class="grid min-w-0 gap-3">
@@ -230,6 +231,10 @@
                   class="rounded-lg bg-[#5865F2] px-3 py-2 text-xs font-bold text-white disabled:opacity-50 max-w-full break-words">
             Comprovar Discord para reativar
           </button>
+          <button *ngIf="identity.canUnlink" type="button" (click)="openAccountAction('unlink', identity)"
+                  [disabled]="accountActionBusy" class="min-h-11 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">Desvincular Google</button>
+          <p *ngIf="identity.provider === 'google' && identity.canUnlink === false" class="w-full text-xs text-gray-600">Para desvincular o Google, confirme um e-mail BraFurries de outro domínio.</p>
+          <p *ngIf="identity.provider === 'discord'" class="w-full text-xs text-gray-600">O vínculo Discord é permanente. Você pode desativar o login sem perder o histórico.</p>
         </div>
 
               <div *ngIf="!socialLoginsLoading && !socialLoginsError && !hasSocialLogin('google') && !googleLoginTicket" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
@@ -259,14 +264,21 @@
             <label for="local-email-draft" class="text-sm font-semibold">E-mail BraFurries</label>
             <input id="local-email-draft" name="localEmail" type="email" [(ngModel)]="localEmailDraft" autocomplete="email" required maxlength="255" class="min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
           </ng-container>
-          <ng-container *ngIf="accountAction !== 'reset'">
+          <ng-container *ngIf="accountActionRequiresCurrentPassword">
             <label for="social-login-password" class="text-sm font-semibold">Senha atual</label>
             <input id="social-login-password" name="currentPassword" autofocus type="password" [(ngModel)]="socialLoginPassword" autocomplete="current-password" required maxlength="256" [disabled]="accountActionBusy" class="min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+          </ng-container>
+          <ng-container *ngIf="accountAction === 'password-change'">
+            <label for="new-account-password" class="text-sm font-semibold">Nova senha</label>
+            <input id="new-account-password" name="newPassword" type="password" [(ngModel)]="newPassword" autocomplete="new-password" required minlength="8" maxlength="72" [disabled]="accountActionBusy" class="min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+            <label for="confirm-account-password" class="text-sm font-semibold">Confirmar nova senha</label>
+            <input id="confirm-account-password" name="newPasswordConfirmation" type="password" [(ngModel)]="newPasswordConfirmation" autocomplete="new-password" required maxlength="72" [disabled]="accountActionBusy" class="min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm" />
+            <p *ngIf="newPasswordConfirmation && newPassword !== newPasswordConfirmation" class="text-xs text-red-700">As senhas não coincidem.</p>
           </ng-container>
           <p *ngIf="accountActionError" role="alert" class="text-sm text-red-700">{{ accountActionError }}</p>
           <div class="flex flex-wrap justify-end gap-2">
             <button type="button" (click)="cancelAccountAction()" [disabled]="accountActionBusy" class="min-h-11 rounded-xl border border-gray-200 px-4 text-sm font-bold text-gray-600 disabled:opacity-50">Cancelar</button>
-            <button type="submit" [disabled]="accountActionBusy || (accountAction !== 'reset' && !socialLoginPassword) || (accountAction === 'email' && !localEmailDraft.trim())" class="min-h-11 rounded-xl bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-50">{{ accountActionBusy ? 'Aguarde...' : 'Confirmar' }}</button>
+            <button type="submit" [disabled]="accountSubmitDisabled" class="min-h-11 rounded-xl bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-50">{{ accountActionBusy ? 'Aguarde...' : accountAction === 'password-verify' ? 'Continuar' : 'Confirmar' }}</button>
           </div>
         </form>
       </dialog>

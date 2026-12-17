@@ -41,7 +41,7 @@ describe('PerfilComponent', () => {
       'enableDiscordLogin', 'finishSocialLoginSecurityChange',
       'getLocalEmailProof', 'requestLocalEmailProof',
       'beginGoogleLoginProof', 'openGoogleReactivationOAuth', 'enableGoogleLogin',
-      'connectGoogleLogin', 'forgotPassword'
+      'connectGoogleLogin', 'forgotPassword', 'verifyCurrentPassword', 'changeAccountPassword', 'requestAccountEmailChange', 'unlinkSocialLogin'
     ]);
     userService.getSocialLogins.and.returnValue(of([]));
     userService.getLocalEmailProof.and.returnValue(of({email: 'luna@example.com', verified: true}));
@@ -121,6 +121,40 @@ describe('PerfilComponent', () => {
     component.submitAccountAction();
     expect(userService.forgotPassword).toHaveBeenCalledOnceWith('luna@example.com');
     expect(component.accountAction).toBeNull();
+  });
+
+  it('asks for the new password only after server verification of the current one', () => {
+    userService.verifyCurrentPassword.and.returnValue(of({ticket: 'proof'}));
+    userService.changeAccountPassword.and.returnValue(of({status: 'RELOGIN_REQUIRED'}));
+    expandSecurity();
+    component.openAccountAction('password-verify');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#new-account-password')).toBeNull();
+    component.socialLoginPassword = 'old-password';
+    component.submitAccountAction();
+    fixture.detectChanges();
+    expect(userService.verifyCurrentPassword).toHaveBeenCalledOnceWith('old-password');
+    expect(component.socialLoginPassword).toBe('');
+    expect(fixture.nativeElement.querySelector('#new-account-password')).toBeTruthy();
+    component.newPassword = 'new-password';
+    component.newPasswordConfirmation = 'different';
+    component.submitAccountAction();
+    expect(userService.changeAccountPassword).not.toHaveBeenCalled();
+    component.newPasswordConfirmation = 'new-password';
+    component.submitAccountAction();
+    expect(userService.changeAccountPassword).toHaveBeenCalledOnceWith('proof', 'new-password', 'new-password');
+    expect(userService.finishSocialLoginSecurityChange).toHaveBeenCalled();
+  });
+
+  it('requests email change without clearing the current session', () => {
+    userService.requestAccountEmailChange.and.returnValue(of({status: 'VERIFICATION_SENT'}));
+    expandSecurity();
+    component.openAccountAction('email');
+    component.localEmailDraft = 'new@example.org';
+    component.socialLoginPassword = 'old-password';
+    component.submitAccountAction();
+    expect(userService.requestAccountEmailChange).toHaveBeenCalledOnceWith('new@example.org', 'old-password');
+    expect(userService.finishSocialLoginSecurityChange).not.toHaveBeenCalled();
   });
 
   it('reopens security automatically after Google OAuth proof without consuming the ticket', () => {
