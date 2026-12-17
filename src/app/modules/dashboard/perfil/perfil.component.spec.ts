@@ -632,7 +632,8 @@ describe('PerfilComponent', () => {
     userService.getLocalEmailProof.and.returnValue(of({email: 'legacy@example.com', verified: false}));
     const fresh = TestBed.createComponent(PerfilComponent); fresh.detectChanges();
     expandSecurity(fresh);
-    expect(fresh.nativeElement.textContent).toContain('ainda não tem confirmação local comprovada');
+    expect(fresh.nativeElement.querySelector('article[aria-label="E-mail BraFurries"] .account-status--warning')?.textContent).toContain('Não verificado');
+    expect(fresh.nativeElement.querySelector('.security-status')?.textContent).toContain('E-mail a confirmar');
     expect(fresh.componentInstance.localEmailDraft).toBe('legacy@example.com');
     expect(userService.requestLocalEmailProof).not.toHaveBeenCalled();
   });
