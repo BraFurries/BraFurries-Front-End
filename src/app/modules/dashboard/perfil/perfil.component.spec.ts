@@ -41,7 +41,7 @@ describe('PerfilComponent', () => {
       'enableDiscordLogin', 'finishSocialLoginSecurityChange',
       'getLocalEmailProof', 'requestLocalEmailProof',
       'beginGoogleLoginProof', 'openGoogleReactivationOAuth', 'enableGoogleLogin',
-      'connectGoogleLogin'
+      'connectGoogleLogin', 'forgotPassword'
     ]);
     userService.getSocialLogins.and.returnValue(of([]));
     userService.getLocalEmailProof.and.returnValue(of({email: 'luna@example.com', verified: true}));
@@ -83,12 +83,44 @@ describe('PerfilComponent', () => {
     expect(root.textContent).toContain('E-mail verificado');
     expandSecurity();
     expect(root.querySelector('.security-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(root.querySelector('#social-login-password')).toBeNull();
+    component.openAccountAction('google-connect');
+    fixture.detectChanges();
     expect(root.querySelector('#social-login-password')).toBeTruthy();
     component.socialLoginPassword = 'local-password';
-    (root.querySelector('.security-toggle') as HTMLButtonElement).click();
+    component.cancelAccountAction();
     fixture.detectChanges();
     expect(component.socialLoginPassword).toBe('');
     expect(root.querySelector('#social-login-password')).toBeNull();
+  });
+
+  it('requests a password only when the user chooses to disable login', () => {
+    component.socialLogins = [{identityId: 15, provider: 'google', loginEnabled: true}];
+    expandSecurity();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('input[type=password]')).toBeNull();
+    const action = Array.from(root.querySelectorAll('button')).find(b => b.textContent?.includes('Desativar login'))!;
+    action.click();
+    fixture.detectChanges();
+    expect(root.querySelector('dialog[open] input[type=password]')).toBeTruthy();
+    expect(userService.disableSocialLogin).not.toHaveBeenCalled();
+    component.socialLoginPassword = 'secret';
+    component.cancelAccountAction();
+    fixture.detectChanges();
+    expect(component.socialLoginPassword).toBe('');
+    expect(root.querySelector('input[type=password]')).toBeNull();
+  });
+
+  it('sends a reset link only after explicit confirmation and only to the verified local email', () => {
+    userService.forgotPassword.and.returnValue(of({message: 'ok'}));
+    expandSecurity();
+    component.openAccountAction('reset');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[type=password]')).toBeNull();
+    expect(userService.forgotPassword).not.toHaveBeenCalled();
+    component.submitAccountAction();
+    expect(userService.forgotPassword).toHaveBeenCalledOnceWith('luna@example.com');
+    expect(component.accountAction).toBeNull();
   });
 
   it('reopens security automatically after Google OAuth proof without consuming the ticket', () => {
