@@ -53,7 +53,7 @@ export interface MemberCommunityContextResponse {
     vip: boolean | null; partner: boolean | null;
   };
   progression: { state: MemberDataState; recordCount: number; level: number | null; totalXp: number | null };
-  economy: { state: MemberDataState; recordCount: number; balance: number | null; currencyPrefix?: string | null };
+  economy: { state: MemberDataState; recordCount: number; balance: number | null; currencyPrefix?: string | null; currencyName?: string | null };
   inventory: MemberInventoryItem[];
   moderation: { totalWarnings: number; activeWarnings: number; totalBans: number; activeBans: number };
 }
