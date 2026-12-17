@@ -73,7 +73,7 @@
             </span>
             <span class="min-w-0 flex-1 text-left">
               <span class="block font-amaranth text-xl font-bold text-braDark">Conta e acesso</span>
-              <span class="block text-sm text-gray-600">E-mail, senha e contas conectadas</span>
+              <span *ngIf="!securityExpanded" class="block text-sm text-gray-600">E-mail, senha e contas conectadas</span>
             </span>
             <span *ngIf="localEmailProof as proof" class="security-status justify-self-start rounded-lg bg-green-50 px-2 py-1 text-xs font-semibold leading-tight text-green-800" [class.security-status-warning]="!proof.verified">{{ proof.verified ? 'E-mail verificado' : 'E-mail a confirmar' }}</span>
             <span *ngIf="!localEmailProof && localEmailProofError" class="security-status security-status-warning justify-self-start rounded-lg bg-green-50 px-2 py-1 text-xs font-semibold leading-tight text-green-800">Verificação indisponível</span>
@@ -184,73 +184,118 @@
         </div>
       </section>
 
-          <div class="security-columns grid items-start gap-3.5">
-            <div class="grid min-w-0 gap-3">
-              <h3 class="font-amaranth text-lg font-bold text-braDark">Dados de acesso</h3>
-              <p *ngIf="localEmailProofLoading" class="text-sm text-gray-500">Consultando e-mail...</p>
-              <div *ngIf="localEmailProof as proof" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
-                <div class="min-w-0">
-                  <p class="text-sm font-bold">E-mail BraFurries</p>
-                  <p class="mt-1 break-all text-sm text-gray-600">{{ proof.email || 'Não informado' }}</p>
-                  <p *ngIf="!proof.verified" class="mt-1 text-xs text-amber-800">Seu e-mail ainda não tem confirmação local comprovada.</p>
-                </div>
-                <button *ngIf="!proof.verified || proof.credentialChangesAvailable" type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" (click)="openAccountAction('email')">{{ proof.verified ? 'Alterar e-mail' : 'Alterar ou confirmar e-mail' }}</button>
-              </div>
-              <p *ngIf="localEmailProofError" role="alert" class="text-sm text-red-700">{{ localEmailProofError }}</p>
-              <div *ngIf="localEmailProof?.credentialChangesAvailable || (localEmailProof?.verified && localEmailProof?.email)" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
-                <div><p class="text-sm font-bold">Senha</p><p class="mt-1 text-xs text-gray-600">Senha de acesso BraFurries</p></div>
-                <button type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" (click)="openAccountAction(localEmailProof?.credentialChangesAvailable ? 'password-verify' : 'reset')">{{ localEmailProof?.credentialChangesAvailable ? 'Alterar senha' : 'Redefinir senha' }}</button>
-              </div>
-              <p *ngIf="credentialSuccess" role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ credentialSuccess }}</p>
-              <p *ngIf="passwordResetSuccess" role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ passwordResetSuccess }}</p>
-            </div>
-            <div class="grid min-w-0 gap-3">
-              <h3 class="font-amaranth text-lg font-bold text-braDark">Contas conectadas</h3>
-        <p *ngIf="socialLoginsLoading" class="text-sm text-gray-500">Consultando métodos de acesso...</p>
-        <p *ngIf="socialLoginsError" role="alert" class="text-sm font-semibold text-red-700">{{ socialLoginsError }}</p>
-        <div *ngFor="let identity of socialLogins" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
-          <div class="min-w-0 text-sm">
-            <strong>{{ identity.provider === 'discord' ? 'Discord' : 'Google' }}</strong>
-            <span class="block mt-1" [class.text-green-700]="identity.loginEnabled" [class.text-gray-500]="!identity.loginEnabled">
-              {{ identity.loginEnabled ? 'Login habilitado' : 'Login desativado · vínculo preservado' }}
+          <ng-template #accountProviderIcon let-provider>
+            <span class="account-icon" [class.account-icon--google]="provider === 'google'" [class.account-icon--discord]="provider === 'discord'" aria-hidden="true">
+              <svg *ngIf="provider === 'google'" viewBox="0 0 48 48" class="h-5 w-5">
+                <path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.43h11.02a9.41 9.41 0 0 1-4.09 6.18v5.15h6.62c3.87-3.56 6.06-8.8 6.06-14.84z"/>
+                <path fill="#34A853" d="M24 44c5.51 0 10.13-1.83 13.55-4.7l-6.62-5.15c-1.83 1.23-4.18 1.96-6.93 1.96-5.33 0-9.85-3.6-11.47-8.44H5.7v5.31A20 20 0 0 0 24 44z"/>
+                <path fill="#FBBC05" d="M12.53 27.67a12 12 0 0 1 0-7.34v-5.31H5.7a20 20 0 0 0 0 17.96l6.83-5.31z"/>
+                <path fill="#EA4335" d="M24 11.89c3 0 5.68 1.03 7.79 3.07l5.83-5.83A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 15.02l6.83 5.31C14.15 15.49 18.67 11.89 24 11.89z"/>
+              </svg>
+              <svg *ngIf="provider === 'discord'" viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5">
+                <path d="M20.3 5.4a19 19 0 0 0-4.7-1.5l-.6 1.2a17 17 0 0 0-5.9 0l-.6-1.2a19 19 0 0 0-4.8 1.5C.7 9.8-.2 14.1.3 18.3a19 19 0 0 0 5.8 2.9l1.3-2.1-1.9-.9.5-.4a16.2 16.2 0 0 0 12 0l.5.4-1.9.9 1.3 2.1a19 19 0 0 0 5.8-2.9c.6-4.9-.7-9.1-3.4-12.9ZM8.2 15.8c-1.2 0-2.1-1-2.1-2.2 0-1.3.9-2.3 2.1-2.3s2.1 1 2.1 2.3c0 1.2-.9 2.2-2.1 2.2Zm7.6 0c-1.2 0-2.1-1-2.1-2.2 0-1.3.9-2.3 2.1-2.3s2.1 1 2.1 2.3c0 1.2-.9 2.2-2.1 2.2Z"/>
+              </svg>
             </span>
-          </div>
-          <button *ngIf="identity.loginEnabled" type="button" (click)="openAccountAction('disable', identity)"
-                  [disabled]="socialLoginChanging"
-                  class="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50 max-w-full break-words">
-            {{ socialLoginChanging ? 'Alterando...' : 'Desativar login' }}
-          </button>
-          <button *ngIf="!identity.loginEnabled && identity.provider === 'google' && !googleLoginTicket"
-                  type="button" (click)="startGoogleLoginReactivation()"
-                  [disabled]="googleLoginStarting || socialLoginChanging"
-                  class="rounded-lg bg-braPurple px-3 py-2 text-xs font-bold text-white disabled:opacity-50 max-w-full break-words">
-            {{ googleLoginStarting ? 'Abrindo Google...' : 'Comprovar Google para reativar' }}
-          </button>
-          <button *ngIf="!identity.loginEnabled && identity.provider === 'discord' && !discordLinkPreview"
-                  type="button" (click)="startDiscordLink()" [disabled]="discordLinkStarting || socialLoginChanging"
-                  class="rounded-lg bg-[#5865F2] px-3 py-2 text-xs font-bold text-white disabled:opacity-50 max-w-full break-words">
-            Comprovar Discord para reativar
-          </button>
-          <button *ngIf="identity.provider === 'google' && identity.canUnlink" type="button" (click)="openAccountAction('unlink', identity)"
-                  [disabled]="accountActionBusy" class="min-h-11 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">Desvincular Google</button>
-          <p *ngIf="identity.provider === 'google' && identity.canUnlink === false" class="w-full text-xs text-gray-600">Para desvincular o Google, confirme um e-mail BraFurries de outro domínio.</p>
-          <p *ngIf="identity.provider === 'discord'" class="w-full text-xs text-gray-600">O vínculo Discord é permanente. Você pode desativar o login sem perder o histórico.</p>
-        </div>
+          </ng-template>
 
-              <div *ngIf="!socialLoginsLoading && !socialLoginsError && !hasSocialLogin('google') && !googleLoginTicket" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
-                <div><p class="text-sm font-bold">Google</p><p class="mt-1 text-xs text-gray-600">Não conectado</p></div>
-                <button type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" [disabled]="googleLoginStarting || socialLoginChanging" (click)="startGoogleConnection()">{{ googleLoginStarting ? 'Abrindo Google...' : 'Conectar Google a esta conta' }}</button>
+          <p *ngIf="localEmailProofLoading" role="status" class="text-sm text-gray-500">Consultando e-mail...</p>
+          <p *ngIf="localEmailProofError" role="alert" class="text-sm text-red-700">{{ localEmailProofError }}</p>
+          <p *ngIf="socialLoginsLoading" role="status" class="text-sm text-gray-500">Consultando métodos de acesso...</p>
+          <p *ngIf="socialLoginsError" role="alert" class="text-sm font-semibold text-red-700">{{ socialLoginsError }}</p>
+          <p *ngIf="credentialSuccess" role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ credentialSuccess }}</p>
+          <p *ngIf="passwordResetSuccess" role="status" class="rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ passwordResetSuccess }}</p>
+
+          <div class="account-grid">
+            <article *ngIf="localEmailProof as proof" class="account-tile" aria-label="E-mail BraFurries">
+              <div class="account-tile-heading">
+                <span class="account-icon account-icon--local" aria-hidden="true">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>
+                </span>
+                <div class="account-tile-copy">
+                  <h3>E-mail BraFurries</h3>
+                  <p class="account-email">{{ proof.email || 'Não informado' }}</p>
+                  <span *ngIf="!proof.verified" class="account-status account-status--warning">A confirmar</span>
+                </div>
               </div>
-              <div *ngIf="!socialLoginsLoading && !socialLoginsError && !hasSocialLogin('discord') && !discordLinkPreview && profile?.discord?.state !== 'AVAILABLE'" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
-                <div><p class="text-sm font-bold">Discord</p><p class="mt-1 text-xs text-gray-600">Não conectado</p></div>
-                <button type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" [disabled]="discordLinkStarting || discordLinkLoading" (click)="startDiscordLink()">Conectar Discord</button>
+              <div class="account-actions" *ngIf="!proof.verified || proof.credentialChangesAvailable">
+                <button type="button" class="account-button" (click)="openAccountAction('email')">{{ proof.verified ? 'Alterar e-mail' : 'Alterar ou confirmar e-mail' }}</button>
               </div>
-              <div *ngIf="!socialLoginsLoading && !socialLoginsError && !hasSocialLogin('discord') && !discordLinkPreview && profile?.discord?.state === 'AVAILABLE'" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
-                <div class="min-w-0"><p class="text-sm font-bold">Discord</p><p class="mt-1 text-xs text-gray-600">Vínculo registrado. Confirme o mesmo Discord para gerenciar seu login.</p></div>
-                <button type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" [disabled]="discordLinkStarting || discordLinkLoading" (click)="startDiscordLink()">Confirmar Discord</button>
+            </article>
+
+            <article *ngIf="localEmailProof?.credentialChangesAvailable || (localEmailProof?.verified && localEmailProof?.email)" class="account-tile" aria-label="Senha">
+              <div class="account-tile-heading">
+                <span class="account-icon account-icon--local" aria-hidden="true">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+                </span>
+                <div class="account-tile-copy">
+                  <h3>Senha de acesso</h3>
+                </div>
               </div>
-              <p class="text-xs text-gray-600">Desativar um login não apaga seu vínculo comunitário, permissões ou histórico.</p>
-            </div>
+              <div class="account-actions">
+                <button type="button" class="account-button" (click)="openAccountAction(localEmailProof?.credentialChangesAvailable ? 'password-verify' : 'reset')">{{ localEmailProof?.credentialChangesAvailable ? 'Alterar senha' : 'Redefinir senha' }}</button>
+              </div>
+            </article>
+
+            <ng-container *ngFor="let provider of ['google', 'discord']">
+              <ng-container *ngFor="let identity of socialLogins">
+                <article *ngIf="identity.provider === provider" class="account-tile" [attr.aria-label]="provider === 'discord' ? 'Discord' : 'Google'">
+                  <div class="account-tile-heading">
+                    <ng-container *ngTemplateOutlet="accountProviderIcon; context: {$implicit: identity.provider}"></ng-container>
+                    <div class="account-tile-copy">
+                      <h3>{{ identity.provider === 'discord' ? 'Discord' : 'Google' }}</h3>
+                      <span class="account-status" [class.account-status--active]="identity.loginEnabled">{{ identity.loginEnabled ? 'Login habilitado' : 'Login desativado' }}</span>
+                    </div>
+                  </div>
+                  <div class="account-actions">
+                    <button *ngIf="identity.loginEnabled" type="button" (click)="openAccountAction('disable', identity)"
+                            [disabled]="socialLoginChanging" class="account-button account-button--quiet"
+                            [attr.aria-label]="'Desativar login com ' + (identity.provider === 'discord' ? 'Discord' : 'Google')">
+                      {{ socialLoginChanging ? 'Alterando...' : 'Desativar login' }}
+                    </button>
+                    <button *ngIf="!identity.loginEnabled && identity.provider === 'google' && !googleLoginTicket"
+                            type="button" (click)="startGoogleLoginReactivation()" [disabled]="googleLoginStarting || socialLoginChanging"
+                            class="account-button" aria-label="Reativar login com Google">
+                      {{ googleLoginStarting ? 'Abrindo Google...' : 'Reativar login' }}
+                    </button>
+                    <button *ngIf="!identity.loginEnabled && identity.provider === 'discord' && !discordLinkPreview"
+                            type="button" (click)="startDiscordLink()" [disabled]="discordLinkStarting || socialLoginChanging"
+                            class="account-button" aria-label="Reativar login com Discord">Reativar login</button>
+                    <button *ngIf="identity.provider === 'google' && identity.canUnlink" type="button" (click)="openAccountAction('unlink', identity)"
+                            [disabled]="accountActionBusy" class="account-button account-button--danger">Desvincular Google</button>
+                  </div>
+                  <details *ngIf="identity.provider === 'google' && identity.canUnlink === false" class="account-disclosure">
+                    <summary>Por que não desvincular?</summary>
+                    <p>Para desvincular o Google, confirme um e-mail BraFurries de outro domínio.</p>
+                  </details>
+                  <details *ngIf="identity.provider === 'discord'" class="account-disclosure">
+                    <summary>Vínculo permanente</summary>
+                    <p>Desativar o login não apaga seu vínculo comunitário, permissões ou histórico.</p>
+                  </details>
+                </article>
+              </ng-container>
+
+              <article *ngIf="provider === 'google' && !socialLoginsLoading && !socialLoginsError && !hasSocialLogin('google') && !googleLoginTicket" class="account-tile" aria-label="Google">
+                <div class="account-tile-heading">
+                  <ng-container *ngTemplateOutlet="accountProviderIcon; context: {$implicit: 'google'}"></ng-container>
+                  <div class="account-tile-copy"><h3>Google</h3><span class="account-status">Não conectado</span></div>
+                </div>
+                <div class="account-actions">
+                  <button type="button" class="account-button" [disabled]="googleLoginStarting || socialLoginChanging" (click)="startGoogleConnection()" aria-label="Conectar Google a esta conta">{{ googleLoginStarting ? 'Abrindo Google...' : 'Conectar Google' }}</button>
+                </div>
+              </article>
+              <article *ngIf="provider === 'discord' && !socialLoginsLoading && !socialLoginsError && !hasSocialLogin('discord') && !discordLinkPreview" class="account-tile" aria-label="Discord">
+                <div class="account-tile-heading">
+                  <ng-container *ngTemplateOutlet="accountProviderIcon; context: {$implicit: 'discord'}"></ng-container>
+                  <div class="account-tile-copy">
+                    <h3>Discord</h3>
+                    <span class="account-status" [class.account-status--warning]="profile?.discord?.state === 'AVAILABLE'">{{ profile?.discord?.state === 'AVAILABLE' ? 'Login a confirmar' : 'Não conectado' }}</span>
+                  </div>
+                </div>
+                <div class="account-actions">
+                  <button type="button" class="account-button" [disabled]="discordLinkStarting || discordLinkLoading" (click)="startDiscordLink()">{{ profile?.discord?.state === 'AVAILABLE' ? 'Confirmar Discord' : 'Conectar Discord' }}</button>
+                </div>
+              </article>
+            </ng-container>
           </div>
           </ng-container>
         </div>

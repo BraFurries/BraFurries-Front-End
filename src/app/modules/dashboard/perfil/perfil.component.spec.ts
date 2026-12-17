@@ -101,7 +101,9 @@ describe('PerfilComponent', () => {
     ];
     expandSecurity();
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.textContent).toContain('confirme um e-mail BraFurries de outro domínio');
+    const googleDisclosure = root.querySelector<HTMLDetailsElement>('article[aria-label="Google"] details')!;
+    expect(googleDisclosure.open).toBeFalse();
+    expect(googleDisclosure.textContent).toContain('confirme um e-mail BraFurries de outro domínio');
     expect(root.textContent).not.toContain('Desvincular Google');
     expect(root.textContent).not.toContain('Desvincular Discord');
     component.socialLogins = [
@@ -112,6 +114,19 @@ describe('PerfilComponent', () => {
     expect(root.textContent).toContain('Desvincular Google');
     expect(root.textContent).not.toContain('Desvincular Discord');
     expect(root.querySelector('input[type=password]')).toBeNull();
+  });
+
+  it('presents the four access controls in stable order without password fields', () => {
+    component.socialLogins = [
+      {identityId: 16, provider: 'discord', loginEnabled: true},
+      {identityId: 15, provider: 'google', loginEnabled: true}
+    ];
+    expandSecurity();
+    const root = fixture.nativeElement as HTMLElement;
+    const tiles = Array.from(root.querySelectorAll('.account-grid .account-tile'));
+    expect(tiles.map(tile => tile.getAttribute('aria-label'))).toEqual(['E-mail BraFurries', 'Senha', 'Google', 'Discord']);
+    expect(root.querySelector('.account-grid input')).toBeNull();
+    expect(root.querySelector('article[aria-label="Discord"] details[open]')).toBeNull();
   });
 
   it('requests a password only when the user chooses to disable login', () => {
@@ -650,7 +665,7 @@ describe('PerfilComponent', () => {
   it('offers initial Google connection without starting another registration', () => {
     component.socialLogins = [];
     expandSecurity();
-    expect(fixture.nativeElement.textContent).toContain('Conectar Google a esta conta');
+    expect(fixture.nativeElement.querySelector('button[aria-label="Conectar Google a esta conta"]')).toBeTruthy();
     userService.beginGoogleLoginProof.and.returnValue(of({ticket: 'new-google-ticket'}));
     component.startGoogleConnection();
     expect(userService.beginGoogleLoginProof).toHaveBeenCalledTimes(1);
@@ -678,7 +693,7 @@ describe('PerfilComponent', () => {
   it('does not offer initial Google connection over an existing disabled identity', () => {
     component.socialLogins = [{identityId: 19, provider: 'google', loginEnabled: false}];
     expandSecurity();
-    expect(fixture.nativeElement.textContent).not.toContain('Conectar Google a esta conta');
+    expect(fixture.nativeElement.querySelector('button[aria-label="Conectar Google a esta conta"]')).toBeNull();
     component.startGoogleConnection();
     expect(userService.beginGoogleLoginProof).not.toHaveBeenCalled();
   });
