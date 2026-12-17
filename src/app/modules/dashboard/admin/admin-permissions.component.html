@@ -1,11 +1,16 @@
-<section class="mx-auto max-w-6xl space-y-6 pb-6">
-  <header>
+<section class="mx-auto min-w-0 max-w-6xl space-y-3 pb-6">
+  <header class="rounded-xl border border-gray-200 bg-white px-4 py-3">
     <p class="text-xs font-bold uppercase tracking-widest text-braPurple">Administração · BraFurries</p>
-    <h1 class="mt-2 font-amaranth text-3xl font-bold text-braDark">Permissões de acesso</h1>
-    <p class="mt-2 max-w-3xl text-sm text-gray-600">
-      Autorize pessoas e cargos por área administrativa. As permissões financeiras e de parcerias
-      são independentes e validadas pela API.
-    </p>
+    <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
+      <h1 class="font-amaranth text-xl font-bold text-braDark md:text-2xl">Permissões de acesso</h1>
+      <nav *ngIf="!loading && access?.owner" class="grid w-full grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 sm:w-auto sm:min-w-[320px]" aria-label="Conceder acesso a">
+        <button *ngFor="let tab of viewTabs" type="button" (click)="selectView(tab.key)" [attr.aria-pressed]="view === tab.key"
+          [ngClass]="view === tab.key ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600 hover:text-braPurple'"
+          class="min-h-11 rounded-md px-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple">
+          {{ tab.label }}
+        </button>
+      </nav>
+    </div>
   </header>
 
   <p *ngIf="loading" role="status" class="rounded-xl bg-white p-5 text-gray-600">Verificando autorização administrativa...</p>
@@ -13,147 +18,132 @@
   <p *ngIf="successMessage" role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ successMessage }}</p>
 
   <div *ngIf="!loading && (!access?.enabled || !access?.owner)"
-       class="rounded-2xl border border-gray-200 bg-white p-6 text-gray-600" role="alert">
+       class="rounded-xl border border-gray-200 bg-white p-6 text-gray-600" role="alert">
     Somente o proprietário autorizado pode gerenciar permissões administrativas.
   </div>
 
   <ng-container *ngIf="!loading && access?.owner">
-    <div class="rounded-2xl border border-braPurple/20 bg-purple-50 p-5 text-sm text-braDark">
-      <strong>Controle exclusivo do proprietário.</strong>
-      Cada pessoa precisa ser aprovada por você <strong>e</strong> possuir um cargo interno ativo da BraFurries
-      com a permissão correspondente. Administrar uma Community ou receber um cargo isoladamente não dá acesso.
-    </div>
+    <p class="px-2 text-sm text-gray-600">
+      Controle exclusivo do proprietário. Para ter acesso, a pessoa precisa ser aprovada por você <strong>e</strong>
+      ter um cargo interno ativo com a permissão correspondente. Ser administrador de uma comunidade ou ter um cargo, sozinho, não basta.
+      As alterações são aplicadas assim que você muda um interruptor.
+    </p>
+    <p *ngIf="loadingOwnerData" role="status" class="px-2 text-sm text-gray-500">Atualizando pessoas e cargos autorizados...</p>
 
-    <div *ngIf="loadingOwnerData" role="status" class="text-sm text-gray-500">
-      Atualizando pessoas e cargos autorizados...
-    </div>
-
-    <div class="grid gap-6 xl:grid-cols-2">
-      <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div>
-          <h2 class="font-amaranth text-2xl font-bold text-braDark">1. Pessoas autorizadas</h2>
-          <p class="mt-1 text-sm text-gray-600">
-            Aprovação individual e limite máximo do que cada pessoa poderá fazer.
-          </p>
-        </div>
-
-        <div class="space-y-2 rounded-xl bg-gray-50 p-3">
-          <label for="commerce-person-search" class="block text-sm font-bold text-gray-700">Buscar membro</label>
-          <div class="flex flex-wrap gap-2">
-            <input id="commerce-person-search" type="search" [(ngModel)]="searchText"
-              (keyup.enter)="searchPeople()" maxlength="100"
-              placeholder="Nome do usuário da BraFurries"
-              class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm">
+    <div class="grid items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <!-- List -->
+      <div class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+        <ng-container *ngIf="view === 'people'">
+          <label for="commerce-person-search" class="block text-sm font-bold text-gray-700">Aprovar uma pessoa</label>
+          <div class="mt-1 flex gap-2">
+            <input id="commerce-person-search" type="search" [(ngModel)]="searchText" (keyup.enter)="searchPeople()" maxlength="100"
+              placeholder="Buscar membro pelo nome"
+              class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-base md:text-sm">
             <button type="button" (click)="searchPeople()" [disabled]="searching || saving"
-              class="rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
-              {{ searching ? 'Buscando...' : 'Pesquisar' }}
+              class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-50">
+              {{ searching ? 'Buscando...' : 'Buscar' }}
             </button>
           </div>
-
-          <div *ngIf="searched">
+          <div *ngIf="searched" class="mt-2">
             <p *ngIf="!searching && !candidates.length" class="text-sm text-gray-500">
               Nenhum membro elegível encontrado ou todos já estão aprovados.
             </p>
-            <div *ngIf="candidates.length" class="flex flex-wrap gap-2">
+            <div *ngIf="candidates.length" class="flex gap-2">
               <select [(ngModel)]="candidateUserId" aria-label="Pessoa para aprovação"
                 class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm">
                 <option [ngValue]="null">Selecione um membro</option>
-                <option *ngFor="let person of candidates" [ngValue]="person.userId">
-                  {{ person.name }} (ID {{ person.userId }})
-                </option>
+                <option *ngFor="let person of candidates" [ngValue]="person.userId">{{ person.name }} (ID {{ person.userId }})</option>
               </select>
-              <button type="button" (click)="approveSelected()"
-                [disabled]="saving || candidateUserId == null"
-                class="rounded-lg border border-braPurple px-3 py-2 text-sm font-bold text-braPurple disabled:opacity-50">
-                Aprovar
-              </button>
+              <button type="button" (click)="approveSelected()" [disabled]="saving || candidateUserId == null"
+                class="min-h-11 rounded-lg border border-braPurple px-3 text-sm font-bold text-braPurple disabled:opacity-50">Aprovar</button>
             </div>
           </div>
-        </div>
 
-        <label for="commerce-approved-person" class="block text-sm font-bold text-gray-700">
-          Pessoa aprovada
-        </label>
-        <select id="commerce-approved-person" [(ngModel)]="selectedPersonId"
-          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-          <option [ngValue]="null">Selecione</option>
-          <option *ngFor="let person of people" [ngValue]="person.userId">
-            {{ person.name }} (ID {{ person.userId }})
-          </option>
-        </select>
+          <h2 class="mt-4 text-xs font-bold uppercase tracking-wide text-gray-400">Pessoas autorizadas</h2>
+          <p *ngIf="!people.length" class="mt-2 text-sm text-gray-500">Nenhuma pessoa aprovada. Use a busca para começar.</p>
+          <ul class="mt-1 max-h-[55vh] overflow-y-auto">
+            <li *ngFor="let person of people" class="border-b border-gray-100 last:border-0">
+              <button type="button" (click)="selectedPersonId = person.userId" [attr.aria-pressed]="selectedPersonId === person.userId"
+                class="flex w-full items-center gap-3 rounded-lg p-2 text-left"
+                [ngClass]="selectedPersonId === person.userId ? 'bg-purple-50' : 'hover:bg-gray-50'">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-braPurple/10 font-bold text-braPurple" aria-hidden="true">{{ person.name.charAt(0).toUpperCase() }}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-bold text-braDark">{{ person.name }}</span>
+                  <span class="block text-xs text-gray-500">{{ grantedCount(person.permissions) }} de {{ permissionDefinitions.length }} permissões</span>
+                </span>
+              </button>
+            </li>
+          </ul>
+        </ng-container>
 
-        <div *ngIf="selectedPerson as person" class="space-y-3">
-          <div class="flex items-center justify-between gap-3">
-            <h3 class="font-bold text-braDark">{{ person.name }}</h3>
-            <button type="button" (click)="removePerson(person)" [disabled]="saving"
-              class="rounded-lg px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
-              Revogar acesso
-            </button>
-          </div>
-          <p class="text-xs text-gray-500">
-            Os itens marcados são o limite máximo da pessoa. A permissão do cargo também é obrigatória.
-          </p>
-          <ng-container *ngFor="let group of permissionGroups">
-          <h4 class="mt-4 text-xs font-bold uppercase tracking-wider text-braPurple">{{ group.label }}</h4>
-          <label *ngFor="let permission of group.permissions"
-            class="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 p-3">
-            <input type="checkbox" class="mt-1 accent-braPurple"
-              [checked]="person.permissions.includes(permission.code)"
-              [disabled]="saving"
-              (change)="changePersonPermission(person, permission.code, $any($event.target).checked)">
-            <span>
-              <span class="block text-sm font-bold text-braDark">{{ permission.label }}</span>
-              <span class="block text-xs text-gray-500">{{ permission.description }}</span>
-            </span>
-          </label>
+        <ng-container *ngIf="view === 'roles'">
+          <h2 class="text-xs font-bold uppercase tracking-wide text-gray-400">Cargos do Time</h2>
+          <p *ngIf="!roles.length" class="mt-2 text-sm text-gray-500">Nenhum cargo interno cadastrado na BraFurries.</p>
+          <ul class="mt-1 max-h-[65vh] overflow-y-auto">
+            <li *ngFor="let role of roles" class="border-b border-gray-100 last:border-0">
+              <button type="button" (click)="selectedRoleId = role.roleId" [attr.aria-pressed]="selectedRoleId === role.roleId"
+                class="flex w-full items-center gap-3 rounded-lg p-2 text-left"
+                [ngClass]="selectedRoleId === role.roleId ? 'bg-purple-50' : 'hover:bg-gray-50'">
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-bold text-braDark">{{ role.name }}</span>
+                  <span class="block text-xs text-gray-500">{{ grantedCount(role.permissions) }} de {{ permissionDefinitions.length }} permissões</span>
+                </span>
+                <span *ngIf="!role.active" class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">Inativo</span>
+              </button>
+            </li>
+          </ul>
+        </ng-container>
+      </div>
+
+      <!-- Permissions -->
+      <div class="min-w-0 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <ng-container *ngIf="view === 'people'">
+          <p *ngIf="!selectedPerson" class="py-10 text-center text-sm text-gray-500">Selecione uma pessoa para ver as permissões.</p>
+          <ng-container *ngIf="selectedPerson as person">
+            <div class="flex items-start justify-between gap-3">
+              <h2 class="break-words font-amaranth text-xl font-bold text-braDark">{{ person.name }}</h2>
+              <button type="button" (click)="removePerson(person)" [disabled]="saving"
+                class="min-h-11 shrink-0 rounded-lg px-3 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">Revogar acesso</button>
+            </div>
+            <p class="mt-1 text-sm text-gray-600">O que está ligado é o limite máximo desta pessoa. A permissão do cargo também é necessária.</p>
+            <fieldset *ngFor="let group of permissionGroups" class="mt-4">
+              <legend class="text-xs font-bold uppercase tracking-wide text-gray-400">{{ group.label }}</legend>
+              <label *ngFor="let permission of group.permissions" class="flex cursor-pointer items-center gap-3 border-b border-gray-100 py-3 last:border-0">
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-bold text-braDark">{{ permission.label }}</span>
+                  <span class="mt-0.5 block text-xs text-gray-500">{{ permission.description }}</span>
+                </span>
+                <input type="checkbox" role="switch" class="peer sr-only"
+                  [checked]="person.permissions.includes(permission.code)" [disabled]="saving"
+                  (change)="changePersonPermission(person, permission.code, $any($event.target).checked)">
+                <span aria-hidden="true" class="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-braPurple peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-braPurple peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"></span>
+              </label>
+            </fieldset>
           </ng-container>
-        </div>
-        <p *ngIf="!people.length" class="text-sm text-gray-500">
-          Nenhuma pessoa aprovada. Use a pesquisa para começar.
-        </p>
-      </section>
+        </ng-container>
 
-      <section class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div>
-          <h2 class="font-amaranth text-2xl font-bold text-braDark">2. Cargos do Time</h2>
-          <p class="mt-1 text-sm text-gray-600">
-            Permissões disponíveis para os membros de cada cargo interno da BraFurries,
-            respeitando os limites individuais aprovados.
-          </p>
-        </div>
-
-        <label for="commerce-role" class="block text-sm font-bold text-gray-700">Cargo interno</label>
-        <select id="commerce-role" [(ngModel)]="selectedRoleId"
-          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
-          <option [ngValue]="null">Selecione um cargo</option>
-          <option *ngFor="let role of roles" [ngValue]="role.roleId">
-            {{ role.name }}{{ role.active ? '' : ' (inativo)' }}
-          </option>
-        </select>
-
-        <div *ngIf="selectedRole as role" class="space-y-3">
-          <p class="text-xs text-gray-500">
-            Um cargo inativo não concede acesso. Alterar essas permissões não afeta os poderes normais dos Times.
-          </p>
-          <ng-container *ngFor="let group of permissionGroups">
-          <h4 class="mt-4 text-xs font-bold uppercase tracking-wider text-braPurple">{{ group.label }}</h4>
-          <label *ngFor="let permission of group.permissions"
-            class="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 p-3">
-            <input type="checkbox" class="mt-1 accent-braPurple"
-              [checked]="role.permissions.includes(permission.code)"
-              [disabled]="saving"
-              (change)="changeRolePermission(role, permission.code, $any($event.target).checked)">
-            <span>
-              <span class="block text-sm font-bold text-braDark">{{ permission.label }}</span>
-              <span class="block text-xs text-gray-500">{{ permission.description }}</span>
-            </span>
-          </label>
+        <ng-container *ngIf="view === 'roles'">
+          <p *ngIf="!selectedRole" class="py-10 text-center text-sm text-gray-500">Selecione um cargo para ver as permissões.</p>
+          <ng-container *ngIf="selectedRole as role">
+            <h2 class="break-words font-amaranth text-xl font-bold text-braDark">{{ role.name }}</h2>
+            <p class="mt-1 text-sm text-gray-600">Vale para todos que ocupam este cargo, dentro do limite de cada pessoa. Não altera os poderes normais dos Times.</p>
+            <p *ngIf="!role.active" class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Cargo inativo: não concede acesso enquanto estiver inativo.</p>
+            <fieldset *ngFor="let group of permissionGroups" class="mt-4">
+              <legend class="text-xs font-bold uppercase tracking-wide text-gray-400">{{ group.label }}</legend>
+              <label *ngFor="let permission of group.permissions" class="flex cursor-pointer items-center gap-3 border-b border-gray-100 py-3 last:border-0">
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-bold text-braDark">{{ permission.label }}</span>
+                  <span class="mt-0.5 block text-xs text-gray-500">{{ permission.description }}</span>
+                </span>
+                <input type="checkbox" role="switch" class="peer sr-only"
+                  [checked]="role.permissions.includes(permission.code)" [disabled]="saving"
+                  (change)="changeRolePermission(role, permission.code, $any($event.target).checked)">
+                <span aria-hidden="true" class="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-braPurple peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-braPurple peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"></span>
+              </label>
+            </fieldset>
           </ng-container>
-        </div>
-        <p *ngIf="!roles.length" class="text-sm text-gray-500">
-          Nenhum cargo interno cadastrado na BraFurries.
-        </p>
-      </section>
+        </ng-container>
+      </div>
     </div>
   </ng-container>
 </section>
