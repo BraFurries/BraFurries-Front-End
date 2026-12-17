@@ -231,7 +231,7 @@
                   class="rounded-lg bg-[#5865F2] px-3 py-2 text-xs font-bold text-white disabled:opacity-50 max-w-full break-words">
             Comprovar Discord para reativar
           </button>
-          <button *ngIf="identity.canUnlink" type="button" (click)="openAccountAction('unlink', identity)"
+          <button *ngIf="identity.provider === 'google' && identity.canUnlink" type="button" (click)="openAccountAction('unlink', identity)"
                   [disabled]="accountActionBusy" class="min-h-11 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">Desvincular Google</button>
           <p *ngIf="identity.provider === 'google' && identity.canUnlink === false" class="w-full text-xs text-gray-600">Para desvincular o Google, confirme um e-mail BraFurries de outro domínio.</p>
           <p *ngIf="identity.provider === 'discord'" class="w-full text-xs text-gray-600">O vínculo Discord é permanente. Você pode desativar o login sem perder o histórico.</p>
@@ -245,8 +245,9 @@
                 <div><p class="text-sm font-bold">Discord</p><p class="mt-1 text-xs text-gray-600">Não conectado</p></div>
                 <button type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" [disabled]="discordLinkStarting || discordLinkLoading" (click)="startDiscordLink()">Conectar Discord</button>
               </div>
-              <div *ngIf="!socialLoginsLoading && !hasSocialLogin('discord') && profile?.discord?.state === 'AVAILABLE'" class="rounded-xl border border-gray-200 p-3">
-                <p class="text-sm font-bold">Discord</p><p class="mt-1 text-xs text-gray-600">Vínculo comunitário registrado; nenhum login OAuth gerenciável.</p>
+              <div *ngIf="!socialLoginsLoading && !socialLoginsError && !hasSocialLogin('discord') && !discordLinkPreview && profile?.discord?.state === 'AVAILABLE'" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-3">
+                <div class="min-w-0"><p class="text-sm font-bold">Discord</p><p class="mt-1 text-xs text-gray-600">Vínculo registrado. Confirme o mesmo Discord para gerenciar seu login.</p></div>
+                <button type="button" class="min-h-11 rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-bold text-braPurple hover:bg-purple-50 disabled:opacity-50" [disabled]="discordLinkStarting || discordLinkLoading" (click)="startDiscordLink()">Confirmar Discord</button>
               </div>
               <p class="text-xs text-gray-600">Desativar um login não apaga seu vínculo comunitário, permissões ou histórico.</p>
             </div>

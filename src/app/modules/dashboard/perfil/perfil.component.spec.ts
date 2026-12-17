@@ -94,6 +94,26 @@ describe('PerfilComponent', () => {
     expect(root.querySelector('#social-login-password')).toBeNull();
   });
 
+  it('only offers Google unlink when the API permits it and never offers Discord unlink', () => {
+    component.socialLogins = [
+      {identityId: 15, provider: 'google', loginEnabled: true, canUnlink: false},
+      {identityId: 16, provider: 'discord', loginEnabled: true, canUnlink: false}
+    ];
+    expandSecurity();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('confirme um e-mail BraFurries de outro domínio');
+    expect(root.textContent).not.toContain('Desvincular Google');
+    expect(root.textContent).not.toContain('Desvincular Discord');
+    component.socialLogins = [
+      {identityId: 15, provider: 'google', loginEnabled: true, canUnlink: true},
+      {identityId: 16, provider: 'discord', loginEnabled: true, canUnlink: false}
+    ];
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Desvincular Google');
+    expect(root.textContent).not.toContain('Desvincular Discord');
+    expect(root.querySelector('input[type=password]')).toBeNull();
+  });
+
   it('requests a password only when the user chooses to disable login', () => {
     component.socialLogins = [{identityId: 15, provider: 'google', loginEnabled: true}];
     expandSecurity();
