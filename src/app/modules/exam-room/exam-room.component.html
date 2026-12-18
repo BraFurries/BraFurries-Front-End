@@ -84,8 +84,8 @@
   </ng-container>
 
   <!-- Not running -->
-  <section *ngIf="!session" class="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-4 py-8">
-   <div class="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm sm:p-10">
+  <section *ngIf="!session" class="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-8">
+   <div class="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm sm:p-8">
     <img src="assets/images/logo-Brafurries/brafurries-sticker-low.avif" alt="BraFurries" class="mx-auto mb-5 h-16 w-16 object-contain" draggable="false">
     <p *ngIf="loading" role="status" class="text-sm text-gray-500">Carregando prova...</p>
 
@@ -97,15 +97,29 @@
 
     <ng-container *ngIf="!loading && !ended">
       <ng-container *ngIf="exam as current">
-        <h1 class="font-amaranth text-2xl font-bold">{{ current.publicName }}</h1>
-        <p *ngIf="current.maxAttempts != null" class="mt-2 text-sm text-gray-500">{{ current.attemptsUsed }} de {{ current.maxAttempts }} tentativas utilizadas</p>
+        <p *ngIf="current.processTitle" class="text-xs font-bold uppercase tracking-wide text-braPurple">{{ current.processTitle }}</p>
+        <h1 class="mt-1 font-amaranth text-2xl font-bold">{{ current.publicName }}</h1>
+        <p *ngIf="!canStartOrResume && current.maxAttempts != null" class="mt-2 text-sm text-gray-500">{{ current.attemptsUsed }} de {{ current.maxAttempts }} tentativas utilizadas</p>
+
+        <dl *ngIf="canStartOrResume" class="mt-5 grid grid-cols-2 gap-3 text-left">
+          <div *ngIf="durationLabel" class="rounded-xl bg-gray-50 p-3">
+            <dt class="text-xs text-gray-500">Tempo de prova</dt>
+            <dd class="mt-0.5 font-amaranth text-lg font-bold">{{ durationLabel }}</dd>
+          </div>
+          <div *ngIf="current.maxAttempts != null" class="rounded-xl bg-gray-50 p-3">
+            <dt class="text-xs text-gray-500">Tentativas</dt>
+            <dd class="mt-0.5 font-amaranth text-lg font-bold">{{ current.maxAttempts }} {{ current.maxAttempts === 1 ? 'permitida' : 'permitidas' }}</dd>
+          </div>
+          <div *ngIf="deadlineLabel" class="col-span-2 rounded-xl bg-gray-50 p-3">
+            <dt class="text-xs text-gray-500">Prazo final para realizar</dt>
+            <dd class="mt-0.5 font-amaranth text-lg font-bold">{{ deadlineLabel }}</dd>
+          </div>
+        </dl>
 
         <ng-container *ngIf="canStartOrResume">
-          <ul class="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm text-gray-600">
-            <li>O tempo começa a contar assim que você iniciar e não pausa.</li>
-            <li>A prova abre em tela cheia. Permaneça nesta janela até enviar.</li>
-            <li>Cópia, colagem e menu de contexto ficam desativados.</li>
-            <li>Suas respostas são salvas automaticamente.</li>
+          <h2 class="mt-6 text-left text-sm font-bold">Regras da prova</h2>
+          <ul class="mt-2 list-disc space-y-1.5 pl-5 text-left text-sm text-gray-600">
+            <li *ngFor="let rule of rules">{{ rule }}</li>
           </ul>
           <p *ngIf="error" role="alert" class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>
           <button type="button" (click)="begin()" [disabled]="busy || loading"

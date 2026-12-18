@@ -11,6 +11,13 @@ export interface CandidateExam {
   availability?: 'AVAILABLE' | 'RESUMABLE' | 'EXHAUSTED' | 'DEADLINE_PASSED' | 'BLOCKED' | 'UNAVAILABLE';
   attemptsUsed?: number;
   maxAttempts?: number | null;
+  // Rules shown before the attempt starts; optional so an older API keeps working.
+  processTitle?: string | null;
+  timeLimitSeconds?: number | null;
+  deadlineAt?: string | null;
+  hardDeadline?: boolean | null;
+  maxFocusLosses?: number | null;
+  blockCopy?: boolean | null;
 }
 export interface ExamQuestion {
   id: string;

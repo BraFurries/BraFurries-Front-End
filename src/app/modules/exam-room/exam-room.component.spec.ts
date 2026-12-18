@@ -14,7 +14,8 @@ describe('ExamRoomComponent', () => {
   let api: jasmine.SpyObj<RecruitmentExamService>;
   let router: jasmine.SpyObj<Router>;
 
-  const exam: CandidateExam = { applicationId: 100, stageId: 501, publicName: 'Prova objetiva', blocked: false, availability: 'AVAILABLE', attemptsUsed: 0, maxAttempts: 1 };
+  const exam: CandidateExam = { applicationId: 100, stageId: 501, publicName: 'Prova objetiva', blocked: false, availability: 'AVAILABLE', attemptsUsed: 0, maxAttempts: 1,
+    processTitle: 'Seleção Staff 2026', timeLimitSeconds: 1800, deadlineAt: '2026-12-31T23:00:00Z', hardDeadline: false, maxFocusLosses: 3, blockCopy: true };
   const session: ExamSession = {
     attemptId: 800, applicationId: 100, stageId: 501, attemptNumber: 1,
     status: 'STARTED', expiresAt: new Date(Date.now() + 120000).toISOString(), serverNow: new Date().toISOString(),
@@ -59,6 +60,11 @@ describe('ExamRoomComponent', () => {
     expect(text).toContain('Prova objetiva');
     expect(text).toContain('Iniciar prova');
     expect(fixture.nativeElement.querySelector('nav, aside')).toBeNull();
+    expect(text).toContain('Seleção Staff 2026');
+    expect(text).toContain('30 minutos');
+    expect(text).toContain('Regras da prova');
+    expect(text).toContain('Ao atingir 3 saídas');
+    expect(text).not.toContain('desativados');
     expect(api.start).not.toHaveBeenCalled();
   });
 

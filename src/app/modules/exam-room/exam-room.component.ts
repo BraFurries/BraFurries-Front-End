@@ -73,6 +73,38 @@ export class ExamRoomComponent extends RecruitmentCandidateExamComponent impleme
 
   get ended(): boolean { return !this.session && !!this.submitted; }
 
+  get durationLabel(): string | null {
+    const seconds = this.exam?.timeLimitSeconds;
+    if (!seconds || seconds <= 0) return null;
+    const minutes = Math.round(seconds / 60);
+    if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return rest ? `${hours} h ${rest} min` : `${hours} ${hours === 1 ? 'hora' : 'horas'}`;
+  }
+
+  get deadlineLabel(): string | null {
+    const value = this.exam?.deadlineAt;
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  /** Rules the candidate accepts by starting; only what the stage policy actually configures. */
+  get rules(): string[] {
+    const exam = this.exam;
+    if (!exam) return [];
+    const rules: string[] = [];
+    rules.push(this.durationLabel
+      ? 'O tempo começa a contar assim que você inicia e não pausa, mesmo se você sair da página.'
+      : 'O tempo começa a contar assim que você inicia e não pausa.');
+    if (exam.maxFocusLosses != null) rules.push(`Sair da janela da prova é registrado. Ao atingir ${exam.maxFocusLosses} saídas, a prova é bloqueada.`);
+    if (exam.blockCopy) rules.push('Tentativas de copiar o conteúdo da prova são registradas.');
+    rules.push('Suas respostas são salvas automaticamente, e o envio é definitivo.');
+    return rules;
+  }
+
   /** The router guard blocks navigation while an attempt is running. */
   canLeave(): boolean { return !this.running; }
 
