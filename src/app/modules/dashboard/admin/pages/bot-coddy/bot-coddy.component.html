@@ -1,19 +1,16 @@
 <div class="space-y-6">
-  <div class="flex justify-end">
-    <div class="flex gap-2">
-      <a routerLink="/painel/admin/bot-coddy/detalhes" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-5 py-2.5 rounded-xl text-sm font-bold transition inline-flex items-center gap-2 cursor-pointer">
-        Ver detalhes
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-        </svg>
-      </a>
-    </div>
-  </div>
-
   <p *ngIf="errorMessage" class="text-sm font-bold text-red-600">{{ errorMessage }}</p>
 
   <div class="bg-braDark rounded-3xl p-6 md:p-8 text-white shadow-xl relative overflow-hidden">
     <div class="absolute top-0 right-0 w-72 h-72 bg-white/5 rounded-full -mr-20 -mt-20 blur-3xl"></div>
+
+    <a routerLink="/painel/admin/bot-coddy/detalhes"
+       class="absolute right-6 top-6 md:right-8 md:top-8 z-20 inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-bold text-white transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+      <span class="sm:hidden">Logs</span><span class="hidden sm:inline">Logs e diagnóstico</span>
+    </a>
     
     <div *ngIf="loading" class="relative z-10 flex items-center gap-3 text-gray-300">
       <div class="w-5 h-5 border-2 border-gray-400 border-t-white rounded-full animate-spin"></div>
@@ -102,138 +99,154 @@
     </div>
   </div>
 
+  <div class="grid items-start gap-6 xl:grid-cols-2">
   <!-- Presence is the public Discord appearance, not process health. -->
-  <section class="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 shadow-sm space-y-5">
+  <section class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4">
     <div>
-      <h3 class="text-xl font-amaranth font-bold text-gray-800">Presença do Coddy no Discord</h3>
-      <p class="text-sm text-gray-500 mt-1">
-        Altere a atividade que aparece no perfil do bot. Não altera o status operacional, uptime ou saúde do processo.
+      <h3 class="text-lg font-amaranth font-bold text-gray-800">Presença no Discord</h3>
+      <p class="text-sm text-gray-500 mt-0.5">Atividade exibida no perfil do Coddy. Não afeta o funcionamento do bot.</p>
+    </div>
+    <p *ngIf="presenceLoading" class="text-sm text-gray-500">Consultando presença...</p>
+    <div *ngIf="!presenceLoading" class="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-700">
+      <ng-container *ngIf="presence?.current as current; else runtimeUnavailable">
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span class="font-bold text-gray-500">Agora</span>
+          <span>{{ activityLabel(current.activityType) }}</span>
+          <span class="text-gray-300" aria-hidden="true">·</span>
+          <span class="break-all font-semibold">{{ current.activityText || 'Sem atividade' }}</span>
+          <span class="text-gray-300" aria-hidden="true">·</span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full" [ngClass]="availabilityDot(current.availability)" aria-hidden="true"></span>
+            {{ availabilityLabel(current.availability) }}
+          </span>
+        </p>
+      </ng-container>
+      <ng-template #runtimeUnavailable>
+        <p class="text-gray-400">Não foi possível ler a presença atual do Coddy.</p>
+      </ng-template>
+      <p *ngIf="presenceDiverges && presence?.desired as desired" class="mt-1.5 text-xs text-amber-700">
+        Configuração salva ainda não aplicada: {{ activityLabel(desired.activityType) }} · {{ desired.activityText }} · {{ availabilityLabel(desired.availability) }}
       </p>
     </div>
-    <div *ngIf="presenceLoading" class="text-sm text-gray-500">Consultando presença...</div>
-    <div *ngIf="!presenceLoading" class="grid gap-3 sm:grid-cols-2 text-sm">
-      <div class="rounded-2xl bg-gray-50 p-4">
-        <p class="font-bold text-gray-600 mb-2">Presença configurada</p>
-        <p class="break-words" *ngIf="presence?.desired as desired">{{ desired.activityType }} · {{ desired.activityText }} · {{ desired.availability }}</p>
-        <p *ngIf="!presence?.desired" class="text-gray-400">Nenhuma configuração salva</p>
-      </div>
-      <div class="rounded-2xl bg-gray-50 p-4">
-        <p class="font-bold text-gray-600 mb-2">Presença no runtime</p>
-        <p class="break-words" *ngIf="presence?.current as current">{{ current.activityType || 'Padrão' }} · {{ current.activityText || 'Sem atividade' }} · {{ current.availability }}</p>
-        <p *ngIf="!presence?.current" class="text-gray-400">Coddy indisponível para leitura</p>
-      </div>
-    </div>
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-3 sm:grid-cols-2">
       <label class="block">
-        <span class="text-sm font-bold text-gray-700">Tipo de atividade</span>
+        <span class="text-xs font-bold text-gray-600">Tipo de atividade</span>
         <select [(ngModel)]="activityType" (ngModelChange)="presenceConfirming = false"
-                class="mt-2 block w-full rounded-xl border border-gray-200 p-3 bg-white text-gray-800">
-          <option value="PLAYING">Jogando</option>
-          <option value="LISTENING">Ouvindo</option>
-          <option value="WATCHING">Assistindo</option>
-          <option value="CUSTOM">Mensagem personalizada</option>
+                class="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800">
+          <option *ngFor="let option of activityOptions" [value]="option.value">{{ option.label }}</option>
+        </select>
+      </label>
+      <label class="block">
+        <span class="text-xs font-bold text-gray-600">Disponibilidade</span>
+        <select [(ngModel)]="availability" (ngModelChange)="presenceConfirming = false"
+                class="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800">
+          <option *ngFor="let option of availabilityOptions" [value]="option.value">{{ option.label }}</option>
         </select>
       </label>
       <label class="block sm:col-span-2">
-        <span class="text-sm font-bold text-gray-700">Texto da atividade</span>
+        <span class="text-xs font-bold text-gray-600">Texto da atividade</span>
         <input [(ngModel)]="activityText" (ngModelChange)="presenceConfirming = false" maxlength="128"
                placeholder="O que o Coddy está fazendo?" type="text"
-               class="mt-2 block w-full rounded-xl border border-gray-200 p-3 bg-white text-gray-800"/>
-      </label>
-      <label class="block">
-        <span class="text-sm font-bold text-gray-700">Disponibilidade</span>
-        <select [(ngModel)]="availability" (ngModelChange)="presenceConfirming = false"
-                class="mt-2 block w-full rounded-xl border border-gray-200 p-3 bg-white text-gray-800">
-          <option value="online">Online</option>
-          <option value="idle">Ausente</option>
-          <option value="dnd">Não perturbe</option>
-          <option value="invisible">Invisível</option>
-        </select>
+               class="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800"/>
       </label>
     </div>
     <p *ngIf="presenceError" role="alert" class="text-sm font-semibold text-red-600">{{ presenceError }}</p>
     <p *ngIf="presenceMessage" role="status" class="text-sm font-semibold text-green-700">{{ presenceMessage }}</p>
-    <div *ngIf="presenceConfirming" class="rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm space-y-3">
+    <div *ngIf="presenceConfirming" class="rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm space-y-3">
       <p class="font-bold text-orange-900">Confirmar alteração global</p>
-      <p>Alterar a presença do Coddy para <strong>{{ activityType }}</strong>: {{ activityText }} ({{ availability }})?</p>
+      <p>A presença do Coddy passará a ser <strong>{{ activityLabel(activityType) }}: {{ activityText }}</strong> ({{ availabilityLabel(availability) }}) em todos os servidores.</p>
       <div class="flex flex-wrap gap-2">
         <button type="button" (click)="applyPresence()" [disabled]="presenceSaving"
-                class="rounded-xl bg-braPurple px-4 py-2 font-bold text-white disabled:opacity-50">Confirmar e aplicar</button>
+                class="rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Confirmar e aplicar</button>
         <button type="button" (click)="presenceConfirming = false"
-                class="rounded-xl bg-white border border-gray-200 px-4 py-2 font-bold text-gray-700">Cancelar</button>
+                class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700">Cancelar</button>
       </div>
     </div>
     <button *ngIf="!presenceConfirming" type="button" (click)="reviewPresence()"
             [disabled]="presenceLoading || presenceSaving"
-            class="rounded-xl bg-braDark px-5 py-3 text-sm font-bold text-white disabled:opacity-50">
-      {{ presenceSaving ? 'Aplicando...' : 'Revisar alteração de presença' }}
+            class="rounded-lg bg-braDark px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+      {{ presenceSaving ? 'Aplicando...' : 'Revisar alteração' }}
     </button>
   </section>
 
-  <section class="bg-white border border-gray-100 rounded-3xl p-6 md:p-8 shadow-sm space-y-5">
+  <section class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4">
     <div>
-      <h3 class="text-xl font-amaranth font-bold text-gray-800">Enviar mensagem como Coddy</h3>
-      <p class="text-sm text-gray-500 mt-1">
-        Disponível apenas para administradores globais. Escolha uma Community ativa e um canal onde o bot possa escrever.
-        Menções a usuários, cargos ou todos são enviadas sem notificações.
-      </p>
+      <h3 class="text-lg font-amaranth font-bold text-gray-800">Enviar mensagem como Coddy</h3>
+      <p class="text-sm text-gray-500 mt-0.5">Publica em um canal de uma Community ativa. Menções são enviadas sem notificar ninguém.</p>
     </div>
-    <div *ngIf="destinationsLoading" class="text-sm text-gray-500">Consultando canais disponíveis...</div>
-    <p *ngIf="destinationsError" role="alert" class="text-sm font-semibold text-red-600">{{ destinationsError }}</p>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <label class="block">
-        <span class="text-sm font-bold text-gray-700">Servidor / Community</span>
-        <select [ngModel]="selectedGuildId" (ngModelChange)="selectGuild($event)" [disabled]="sending || destinationsLoading"
-                class="mt-2 block w-full rounded-xl border border-gray-200 p-3 bg-white text-gray-800">
-          <option value="">Selecione um servidor</option>
-          <option *ngFor="let guild of destinations" [value]="guild.guildId">{{ guild.communityName }} · {{ guild.guildName }}</option>
-        </select>
-      </label>
-      <label class="block">
-        <span class="text-sm font-bold text-gray-700">Canal</span>
-        <select [ngModel]="selectedChannelId" (ngModelChange)="selectChannel($event)"
-                [disabled]="!selectedGuild || sending"
-                class="mt-2 block w-full rounded-xl border border-gray-200 p-3 bg-white text-gray-800">
-          <option value="">Selecione um canal</option>
-          <option *ngFor="let channel of selectedGuild?.channels" [value]="channel.channelId">
-            #{{ channel.name }} {{ channel.kind === 'thread' ? '(thread)' : '' }}
-          </option>
-        </select>
-      </label>
+    <p *ngIf="destinationsLoading" class="text-sm text-gray-500">Consultando canais disponíveis...</p>
+    <div *ngIf="destinationsError" role="alert"
+         class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <span>{{ destinationsError }}</span>
+      <button type="button" (click)="loadMessageTargets()" [disabled]="destinationsLoading"
+              class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">
+        Tentar novamente
+      </button>
     </div>
-    <label class="block">
-      <span class="text-sm font-bold text-gray-700">Mensagem em Markdown</span>
-      <textarea [ngModel]="messageText" (ngModelChange)="messageText = $event; onMessageChanged()"
-                [disabled]="sending" rows="5" maxlength="1800" placeholder="Escreva a mensagem..."
-                class="mt-2 block w-full rounded-xl border border-gray-200 p-3 text-gray-800"></textarea>
-      <span class="block mt-1 text-xs text-gray-500">{{ messageText.length }}/1800 caracteres</span>
-    </label>
+    <p *ngIf="!destinationsLoading && !destinationsError && destinations.length === 0"
+       class="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-500">
+      Nenhum canal disponível: o Coddy não tem permissão de escrita em servidores de Communities ativas.
+    </p>
+    <fieldset [disabled]="sending || destinationsLoading || !!destinationsError || destinations.length === 0"
+              class="space-y-3 disabled:opacity-60">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="block">
+          <span class="text-xs font-bold text-gray-600">Servidor / Community</span>
+          <select [ngModel]="selectedGuildId" (ngModelChange)="selectGuild($event)"
+                  class="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800">
+            <option value="">Selecione um servidor</option>
+            <option *ngFor="let guild of destinations" [value]="guild.guildId">{{ guild.communityName }} · {{ guild.guildName }}</option>
+          </select>
+        </label>
+        <label class="block">
+          <span class="text-xs font-bold text-gray-600">Canal</span>
+          <select [ngModel]="selectedChannelId" (ngModelChange)="selectChannel($event)" [disabled]="!selectedGuild"
+                  class="mt-1 block w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-800">
+            <option value="">Selecione um canal</option>
+            <option *ngFor="let channel of selectedGuild?.channels" [value]="channel.channelId">
+              #{{ channel.name }} {{ channel.kind === 'thread' ? '(thread)' : '' }}
+            </option>
+          </select>
+        </label>
+      </div>
+      <label class="block">
+        <span class="flex items-baseline justify-between text-xs font-bold text-gray-600">
+          Mensagem (Markdown)
+          <span class="font-normal text-gray-400">{{ messageText.length }}/1800</span>
+        </span>
+        <textarea [ngModel]="messageText" (ngModelChange)="messageText = $event; onMessageChanged()"
+                  rows="4" maxlength="1800" placeholder="Escreva a mensagem..."
+                  class="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-800"></textarea>
+      </label>
+    </fieldset>
     <p *ngIf="sendError" role="alert" class="text-sm font-semibold text-red-600">{{ sendError }}</p>
     <p *ngIf="sentMessageId" role="status" class="text-sm font-semibold text-green-700">
       Mensagem enviada. ID Discord: {{ sentMessageId }}
     </p>
-    <div *ngIf="messagePreview" class="rounded-2xl bg-gray-50 border border-gray-200 p-4 space-y-3">
+    <div *ngIf="messagePreview" class="rounded-xl bg-gray-50 border border-gray-200 p-4 space-y-3">
       <p class="text-sm font-bold text-gray-700">Prévia de envio</p>
       <p class="text-sm text-gray-600">Destino: <strong>{{ selectedGuild?.guildName }} / {{ selectedChannelName }}</strong></p>
-      <div class="whitespace-pre-wrap break-words text-sm text-gray-800 rounded-xl bg-white p-4 border border-gray-100">{{ messageText }}</div>
+      <div class="whitespace-pre-wrap break-words text-sm text-gray-800 rounded-lg bg-white p-3 border border-gray-100">{{ messageText }}</div>
       <p class="text-xs text-orange-700">Esta ação publica uma mensagem real no Discord e não pode ser desfeita automaticamente.</p>
       <div class="flex flex-wrap gap-2">
         <button type="button" (click)="sendMessage()" [disabled]="sending"
-                class="rounded-xl bg-braPurple px-4 py-2 text-white text-sm font-bold disabled:opacity-50">
+                class="rounded-lg bg-braPurple px-4 py-2 text-white text-sm font-bold disabled:opacity-50">
           Confirmar envio
         </button>
         <button type="button" (click)="messagePreview = false"
-                class="rounded-xl bg-white border border-gray-200 px-4 py-2 text-sm font-bold text-gray-700">Voltar</button>
+                class="rounded-lg bg-white border border-gray-200 px-4 py-2 text-sm font-bold text-gray-700">Voltar</button>
       </div>
     </div>
-    <button *ngIf="!messagePreview" type="button" (click)="reviewMessage()" [disabled]="sending || sendBlocked"
-            class="rounded-xl bg-braDark px-5 py-3 text-sm font-bold text-white disabled:opacity-50">
+    <button *ngIf="!messagePreview" type="button" (click)="reviewMessage()"
+            [disabled]="sending || sendBlocked || destinationsLoading || !!destinationsError || destinations.length === 0"
+            class="rounded-lg bg-braDark px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
       {{ sending ? 'Enviando...' : 'Pré-visualizar mensagem' }}
     </button>
     <p *ngIf="sendBlocked && !sentMessageId" class="text-xs text-amber-700">
       A solicitação não será repetida automaticamente. Confira o canal antes de iniciar outra.
     </p>
   </section>
+  </div>
 
   <!-- TODO: Para implementação futura de gerenciamento de módulos real
   <div>
