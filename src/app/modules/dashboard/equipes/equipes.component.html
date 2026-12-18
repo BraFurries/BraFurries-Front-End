@@ -45,7 +45,7 @@
 
             <p *ngIf="loadingRoles" role="status" class="px-2 text-sm text-gray-500">Carregando cargos...</p>
 
-            <div class="grid items-start gap-3" [ngClass]="structureView === 'list' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''">
+            <div class="grid items-start gap-3" [ngClass]="structureView === 'list' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : (selectedRole ? 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : '')">
                 <div *ngIf="!loadingRoles && structureView === 'list'" [ngClass]="selectedRole ? 'hidden lg:block' : ''">
                     <div *ngIf="!roles.length" class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
                         <p class="font-amaranth text-xl font-bold text-braDark">Nenhum cargo cadastrado.</p>
@@ -74,7 +74,7 @@
                 </div>
 
                 <div>
-                    <app-team-role-detail [mode]="structureView === 'chart' ? 'drawer' : 'side'" [communityId]="selectedCommunityId" [role]="selectedRole" [roles]="roles" [permissions]="rolePermissions"
+                    <app-team-role-detail [hideWhenEmpty]="structureView === 'chart'" [communityId]="selectedCommunityId" [role]="selectedRole" [roles]="roles" [permissions]="rolePermissions"
                         [canEditAccess]="canEditAccess" (saved)="onRolesSaved()" (deleteRequested)="openRoleDelete($event)" (closed)="clearRoleSelection()"></app-team-role-detail>
                 </div>
             </div>
