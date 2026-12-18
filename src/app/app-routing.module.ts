@@ -17,6 +17,14 @@ const routes: Routes = [
     loadComponent: () => import('./modules/auth/artist-invite/artist-invite.component')
       .then(m => m.ArtistInviteComponent)
   },
+  // Isolated exam room: no dashboard shell, only the attempt itself.
+  {
+    path: 'prova/:communityId/:applicationId',
+    canActivate: [DashboardGuard],
+    canDeactivate: [(component: { canLeave?: () => boolean }) => component.canLeave?.() ?? true],
+    data: { guardMode: 'authenticatedOnly' },
+    loadComponent: () => import('./modules/exam-room/exam-room.component').then(m => m.ExamRoomComponent)
+  },
   ...guardedAuthRoutes,
   { 
     path: 'painel',
