@@ -32,7 +32,7 @@ describe('AdminCoddyPresenceComponent', () => {
     const fixture = TestBed.createComponent(AdminCoddyPresenceComponent);
     fixture.detectChanges();
     const content = fixture.nativeElement.textContent as string;
-    expect(content).toContain('Presença do Coddy');
+    expect(content).not.toContain('Presença do Coddy');
     expect(content).toContain('Servidores ativos');
     // Angular's default test locale may differ from the user's selected locale.
     expect(content).toMatch(/1[,.]234/);

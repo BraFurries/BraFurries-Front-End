@@ -67,7 +67,8 @@ describe('AdminComponent area tabs', () => {
     expect(component.canManagePartners).toBeTrue();
     expect(fixture.nativeElement.querySelector('a[href="/usuarios"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[href="/parceiros"]')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('a[href="/presenca-coddy"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/bot-coddy"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/presenca-coddy"]')).toBeNull();
   });
 
   it('does not reveal restricted tabs when access lookup fails', () => {
