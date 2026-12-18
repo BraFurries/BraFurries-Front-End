@@ -112,6 +112,32 @@ describe('AdminAccessInvitesComponent', () => {
     expect(component.uncoveredPermissions).toEqual(['Consultar financeiro']);
   });
 
+  it('keeps permission areas collapsed and offers role-based shortcuts', async () => {
+    await init();
+    const buttons = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+      .map(button => button.textContent?.trim());
+    expect(buttons()).toContain('Staff meet');
+    expect(buttons()).not.toContain('Gerenciar parceiros');
+
+    const commerce = component.permissionGroups.find(group => group.label === 'Gestão Comercial')!;
+    component.toggleArea('Gestão Comercial');
+    fixture.detectChanges();
+    expect(buttons()).toContain('Consultar financeiro');
+
+    component.toggleWholeArea(commerce);
+    expect(component.selectedIn(commerce)).toBe(1);
+    component.toggleWholeArea(commerce);
+    expect(component.selectedIn(commerce)).toBe(0);
+
+    expect(component.rolePermissionCodes).toEqual([]);
+    component.toggleRole(42, true);
+    expect(component.rolePermissionCodes).toEqual(['PARTNERS_MANAGE']);
+    component.togglePermission('FINANCE_VIEW', true);
+    component.useRolePermissions();
+    expect([...component.selectedPermissions]).toEqual(['PARTNERS_MANAGE']);
+    expect(component.uncoveredPermissions).toEqual([]);
+  });
+
   it('confirms before renewing or revoking', async () => {
     await init();
     const confirm = spyOn(window, 'confirm').and.returnValue(false);
@@ -134,6 +160,9 @@ describe('AdminAccessInvitesComponent', () => {
     component.label = 'Ana';
     component.creatorStudio = 'FREE';
     component.create();
+    // No checkbox: approval only goes along with personal permissions.
+    expect(invites.create.calls.mostRecent().args[0].platformApproval).toBeFalse();
+    expect((fixture.nativeElement as HTMLElement).querySelector('input[name="platformApproval"]')).toBeNull();
     expect(component.errorMessage).toBe('Cargo do Time inválido ou inativo');
     expect(component.saving).toBeFalse();
   });

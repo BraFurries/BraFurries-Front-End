@@ -60,7 +60,6 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
   // Form
   label = '';
   expiresInDays = 7;
-  platformApproval = false;
   selectedPermissions = new Set<string>();
   selectedRoles = new Set<number>();
   creatorStudio: CreatorStudioInviteGrant | null = null;
@@ -120,9 +119,31 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
     checked ? this.selectedRoles.add(id) : this.selectedRoles.delete(id);
   }
 
-  /** Personal permissions require approval, so the API implies it. */
-  get approvalImplied(): boolean {
-    return this.selectedPermissions.size > 0;
+  /** Permission areas are collapsed by default to keep the form short. */
+  expandedAreas = new Set<string>();
+
+  toggleArea(label: string): void {
+    this.expandedAreas.has(label) ? this.expandedAreas.delete(label) : this.expandedAreas.add(label);
+  }
+
+  selectedIn(group: { permissions: PlatformPermissionDefinition[] }): number {
+    return group.permissions.filter(permission => this.selectedPermissions.has(permission.code)).length;
+  }
+
+  toggleWholeArea(group: { permissions: PlatformPermissionDefinition[] }): void {
+    const all = this.selectedIn(group) === group.permissions.length;
+    for (const permission of group.permissions) this.togglePermission(permission.code, !all);
+  }
+
+  /** Permissions granted by the chosen roles; only these can take effect. */
+  get rolePermissionCodes(): string[] {
+    const known = new Set(this.permissionGroups.flatMap(group => group.permissions.map(p => p.code)));
+    return [...new Set(this.roles.filter(role => this.selectedRoles.has(role.roleId))
+      .flatMap(role => role.permissions))].filter(code => known.has(code));
+  }
+
+  useRolePermissions(): void {
+    this.selectedPermissions = new Set(this.rolePermissionCodes);
   }
 
   /**
@@ -139,7 +160,7 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
 
   get canCreate(): boolean {
     const label = this.label.trim();
-    const hasGrant = this.platformApproval || this.selectedPermissions.size > 0
+    const hasGrant = this.selectedPermissions.size > 0
       || this.selectedRoles.size > 0 || this.creatorStudio !== null;
     return !this.saving && label.length > 0 && label.length <= 120 && hasGrant
       && Number.isInteger(this.expiresInDays) && this.expiresInDays >= 1 && this.expiresInDays <= 90;
@@ -156,7 +177,8 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
     this.invitesApi.create({
       label: this.label.trim(),
       expiresInDays: this.expiresInDays,
-      platformApproval: this.platformApproval || this.approvalImplied,
+      // Approval is only a prerequisite for personal permissions.
+      platformApproval: this.selectedPermissions.size > 0,
       permissions: [...this.selectedPermissions],
       roleIds: [...this.selectedRoles],
       creatorStudio: this.creatorStudio
@@ -178,7 +200,6 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
   private resetForm(): void {
     this.label = '';
     this.expiresInDays = 7;
-    this.platformApproval = false;
     this.selectedPermissions = new Set();
     this.selectedRoles = new Set();
     this.creatorStudio = null;
