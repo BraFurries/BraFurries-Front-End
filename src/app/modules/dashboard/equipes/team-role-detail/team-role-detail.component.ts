@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
 import { EMPTY, Observable, Subject, concatMap, finalize, from, takeUntil, tap } from 'rxjs';
 
 import {
@@ -60,6 +60,8 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
   @Input() roles: CommunityTeamRole[] = [];
   @Input() permissions!: TeamRolePermissions;
   @Input() canEditAccess = false;
+  /** 'side' sits next to the list; 'drawer' slides over the page (used with the org chart). */
+  @Input() mode: 'side' | 'drawer' = 'side';
   @Output() saved = new EventEmitter<void>();
   @Output() deleteRequested = new EventEmitter<CommunityTeamRole>();
   @Output() closed = new EventEmitter<void>();
@@ -98,6 +100,24 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
     this.reset$.next();
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  get isDrawer(): boolean { return this.mode === 'drawer' && !!this.role; }
+
+  get wrapClass(): string {
+    return this.isDrawer ? 'fixed inset-0 z-40 flex justify-end bg-black/40' : '';
+  }
+
+  get cardClass(): string {
+    if (this.isDrawer) return 'h-full w-full max-w-xl overflow-y-auto bg-white p-4 pb-28 shadow-xl';
+    const base = 'min-w-0 rounded-xl border border-gray-200 bg-white p-4';
+    if (this.role) return base;
+    return base + (this.mode === 'drawer' ? ' hidden' : ' hidden lg:block');
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isDrawer) this.closed.emit();
   }
 
   get draft(): RoleDraft | undefined {

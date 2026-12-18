@@ -182,6 +182,19 @@ describe('TeamRoleDetailComponent', () => {
     expect(component.dirty).toBeFalse();
   });
 
+  it('closes the drawer with Escape and keeps staged changes', () => {
+    open(roles[0]);
+    component.mode = 'drawer';
+    component.toggleGrant(catalog[1]);
+    const closed = jasmine.createSpy('closed');
+    component.closed.subscribe(closed);
+
+    component.onEscape();
+
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(component.pendingCount).toBe(1);
+  });
+
   it('asks before leaving with unsaved changes', () => {
     open(roles[0]);
     expect(component.canDeactivate()).toBeTrue();
