@@ -116,6 +116,8 @@ export interface CreatorCalendarItem {
   stepStatus: CreatorStepStatus | null;
   date: string | null; // Civil date YYYY-MM-DD, independent of timezone.
 }
+/** Finished = commission COMPLETED or step DONE; filtered by the API. */
+export type CreatorCalendarStatusFilter = 'ACTIVE' | 'DONE' | 'ALL';
 export interface CreatorCalendarPage {
   items: CreatorCalendarItem[];
   hasMore: boolean;
@@ -286,9 +288,10 @@ export class CreatorStudioService {
     return this.http.delete<void>(`${this.base}/commissions/${commissionId}/steps/${id}`);
   }
 
-  calendar(start: string, end: string, page = 1, pageSize = 100): Observable<CreatorCalendarPage> {
+  calendar(start: string, end: string, page = 1, pageSize = 100,
+           status: CreatorCalendarStatusFilter = 'ALL'): Observable<CreatorCalendarPage> {
     const params = new HttpParams().set('start', start).set('end', end)
-      .set('page', String(page)).set('pageSize', String(pageSize));
+      .set('page', String(page)).set('pageSize', String(pageSize)).set('status', status);
     return this.http.get<CreatorCalendarPage>(`${this.base}/calendar`, {params});
   }
 

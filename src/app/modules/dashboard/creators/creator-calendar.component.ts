@@ -5,7 +5,7 @@ import { AfterViewChecked, Component, ElementRef, Input, NgZone, OnChanges, OnDe
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { distinctUntilChanged, forkJoin, Subject, takeUntil } from 'rxjs';
-import { CreatorCalendarItem, CreatorCalendarKind, CreatorStudioService } from '../../../core/services/creator-studio.service';
+import { CreatorCalendarItem, CreatorCalendarKind, CreatorCalendarStatusFilter, CreatorStudioService } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
 
 interface CalendarDay {
@@ -16,6 +16,7 @@ interface CalendarDay {
 }
 interface MonthMotion { direction: 'next' | 'previous'; month: string; days: CalendarDay[]; loading: boolean; }
 interface UnplannedGroup { id: number; title: string; clientName: string; items: CreatorCalendarItem[]; }
+const STATUS_FILTER_KEY = 'creator_calendar_status_filter';
 
 /** One private calendar and the commission-specific planning editor use the
  * same mutation contract. No progress or due-date changes here. */
@@ -56,6 +57,8 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   plannedExpanded = false;
   detail: CreatorCalendarItem[] = [];
   filter: 'ALL' | 'PRODUCTION' | 'DELIVERY' = 'ALL';
+  /** Finished work is hidden by default so it is never mistaken for a missed deadline. */
+  statusFilter: CreatorCalendarStatusFilter = 'ACTIVE';
   loading = false;
   monthMotion: MonthMotion | null = null;
   private unplannedReady = false;
@@ -90,6 +93,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
         this.unplannedExpanded = true;
         this.plannedExpanded = false;
         this.filter = 'ALL';
+        this.statusFilter = this.storedStatusFilter();
         this.viewMode = 'month';
         this.agendaFocusDay=null;this.pendingAgendaFocus=null;
         this.month = this.today.slice(0,7)+'-01';
@@ -143,7 +147,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     const byDate = new Map<string,CreatorCalendarItem[]>();
     for (const item of this.events) {
       if (!item.date || (this.filter === 'DELIVERY' && item.kind !== 'DELIVERY') ||
-          (this.filter === 'PRODUCTION' && item.kind === 'DELIVERY')) continue;
+          (this.filter === 'PRODUCTION' && item.kind === 'DELIVERY') || !this.matchesStatus(item)) continue;
       if (!byDate.has(item.date)) byDate.set(item.date,[]);
       byDate.get(item.date)!.push(item);
     }
@@ -156,7 +160,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     if (!this.days.some(day=>day.date===this.selectedDay)) this.selectedDay=this.month;
     // Only production in the selected month, not deadlines or spillover dates.
     this.plannedGroups=this.groupItems(this.events.filter(item=>item.kind!=='DELIVERY' &&
-      item.date?.startsWith(this.month.slice(0,7))));
+      item.date?.startsWith(this.month.slice(0,7)) && this.matchesStatus(item)));
   }
 
   get selectedItems(): CreatorCalendarItem[] {
@@ -218,7 +222,8 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   }
 
   itemStatus(item:CreatorCalendarItem):string {
-    if(item.kind==='DELIVERY')return 'Prazo de entrega';
+    if(this.overdue(item))return 'Prazo vencido';
+    if(item.kind==='DELIVERY')return this.historical(item) ? 'Entregue' : 'Prazo de entrega';
     if(this.historical(item))return 'Finalizado';
     if(item.kind==='STEP'){
       switch(item.stepStatus){
@@ -245,9 +250,26 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   historical(item:CreatorCalendarItem):boolean {
     return item.commissionStatus==='COMPLETED' || item.stepStatus==='DONE';
   }
+  /** A delivery date that passed while the commission is still open. */
+  overdue(item:CreatorCalendarItem):boolean {
+    return item.kind==='DELIVERY' && !!item.date && item.date<this.today && !this.historical(item);
+  }
+  /** The API filters by status; this only guards against an older API that ignores the parameter. */
+  matchesStatus(item:CreatorCalendarItem):boolean {
+    if(this.statusFilter==='ALL')return true;
+    return this.statusFilter==='DONE' ? this.historical(item) : !this.historical(item);
+  }
   color(item:CreatorCalendarItem):string {
+    if(this.overdue(item))return 'border-red-500 bg-red-50 text-red-900';
     return item.kind==='DELIVERY' ? 'border-amber-500 bg-amber-50 text-amber-900' :
       this.colors[Math.abs(item.commissionId)%this.colors.length];
+  }
+  /** Finished items stay recognisable even where opacity alone is too subtle. */
+  stateClasses(item:CreatorCalendarItem):string {
+    return this.historical(item) ? 'opacity-60 line-through decoration-1' : this.overdue(item) ? 'font-semibold' : '';
+  }
+  chipPrefix(item:CreatorCalendarItem):string {
+    return this.historical(item) ? '✓ ' : this.overdue(item) ? '! ' : '';
   }
   movable(item:CreatorCalendarItem):boolean {
     return item.kind!=='DELIVERY' && !this.historical(item) && !this.loading &&
@@ -286,7 +308,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
       return;
     }
     forkJoin({
-      month:this.studio.calendar(this.days[0].date,this.days[41].date,1,100),
+      month:this.studio.calendar(this.days[0].date,this.days[41].date,1,100,this.statusFilter),
       unplanned:this.studio.unplannedCalendar(1,40)
     }).pipe(takeUntil(this.destroy$)).subscribe({
       next:result=>{
@@ -344,7 +366,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     this.loadingMore=true;this.error='';
     const next=(kind==='events'?this.eventPage:this.unplannedPage)+1;
     const request=kind==='events'
-      ?this.studio.calendar(this.days[0].date,this.days[41].date,next,100)
+      ?this.studio.calendar(this.days[0].date,this.days[41].date,next,100,this.statusFilter)
       :this.studio.unplannedCalendar(next,40);
     request.pipe(takeUntil(this.destroy$)).subscribe({
       next:page=>{
@@ -382,9 +404,14 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     const seq=++this.sequence;
     this.monthMotion=this.viewMode==='month'?{direction:month>this.month?'next':'previous',month,days:this.days,loading:this.loading}:null;
     this.month=month;this.selectedDay=selectedDay;
+    this.fetchEvents(seq,owner);
+  }
+
+  /** Reloads only the visible month's events; the unplanned queue keeps its pages. */
+  private fetchEvents(seq:number,owner:number):void {
     this.events=[];this.eventPage=1;this.hasMoreEvents=false;
     this.error='';this.cancelEdit();this.clearDrag();this.loading=true;this.buildDays();
-    this.studio.calendar(this.days[0].date,this.days[41].date,1,100)
+    this.studio.calendar(this.days[0].date,this.days[41].date,1,100,this.statusFilter)
       .pipe(takeUntil(this.destroy$)).subscribe({
         next:page=>{
           if(!this.current(seq,owner))return;
@@ -413,6 +440,23 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   setFilter(filter:'ALL'|'PRODUCTION'|'DELIVERY'):void {
     if(this.busy||this.draggedKey!==null)return;
     this.filter=filter;this.cancelEdit();this.buildDays();
+  }
+  setStatusFilter(filter:CreatorCalendarStatusFilter):void {
+    if(this.busy||this.draggedKey!==null||this.loadingMore||filter===this.statusFilter)return;
+    this.statusFilter=filter;
+    try{localStorage.setItem(STATUS_FILTER_KEY,filter);}catch{/* preference is optional */}
+    const owner=this.owner;
+    if(owner===null||this.commissionId!==null)return;
+    if(!this.unplannedReady){this.reload(this.dayModalOpen);return;}
+    this.monthMotion=null;
+    this.fetchEvents(++this.sequence,owner);
+  }
+  private storedStatusFilter():CreatorCalendarStatusFilter {
+    try{
+      const value=localStorage.getItem(STATUS_FILTER_KEY);
+      if(value==='ACTIVE'||value==='DONE'||value==='ALL')return value;
+    }catch{/* storage may be unavailable */}
+    return 'ACTIVE';
   }
   openEditor(item:CreatorCalendarItem):void {
     if(!this.movable(item)||this.draggedKey!==null)return;

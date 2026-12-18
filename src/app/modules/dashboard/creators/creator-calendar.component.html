@@ -75,13 +75,20 @@
           <option value="ALL">Tudo</option><option value="PRODUCTION">Produção planejada</option><option value="DELIVERY">Prazos de entrega</option>
         </select>
       </label>
+      <label class="flex items-center gap-2 text-sm text-gray-600">Status
+        <select [ngModel]="statusFilter" (ngModelChange)="setStatusFilter($event)" [disabled]="busy || draggedKey !== null"
+          class="rounded-lg border border-gray-300 bg-white p-2 text-sm">
+          <option value="ACTIVE">Em andamento</option><option value="DONE">Finalizados</option><option value="ALL">Todos</option>
+        </select>
+      </label>
       </div>
     </div>
     <p class="text-xs text-gray-500">{{ viewMode==='month' ? 'Arraste uma etapa para um dia ou selecione o dia para ver os detalhes.' : 'Confira sua produção em ordem de data e altere o planejamento quando precisar.' }} Os prazos de entrega são apenas para consulta.</p>
     <div class="flex flex-wrap gap-3 text-xs text-gray-600">
       <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-violet-400"></span> Produção (cor por pedido)</span>
       <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Prazo de entrega</span>
-      <span>Concluídos aparecem atenuados.</span>
+      <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-red-500"></span> Prazo vencido (!)</span>
+      <span>{{ statusFilter==='ACTIVE' ? 'Finalizados ficam ocultos; use o filtro Status para vê-los.' : 'Finalizados aparecem riscados com ✓.' }}</span>
     </div>
     <div class="calendar-layout grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_15rem]">
       <div class="min-w-0 space-y-3">
@@ -101,8 +108,8 @@
               <ng-template #outgoingEvents>
                 <span *ngIf="day.items.length" class="mt-1 block truncate text-center text-[10px] font-semibold text-braPurple lg:hidden">{{ day.items.length }} item(ns)</span>
                 <div class="hidden space-y-1 lg:block">
-                  <div *ngFor="let item of day.items | slice:0:visibleItemsPerDay; trackBy: trackItem" [ngClass]="[color(item),historical(item)?'opacity-60':'']" class="calendar-chip truncate rounded border-l-2 px-1 font-medium">
-                    {{ label(item) }} · {{ item.title }}
+                  <div *ngFor="let item of day.items | slice:0:visibleItemsPerDay; trackBy: trackItem" [ngClass]="[color(item),stateClasses(item)]" class="calendar-chip truncate rounded border-l-2 px-1 font-medium">
+                    {{ chipPrefix(item) }}{{ label(item) }} · {{ item.title }}
                   </div>
                   <span *ngIf="day.items.length>visibleItemsPerDay" class="calendar-more block truncate font-semibold text-gray-500">+{{ day.items.length-visibleItemsPerDay }} mais</span>
                 </div>
@@ -129,10 +136,10 @@
             <div cdkDropList cdkDropListSortingDisabled class="hidden space-y-1 lg:block">
               <div *ngFor="let item of day.items | slice:0:visibleItemsPerDay; trackBy: trackItem" cdkDrag [cdkDragData]="item" [cdkDragStartDelay]="dragDelay" [cdkDragDisabled]="!movable(item)"
                 (cdkDragStarted)="dragStart(item)" (cdkDragMoved)="dragMove($event)" (cdkDragEnded)="dragEnd($event,item)"
-                [ngClass]="[color(item),historical(item)?'opacity-60':'',movable(item)?'cursor-grab active:cursor-grabbing':'']"
+                [ngClass]="[color(item),stateClasses(item),movable(item)?'cursor-grab active:cursor-grabbing':'']"
                 class="calendar-chip min-w-0 rounded border-l-2">
                 <button type="button" (click)="selectDay(day.date)" aria-haspopup="dialog" [title]="label(item)+' · '+item.title+' · '+item.clientName"
-                  class="block w-full cursor-inherit truncate px-1 text-left font-medium">{{ label(item) }} · {{ item.title }}</button>
+                  class="block w-full cursor-inherit truncate px-1 text-left font-medium">{{ chipPrefix(item) }}{{ label(item) }} · {{ item.title }}</button>
                 <ng-template cdkDragPlaceholder><div class="calendar-chip rounded bg-gray-100"></div></ng-template>
               </div>
               <button *ngIf="day.items.length>visibleItemsPerDay" type="button" (click)="selectDay(day.date)"
@@ -236,7 +243,7 @@
               <a [routerLink]="['/painel/creators/pedido',group.id]" class="block break-words text-sm font-semibold text-braDark hover:text-braPurple">{{ group.title }}</a>
               <p *ngIf="group.clientName" class="break-words text-xs text-gray-500">{{ group.clientName }}</p>
               <div class="space-y-1">
-                <div *ngFor="let item of group.items; trackBy: trackItem" [ngClass]="[color(item),historical(item)?'opacity-60':'']"
+                <div *ngFor="let item of group.items; trackBy: trackItem" [ngClass]="[color(item),stateClasses(item)]"
                   class="flex min-w-0 items-center gap-2 rounded-md border-l-2 px-2 py-1.5 text-xs">
                   <span class="min-w-0 flex-1 break-words font-medium">{{ label(item) }}</span>
                   <span class="shrink-0 tabular-nums">{{ item.date + 'T12:00:00Z' | date:'dd/MM':'UTC' }}</span>
@@ -299,7 +306,7 @@
   <ng-template #eventCard let-item>
     <article cdkDrag [cdkDragData]="item" [cdkDragStartDelay]="dragDelay" [cdkDragDisabled]="dayModalOpen || viewMode==='agenda' || !movable(item)"
       (cdkDragStarted)="dragStart(item)" (cdkDragMoved)="dragMove($event)" (cdkDragEnded)="dragEnd($event,item)"
-      [ngClass]="[color(item),historical(item)?'opacity-60':'',viewMode==='month' && !dayModalOpen && movable(item)?'cursor-grab active:cursor-grabbing':'']"
+      [ngClass]="[color(item),stateClasses(item),viewMode==='month' && !dayModalOpen && movable(item)?'cursor-grab active:cursor-grabbing':'']"
       class="calendar-detail-row flex flex-wrap items-center gap-2 rounded-lg border-l-4 px-3 py-2">
       <div class="min-w-0 flex-1">
         <p class="break-words text-sm font-semibold">{{ label(item) }}</p>
