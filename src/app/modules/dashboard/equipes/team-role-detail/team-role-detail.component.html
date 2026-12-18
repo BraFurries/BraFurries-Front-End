@@ -2,7 +2,7 @@
   <p *ngIf="!role || !draft" class="py-10 text-center text-sm text-gray-500">Selecione um cargo para ver os detalhes.</p>
 
   <ng-container *ngIf="role && draft as d">
-    <button type="button" (click)="closed.emit()" class="mb-2 min-h-11 text-sm font-bold text-braPurple" [ngClass]="hideWhenEmpty ? '' : 'lg:hidden'">{{ hideWhenEmpty ? 'Fechar ✕' : '← Voltar para a lista' }}</button>
+    <button type="button" (click)="closed.emit()" class="mb-3 inline-flex min-h-9 items-center gap-1 rounded-lg border border-gray-200 bg-gray-50 px-3 text-xs font-bold text-gray-600 hover:bg-gray-100" [ngClass]="hideWhenEmpty ? '' : 'lg:hidden'" [attr.aria-label]="hideWhenEmpty ? 'Fechar painel' : 'Voltar para a lista de cargos'">{{ hideWhenEmpty ? 'Fechar ✕' : '‹ Cargos' }}</button>
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="min-w-0">
         <h2 class="break-words font-amaranth text-xl font-bold text-braDark">{{ d.persisted.name }}</h2>
