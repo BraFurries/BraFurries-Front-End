@@ -54,6 +54,7 @@ describe('AdminComponent area tabs', () => {
     expect(component.isPermissionsOwner).toBeTrue();
     expect(fixture.nativeElement.querySelector('a[href="/permissoes"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[href="/armazenamento"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href="/google-drive"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('a[href="/metricas"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('a[href="/presenca-coddy"]')).toBeNull();
   });

@@ -27,8 +27,9 @@ export function safeGoogleDocumentUrl(raw: string | undefined): string | null {
   standalone:true,
   imports:[CommonModule,RouterModule,GoogleDriveConnectionComponent],
   template:`
+    <div class="grid items-start gap-5 xl:grid-cols-2">
     <app-google-drive-connection *ngIf="config"></app-google-drive-connection>
-    <section class="rounded-2xl border bg-white p-5 space-y-4 max-w-3xl mt-4">
+    <section class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm space-y-4">
       <h2 class="font-amaranth text-xl font-bold">Meus arquivos · Google Drive</h2>
       <p class="text-sm text-gray-600">Navegue pelo seletor oficial do Google e abra documentos com a sua conta vinculada. A pasta inicial deve ser compartilhada com você no próprio Drive.</p>
       <p *ngIf="loading" role="status" class="text-sm">Verificando disponibilidade...</p>
@@ -52,6 +53,7 @@ export function safeGoogleDocumentUrl(raw: string | undefined): string | null {
         </div>
       </ng-container>
     </section>
+    </div>
   `
 })
 export class GoogleDrivePilotComponent implements OnInit,OnDestroy {
