@@ -124,9 +124,18 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
     ];
   }
 
+  private groupsCache: { catalog: CommunityCapabilityDefinition[]; value: CapabilityGroup[] } | null = null;
+
+  /** Memoized: a fresh array on every change detection would make *ngFor rebuild the switches and swallow clicks. */
   get accessGroups(): CapabilityGroup[] {
-    return groupCapabilities(this.catalog.filter(definition => definition.roleGrantAllowed));
+    if (this.groupsCache?.catalog === this.catalog) return this.groupsCache.value;
+    const value = groupCapabilities(this.catalog.filter(definition => definition.roleGrantAllowed));
+    this.groupsCache = { catalog: this.catalog, value };
+    return value;
   }
+
+  trackByTitle(_index: number, group: CapabilityGroup): string { return group.title; }
+  trackByCode(_index: number, definition: CommunityCapabilityDefinition): string { return definition.code; }
 
   get pendingCount(): number {
     let total = 0;
