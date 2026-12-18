@@ -34,7 +34,7 @@ export function safeDriveAuthorizationUrl(raw:string):string|null {
   standalone:true,
   imports:[CommonModule,GoogleDriveFolderAccessComponent,GoogleDriveExternalAdminComponent,GoogleDriveAuditComponent],
   template:`
-    <section class="rounded-2xl border bg-white p-5 space-y-4 max-w-3xl">
+    <section class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm space-y-4">
       <div>
         <h2 class="font-amaranth text-xl font-bold">Conexão institucional</h2>
         <p class="text-sm text-gray-600">Autorize a conta institucional para que a API possa acessar os arquivos selecionados, sem usar a senha do Google.</p>
