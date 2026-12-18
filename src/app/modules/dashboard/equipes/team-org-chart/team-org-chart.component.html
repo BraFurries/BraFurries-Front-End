@@ -1,5 +1,5 @@
-<div class="overflow-x-auto rounded-xl border border-gray-200 bg-gradient-to-b from-gray-50 to-white p-4 shadow-sm" *ngIf="roots.length; else emptyChart" tabindex="0" aria-label="Organograma de cargos">
-  <div class="flex min-w-max justify-center gap-6 px-2 py-2">
+<div class="max-h-[70vh] overflow-auto rounded-xl border border-gray-200 bg-gradient-to-b from-gray-50 to-white p-4 shadow-sm" *ngIf="roots.length; else emptyChart" tabindex="0" aria-label="Organograma de cargos">
+  <div class="flex min-w-max justify-center gap-3 px-1 py-1 sm:gap-6 sm:px-2 sm:py-2">
     <ng-container *ngFor="let root of roots">
       <ng-container *ngTemplateOutlet="nodeTemplate; context: { $implicit: root }"></ng-container>
     </ng-container>
@@ -16,7 +16,7 @@
   <div class="flex flex-col items-center">
     <article tabindex="0" role="button" (click)="roleSelect.emit(node.role)" (keydown.enter)="roleSelect.emit(node.role)" (keydown.space)="roleSelect.emit(node.role); $event.preventDefault()"
       [attr.aria-pressed]="selectedRoleId === node.role.id"
-      class="w-52 cursor-pointer overflow-hidden rounded-xl border bg-white text-center shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple"
+      class="w-40 cursor-pointer sm:w-52 overflow-hidden rounded-xl border bg-white text-center shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple"
       [ngClass]="(node.role.active ? 'border-gray-200' : 'border-dashed border-gray-300 opacity-70') + (selectedRoleId === node.role.id ? ' ring-2 ring-braPurple' : '')">
       <div class="h-1.5" [ngClass]="node.role.active ? 'bg-braPurple' : 'bg-gray-300'"></div>
       <div class="px-3 py-3">
