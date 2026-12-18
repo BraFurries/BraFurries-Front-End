@@ -51,35 +51,57 @@
           </label>
         </div>
 
-        <fieldset class="space-y-2">
-          <legend class="text-sm font-bold text-gray-700">Cargos do Time</legend>
-          <p *ngIf="!roles.length" class="text-sm text-gray-500">Nenhum cargo ativo no Time da BraFurries.</p>
-          <label *ngFor="let role of roles" class="flex min-h-11 items-center gap-3 rounded-lg border border-gray-200 px-3 text-sm">
-            <input type="checkbox" [name]="'role-' + role.roleId" [checked]="selectedRoles.has(role.roleId)"
-              (change)="toggleRole(role.roleId, $any($event.target).checked)" class="h-4 w-4 accent-braPurple">
-            <span class="font-semibold text-gray-800">{{ role.name }}</span>
-          </label>
+        <fieldset>
+          <legend class="text-sm font-bold text-gray-700">Cargos do Time
+            <span *ngIf="selectedRoles.size" class="font-normal text-gray-500">· {{ selectedRoles.size }}</span></legend>
+          <p *ngIf="!roles.length" class="mt-1 text-sm text-gray-500">Nenhum cargo ativo no Time da BraFurries.</p>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button *ngFor="let role of roles" type="button" (click)="toggleRole(role.roleId, !selectedRoles.has(role.roleId))"
+              [attr.aria-pressed]="selectedRoles.has(role.roleId)"
+              [ngClass]="selectedRoles.has(role.roleId) ? 'border-braPurple bg-braPurple text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-braPurple'"
+              class="min-h-9 rounded-full border px-3 text-sm font-semibold transition">
+              {{ role.name }}
+            </button>
+          </div>
         </fieldset>
 
-        <fieldset class="space-y-2">
-          <legend class="text-sm font-bold text-gray-700">Permissões da plataforma</legend>
-          <div *ngFor="let group of permissionGroups">
-            <p class="mt-1 text-xs font-bold uppercase tracking-wide text-gray-500">{{ group.label }}</p>
-            <label *ngFor="let permission of group.permissions" class="flex items-start gap-3 py-1 text-sm">
-              <input type="checkbox" [name]="'perm-' + permission.code" [checked]="selectedPermissions.has(permission.code)"
-                (change)="togglePermission(permission.code, $any($event.target).checked)" class="mt-0.5 h-4 w-4 accent-braPurple">
-              <span><span class="font-semibold text-gray-800">{{ permission.label }}</span>
-                <span class="block text-xs text-gray-500">{{ permission.description }}</span></span>
-            </label>
+        <fieldset>
+          <legend class="text-sm font-bold text-gray-700">Permissões da plataforma
+            <span *ngIf="selectedPermissions.size" class="font-normal text-gray-500">· {{ selectedPermissions.size }}</span></legend>
+          <button *ngIf="rolePermissionCodes.length" type="button" (click)="useRolePermissions()"
+            class="mt-1 text-xs font-bold text-braPurple underline">Usar as permissões dos cargos escolhidos ({{ rolePermissionCodes.length }})</button>
+          <div class="mt-2 divide-y divide-gray-100 rounded-lg border border-gray-200">
+            <div *ngFor="let group of permissionGroups">
+              <div class="flex items-center justify-between gap-2 px-3">
+                <button type="button" (click)="toggleArea(group.label)" [attr.aria-expanded]="expandedAreas.has(group.label)"
+                  class="flex min-h-11 flex-1 items-center gap-2 text-left text-sm font-semibold text-gray-800">
+                  <span aria-hidden="true" class="text-xs text-gray-400">{{ expandedAreas.has(group.label) ? '▾' : '▸' }}</span>
+                  {{ group.label }}
+                  <span class="text-xs font-normal text-gray-500">{{ selectedIn(group) }} de {{ group.permissions.length }}</span>
+                </button>
+                <button type="button" (click)="toggleWholeArea(group)" class="text-xs font-bold text-braPurple">
+                  {{ selectedIn(group) === group.permissions.length ? 'Desmarcar' : 'Marcar todas' }}
+                </button>
+              </div>
+              <div *ngIf="expandedAreas.has(group.label)" class="flex flex-wrap gap-1.5 px-3 pb-3">
+                <button *ngFor="let permission of group.permissions" type="button" [title]="permission.description"
+                  (click)="togglePermission(permission.code, !selectedPermissions.has(permission.code))"
+                  [attr.aria-pressed]="selectedPermissions.has(permission.code)"
+                  [ngClass]="selectedPermissions.has(permission.code) ? 'border-cyan-600 bg-cyan-50 text-cyan-900' : 'border-gray-300 bg-white text-gray-700 hover:border-cyan-600'"
+                  class="min-h-9 rounded-full border px-3 text-xs font-semibold transition">
+                  {{ permission.label }}
+                </button>
+              </div>
+            </div>
           </div>
-          <label class="flex items-center gap-3 pt-1 text-sm">
+          <label class="mt-2 flex items-center gap-3 text-sm">
             <input type="checkbox" name="platformApproval" [disabled]="approvalImplied"
               [checked]="platformApproval || approvalImplied" (change)="platformApproval = $any($event.target).checked"
               class="h-4 w-4 accent-braPurple">
             <span>Aprovar na plataforma <span class="text-xs text-gray-500">(automático com permissões)</span></span>
           </label>
           <p *ngIf="uncoveredPermissions.length" role="note"
-             class="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+             class="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
             Sem um cargo do Time com a mesma permissão, estas não terão efeito: {{ uncoveredPermissions.join(', ') }}.
           </p>
         </fieldset>

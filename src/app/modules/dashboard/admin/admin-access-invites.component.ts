@@ -120,6 +120,33 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
     checked ? this.selectedRoles.add(id) : this.selectedRoles.delete(id);
   }
 
+  /** Permission areas are collapsed by default to keep the form short. */
+  expandedAreas = new Set<string>();
+
+  toggleArea(label: string): void {
+    this.expandedAreas.has(label) ? this.expandedAreas.delete(label) : this.expandedAreas.add(label);
+  }
+
+  selectedIn(group: { permissions: PlatformPermissionDefinition[] }): number {
+    return group.permissions.filter(permission => this.selectedPermissions.has(permission.code)).length;
+  }
+
+  toggleWholeArea(group: { permissions: PlatformPermissionDefinition[] }): void {
+    const all = this.selectedIn(group) === group.permissions.length;
+    for (const permission of group.permissions) this.togglePermission(permission.code, !all);
+  }
+
+  /** Permissions granted by the chosen roles; only these can take effect. */
+  get rolePermissionCodes(): string[] {
+    const known = new Set(this.permissionGroups.flatMap(group => group.permissions.map(p => p.code)));
+    return [...new Set(this.roles.filter(role => this.selectedRoles.has(role.roleId))
+      .flatMap(role => role.permissions))].filter(code => known.has(code));
+  }
+
+  useRolePermissions(): void {
+    this.selectedPermissions = new Set(this.rolePermissionCodes);
+  }
+
   /** Personal permissions require approval, so the API implies it. */
   get approvalImplied(): boolean {
     return this.selectedPermissions.size > 0;
