@@ -17,6 +17,13 @@ const routes: Routes = [
     loadComponent: () => import('./modules/auth/artist-invite/artist-invite.component')
       .then(m => m.ArtistInviteComponent)
   },
+  // Owner-issued access invite: must work signed in or out (no publicOnly guard).
+  // The token travels in the URL fragment, never in the path or query.
+  {
+    path: 'convite',
+    loadComponent: () => import('./modules/auth/access-invite/access-invite.component')
+      .then(m => m.AccessInviteComponent)
+  },
   // Isolated exam room: no dashboard shell, only the attempt itself.
   {
     path: 'prova/:communityId/:applicationId',

@@ -13,6 +13,7 @@ import { GoogleDriveBrowserService } from '../../../services/google-drive-browse
 import { PlatformAccessService } from '../../../services/platform-access.service';
 import { CommerceArtistService } from '../../../services/commerce-artist.service';
 import { CreatorStudioService } from '../../../services/creator-studio.service';
+import { AccessInviteService } from '../../../services/access-invite.service';
 import { PartnerDiscordService, OwnPartnerPublication } from '../../../services/partner-discord.service';
 import { UserService } from '../../../services/user.service';
 import { User } from '../../../../shared/models/user';
@@ -33,6 +34,7 @@ describe('BaseLayoutDashboardComponent', () => {
   let partners: jasmine.SpyObj<PartnerDiscordService>;
   let artists: jasmine.SpyObj<CommerceArtistService>;
   let creators: jasmine.SpyObj<CreatorStudioService>;
+  let accessInvites: jasmine.SpyObj<AccessInviteService>;
   let router: Router;
 
   const user: User = {
@@ -97,6 +99,8 @@ describe('BaseLayoutDashboardComponent', () => {
     artists = jasmine.createSpyObj<CommerceArtistService>('CommerceArtistService', ['myAccess']);
     artists.myAccess.and.returnValue(of({ eligible: false }));
     creators = jasmine.createSpyObj<CreatorStudioService>('CreatorStudioService', ['myAccess']);
+    accessInvites = jasmine.createSpyObj<AccessInviteService>('AccessInviteService', ['takeResumePrompt']);
+    accessInvites.takeResumePrompt.and.returnValue(false);
     creators.myAccess.and.returnValue(of({ allowed: false, tier: null, status: 'NOT_AUTHORIZED', sourceKind: null, expiresAtUtc: null }));
     commerce.myAccess.and.returnValue(of({ enabled: false, owner: false, permissions: [] }));
     context.initialize.and.returnValue(of({ kind: 'ready', state: baseState }));
@@ -116,7 +120,8 @@ describe('BaseLayoutDashboardComponent', () => {
         { provide: GoogleDriveBrowserService, useValue: files },
         { provide: PartnerDiscordService, useValue: partners },
         { provide: CommerceArtistService, useValue: artists },
-        { provide: CreatorStudioService, useValue: creators }
+        { provide: CreatorStudioService, useValue: creators },
+        { provide: AccessInviteService, useValue: accessInvites }
       ]
     }).compileComponents();
 
@@ -165,6 +170,17 @@ describe('BaseLayoutDashboardComponent', () => {
       queryParams: { returnUrl: '/painel/perfil?aba=seguranca#sessoes' },
       replaceUrl: true
     });
+  });
+
+  it('resumes a pending access invite once after a new login', () => {
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+    accessInvites.takeResumePrompt.and.returnValue(true);
+    user$.next({ ...(user$.value as User), id: 4242 });
+    expect(navigate).toHaveBeenCalledWith(['/convite']);
+    navigate.calls.reset();
+    accessInvites.takeResumePrompt.and.returnValue(false);
+    user$.next({ ...(user$.value as User), id: 4243 });
+    expect(navigate).not.toHaveBeenCalledWith(['/convite']);
   });
 
   it('does not override the explicit logout navigation when the session clears', async () => {
