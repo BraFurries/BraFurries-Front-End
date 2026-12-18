@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { ACCESS_INVITE_PATH, AccessInviteService } from '../../../services/access-invite.service';
 import { Subject, takeUntil } from 'rxjs';
 
 import {
@@ -76,7 +77,8 @@ export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
     private readonly commerceArtists: CommerceArtistService,
     private readonly creatorStudio: CreatorStudioService,
     private readonly driveBrowser: GoogleDriveBrowserService,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly accessInvites: AccessInviteService
   ) {
     this.activePath = window.location.pathname;
     this.showAdminMenu = this.userPermissionsService.isAdmin();
@@ -111,6 +113,10 @@ export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
         const userId = user?.id ?? null;
         if (userId === this.lastCommerceUserId) return;
         this.lastCommerceUserId = userId;
+        // E-mail sign-up returns through /login without the invite URL.
+        if (user && this.accessInvites.takeResumePrompt()) {
+          void this.router.navigate([ACCESS_INVITE_PATH]);
+        }
         // Never retain an eligibility result across account switches or logout.
         this.partnerPublicationsRequestId++;
         this.showMyPartnerPublications = false;

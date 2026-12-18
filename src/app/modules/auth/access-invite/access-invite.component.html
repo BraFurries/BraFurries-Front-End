@@ -1,0 +1,78 @@
+<main class="mx-auto max-w-2xl space-y-6 px-4 py-10 md:py-16">
+  <header class="space-y-3 text-center">
+    <p class="text-xs font-bold uppercase tracking-widest text-braPurple">BraFurries · convite privado</p>
+    <h1 class="font-amaranth text-3xl font-bold text-braDark">Seu convite de acesso</h1>
+    <p class="text-sm text-gray-600">
+      A equipe da BraFurries preparou acessos para você. O link é individual e só pode ser usado uma vez.
+    </p>
+  </header>
+
+  <p *ngIf="state === 'loading'" role="status" class="rounded-xl bg-white p-5 text-center text-gray-600">Verificando convite...</p>
+
+  <div *ngIf="state === 'missing'" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+    Link incompleto. Abra o link exatamente como recebeu ou peça um novo convite à equipe.
+  </div>
+
+  <div *ngIf="state === 'unavailable'" role="alert" class="space-y-3 rounded-xl border border-gray-200 bg-white p-5 text-sm text-gray-700">
+    <p>{{ unavailableMessage }}</p>
+    <a [routerLink]="loggedIn ? '/painel' : '/'" class="inline-flex min-h-11 items-center font-bold text-braPurple">
+      {{ loggedIn ? 'Ir para o painel' : 'Ir para o início' }}
+    </a>
+  </div>
+
+  <section *ngIf="state === 'ready' && preview" class="space-y-5 rounded-2xl border bg-white p-5 shadow-sm md:p-7">
+    <div>
+      <h2 class="font-amaranth text-xl font-bold">O que será liberado</h2>
+      <ul class="mt-3 space-y-2 text-sm text-gray-700">
+        <li *ngFor="let role of preview.roles" class="flex gap-2"><span aria-hidden="true">👥</span> Cargo do Time: <strong>{{ role.name }}</strong></li>
+        <li *ngFor="let permission of preview.permissions" class="flex gap-2"><span aria-hidden="true">🔐</span> {{ permission.label }}</li>
+        <li *ngIf="preview.platformApproval && !preview.permissions.length" class="flex gap-2"><span aria-hidden="true">✅</span> Acesso aprovado à plataforma</li>
+        <li *ngIf="preview.creatorStudio" class="flex gap-2"><span aria-hidden="true">🎨</span> {{ studioLabels[preview.creatorStudio] }}</li>
+      </ul>
+    </div>
+
+    <p *ngIf="errorMessage" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ errorMessage }}</p>
+
+    <ng-container *ngIf="loggedIn; else signedOut">
+      <p class="text-sm text-gray-600">Você está usando a conta <strong>{{ accountName }}</strong>. Os acessos serão adicionados a ela.</p>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <button type="button" (click)="accept()" [disabled]="submitting"
+          class="min-h-11 flex-1 rounded-xl bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-50">
+          {{ submitting ? 'Aceitando...' : 'Aceitar convite' }}
+        </button>
+        <button type="button" (click)="changeAccount()" [disabled]="submitting"
+          class="min-h-11 rounded-xl border border-gray-300 px-4 text-sm font-bold text-gray-700">Usar outra conta</button>
+      </div>
+    </ng-container>
+    <ng-template #signedOut>
+      <p class="text-sm text-gray-600">
+        Crie sua conta ou entre na que você já tem. Depois de entrar, você volta para esta página para aceitar o convite.
+      </p>
+      <div class="grid gap-2 sm:grid-cols-2">
+        <button type="button" (click)="register()"
+          class="min-h-11 rounded-xl bg-braPurple px-4 text-sm font-bold text-white">Criar minha conta</button>
+        <a routerLink="/login" [queryParams]="loginQuery"
+          class="inline-flex min-h-11 items-center justify-center rounded-xl border border-braPurple px-4 text-sm font-bold text-braPurple">Já tenho conta</a>
+      </div>
+    </ng-template>
+
+    <button type="button" (click)="notNow()" class="text-xs text-gray-500 underline">Agora não</button>
+  </section>
+
+  <section *ngIf="state === 'done' && result" role="status" class="space-y-4 rounded-2xl border border-green-200 bg-green-50 p-5 md:p-7">
+    <h2 class="font-amaranth text-xl font-bold text-green-900">Convite aceito!</h2>
+    <ul class="space-y-1 text-sm text-green-900">
+      <li *ngFor="let role of result.roles">Cargo do Time: <strong>{{ role.name }}</strong></li>
+      <li *ngFor="let permission of result.permissions">{{ permission.label }}</li>
+      <li *ngIf="result.platformApproved && !result.permissions.length">Acesso aprovado à plataforma</li>
+      <li *ngIf="result.creatorStudio === 'GRANTED'">Creator Studio liberado</li>
+      <li *ngIf="result.creatorStudio === 'KEPT_EXISTING'">Seu acesso atual ao Creator Studio foi mantido</li>
+    </ul>
+    <p *ngIf="result.roles.length && !result.membershipActive" class="text-sm text-amber-900">
+      Seu vínculo com a comunidade está inativo no momento, então os acessos do cargo podem só valer quando ele voltar a ficar ativo.
+      Se precisar, fale com a equipe.
+    </p>
+    <button type="button" (click)="openDashboard()"
+      class="min-h-11 rounded-xl bg-braPurple px-4 text-sm font-bold text-white">Ir para o painel</button>
+  </section>
+</main>
