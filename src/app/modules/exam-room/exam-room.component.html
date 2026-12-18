@@ -1,0 +1,204 @@
+<main class="min-h-screen bg-gray-50 text-braDark" [class.exam-protected]="!!session"
+  (dragstart)="$event.preventDefault()">
+  <!-- Tiled watermark with the candidate identity: a deterrent that helps trace leaks. -->
+  <div *ngIf="session && watermark" class="pointer-events-none fixed inset-0 z-30" aria-hidden="true"
+    [style.background-image]="watermark"></div>
+
+  <!-- Running attempt -->
+  <ng-container *ngIf="session as attempt">
+    <header class="sticky top-0 z-20 border-b border-gray-200 bg-white/95 backdrop-blur">
+      <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5">
+        <div class="flex min-w-0 items-center gap-3">
+          <img src="assets/images/logo-Brafurries/brafurries-sticker-low.avif" alt="BraFurries" class="h-9 w-9 shrink-0 object-contain" draggable="false">
+          <div class="min-w-0">
+            <h1 class="truncate font-amaranth text-base font-bold sm:text-lg">{{ stageTitle }}</h1>
+            <p class="truncate text-xs text-gray-500">
+              <ng-container *ngIf="exam?.processTitle">{{ exam?.processTitle }} · </ng-container>Tentativa {{ attempt.attemptNumber }}<ng-container *ngIf="exam?.maxAttempts != null"> de {{ exam?.maxAttempts }}</ng-container>
+            </p>
+          </div>
+        </div>
+        <p class="shrink-0 rounded-lg px-3 py-1.5 font-amaranth text-xl font-bold tabular-nums"
+          [ngClass]="secondsLeft <= 60 ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-braDark'" role="timer" aria-label="Tempo restante">{{ clock }}</p>
+      </div>
+    </header>
+
+    <div class="mx-auto max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
+     <div class="space-y-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-8">
+      <details class="rounded-xl border border-gray-200 bg-gray-50/60 px-4 py-2 text-sm">
+        <summary class="min-h-9 cursor-pointer select-none py-1 font-bold">Regras da prova</summary>
+        <ul class="list-disc space-y-1.5 pb-2 pl-5 pt-1 text-gray-600">
+          <li *ngFor="let rule of rules">{{ rule }}</li>
+          <li *ngIf="deadlineLabel">Prazo final para realizar a prova: {{ deadlineLabel }}.</li>
+        </ul>
+      </details>
+      <p *ngIf="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>
+      <p *ngIf="draftLoading" class="text-xs text-gray-500" role="status">Recuperando suas respostas...</p>
+      <p *ngIf="draftError" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ draftError }}
+        <button *ngIf="!draftConflict" type="button" (click)="retryDraft()" class="ml-2 min-h-11 font-bold underline">Tentar novamente</button>
+      </p>
+
+      <fieldset *ngFor="let question of attempt.form.questions; let i = index" class="space-y-3 rounded-xl border border-gray-100 bg-gray-50/60 p-4 [&>legend+*]:clear-both"
+        [disabled]="busy || secondsLeft <= 0 || !draftReady || draftConflict || focusPhase !== 'IDLE'">
+        <legend class="float-left mb-3 w-full max-w-full break-words text-base font-bold leading-snug">
+          <span class="mr-1 text-gray-400">{{ i + 1 }}.</span>{{ question.label }}<span *ngIf="question.required" class="text-red-600"> *</span>
+        </legend>
+
+        <select *ngIf="question.type === 'SINGLE_CHOICE'" [(ngModel)]="answers[question.id]" (ngModelChange)="answersChanged()"
+          class="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white p-2 text-base">
+          <option [ngValue]="undefined">Selecione uma resposta</option>
+          <option *ngFor="let option of question.options" [ngValue]="option.id">{{ option.label }}</option>
+        </select>
+
+        <div *ngIf="question.type === 'MULTIPLE_CHOICE'" class="space-y-2">
+          <label *ngFor="let option of question.options" class="flex min-h-11 items-start gap-3 rounded-lg border border-gray-200 p-3 text-sm">
+            <input class="mt-0.5 h-5 w-5 shrink-0" type="checkbox" [checked]="isMultipleSelected(question, option.id)"
+              (change)="toggleMultiple(question, option.id, $any($event.target).checked)">
+            <span class="min-w-0 break-words">{{ option.label }}</span>
+          </label>
+        </div>
+
+        <select *ngIf="question.type === 'YES_NO'" [(ngModel)]="answers[question.id]" (ngModelChange)="answersChanged()"
+          class="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-white p-2 text-base">
+          <option [ngValue]="undefined">Selecione</option>
+          <option [ngValue]="true">Sim</option>
+          <option [ngValue]="false">Não</option>
+        </select>
+
+        <input *ngIf="question.type === 'NUMBER' || question.type === 'SCALE'" type="number" autocomplete="off"
+          [(ngModel)]="answers[question.id]" (ngModelChange)="answersChanged()" [min]="question.minValue" [max]="question.maxValue"
+          [step]="question.type === 'SCALE' ? 1 : 'any'" class="min-h-11 w-full min-w-0 rounded-lg border border-gray-300 p-2 text-base">
+      </fieldset>
+
+      <div class="space-y-3 border-t border-gray-200 pt-5">
+        <label class="flex items-start gap-3 text-sm">
+          <input class="mt-0.5 h-5 w-5 shrink-0" type="checkbox" [(ngModel)]="confirmed"
+            [disabled]="busy || secondsLeft <= 0 || !draftReady || draftConflict || focusPhase !== 'IDLE'">
+          Confirmo o envio definitivo das respostas.
+        </label>
+        <p *ngIf="pendingSignalsCount" class="text-xs text-amber-800">
+          {{ pendingSignalsCount }} registro(s) aguardando sincronização.
+          <button type="button" (click)="retryIntegrityEvents()" class="ml-1 min-h-11 font-bold underline">Reenviar</button>
+        </p>
+        <button type="button" (click)="submit()" [disabled]="!canSubmit"
+          class="min-h-12 w-full rounded-xl bg-braPurple px-5 py-3 font-bold text-white disabled:opacity-40">
+          {{ busy ? 'Enviando...' : 'Enviar respostas' }}
+        </button>
+        <p class="text-center text-xs text-gray-400" role="status">
+          <ng-container *ngIf="draftSaving">Salvando...</ng-container>
+          <ng-container *ngIf="!draftSaving && draftReady && !draftDirty && !draftError">Respostas salvas automaticamente</ng-container>
+        </p>
+      </div>
+     </div>
+    </div>
+  </ng-container>
+
+  <!-- Not running -->
+  <section *ngIf="!session" class="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-8">
+   <div class="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm sm:p-8">
+    <img src="assets/images/logo-Brafurries/brafurries-sticker-low.avif" alt="BraFurries" class="mx-auto mb-5 h-16 w-16 object-contain" draggable="false">
+    <p *ngIf="loading" role="status" class="text-sm text-gray-500">Carregando prova...</p>
+
+    <ng-container *ngIf="!loading && ended">
+      <h1 class="font-amaranth text-2xl font-bold">Prova enviada</h1>
+      <p class="mt-3 text-sm text-gray-600">{{ notice }}</p>
+      <button type="button" (click)="leave()" class="mx-auto mt-8 block min-h-12 rounded-xl bg-braPurple px-8 font-bold text-white">Concluir</button>
+    </ng-container>
+
+    <ng-container *ngIf="!loading && !ended">
+      <ng-container *ngIf="exam as current">
+        <p *ngIf="current.processTitle" class="text-xs font-bold uppercase tracking-wide text-braPurple">{{ current.processTitle }}</p>
+        <h1 class="mt-1 font-amaranth text-2xl font-bold">{{ current.publicName }}</h1>
+        <p *ngIf="!canStartOrResume && current.maxAttempts != null" class="mt-2 text-sm text-gray-500">{{ current.attemptsUsed }} de {{ current.maxAttempts }} tentativas utilizadas</p>
+
+        <dl *ngIf="canStartOrResume" class="mt-5 grid grid-cols-2 gap-3 text-left">
+          <div *ngIf="durationLabel" class="rounded-xl bg-gray-50 p-3">
+            <dt class="text-xs text-gray-500">Tempo de prova</dt>
+            <dd class="mt-0.5 font-amaranth text-lg font-bold">{{ durationLabel }}</dd>
+          </div>
+          <div *ngIf="current.maxAttempts != null" class="rounded-xl bg-gray-50 p-3">
+            <dt class="text-xs text-gray-500">Tentativas</dt>
+            <dd class="mt-0.5 font-amaranth text-lg font-bold">{{ current.maxAttempts }} {{ current.maxAttempts === 1 ? 'permitida' : 'permitidas' }}</dd>
+          </div>
+          <div *ngIf="deadlineLabel" class="col-span-2 rounded-xl bg-gray-50 p-3">
+            <dt class="text-xs text-gray-500">Prazo final para realizar</dt>
+            <dd class="mt-0.5 font-amaranth text-lg font-bold">{{ deadlineLabel }}</dd>
+          </div>
+        </dl>
+
+        <ng-container *ngIf="canStartOrResume">
+          <h2 class="mt-6 text-left text-sm font-bold">Regras da prova</h2>
+          <ul class="mt-2 list-disc space-y-1.5 pl-5 text-left text-sm text-gray-600">
+            <li *ngFor="let rule of rules">{{ rule }}</li>
+          </ul>
+          <p *ngIf="error" role="alert" class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>
+          <button type="button" (click)="begin()" [disabled]="busy || loading"
+            class="mx-auto mt-8 block min-h-12 rounded-xl bg-braPurple px-8 font-bold text-white disabled:opacity-40">
+            {{ busy ? 'Iniciando...' : current.availability === 'RESUMABLE' ? 'Retomar prova' : 'Iniciar prova' }}
+          </button>
+        </ng-container>
+
+        <ng-container *ngIf="!canStartOrResume">
+          <p class="mt-4 text-sm text-gray-600" role="status">{{ examAvailabilityMessage }}</p>
+          <p *ngIf="error" role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{ error }}</p>
+        </ng-container>
+      </ng-container>
+
+      <ng-container *ngIf="!exam">
+        <h1 class="font-amaranth text-2xl font-bold">Nenhuma prova disponível</h1>
+        <p class="mt-3 text-sm text-gray-600" role="status">{{ error || 'Não há prova disponível para esta inscrição no momento.' }}</p>
+      </ng-container>
+
+      <button type="button" (click)="leave()" class="mx-auto mt-4 block min-h-11 text-sm font-bold text-braPurple">Voltar ao painel</button>
+    </ng-container>
+   </div>
+  </section>
+
+  <!-- Focus-loss warning -->
+  <div *ngIf="session && focusPhase !== 'IDLE' && !blocked" class="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-white p-4"
+    role="alertdialog" aria-modal="true" aria-label="Advertência de integridade da prova">
+    <div class="w-full max-w-md text-center">
+      <ng-container *ngIf="focusPhase === 'COUNTDOWN'">
+        <h2 class="font-amaranth text-xl font-bold">Você saiu da prova</h2>
+        <p class="mt-3 text-sm text-gray-600">Volte para esta janela agora. Se o retorno for rápido, nada será registrado. O tempo continua correndo.</p>
+      </ng-container>
+      <ng-container *ngIf="focusPhase === 'SYNCING'">
+        <h2 class="font-amaranth text-xl font-bold">Registrando saída</h2>
+        <p class="mt-3 text-sm text-gray-600">Aguarde a confirmação do servidor.</p>
+        <p *ngIf="focusWarningError" class="mt-3 text-sm text-red-700" role="alert">{{ focusWarningError }}</p>
+        <button *ngIf="pendingSignalsCount > 0" type="button" (click)="retryIntegrityEvents()" [disabled]="busy"
+          class="mt-4 min-h-11 rounded-lg bg-braPurple px-4 font-bold text-white">Tentar novamente</button>
+      </ng-container>
+      <ng-container *ngIf="focusPhase === 'WARNING'">
+        <h2 class="font-amaranth text-xl font-bold text-amber-900">Advertência {{ session.focusLosses }} de {{ session.maxFocusLosses }}</h2>
+        <p class="mt-3 text-sm text-gray-700">Sua saída foi registrada. Novas saídas podem bloquear a tentativa.</p>
+        <p *ngIf="focusWarningRemaining === 1" class="mt-3 font-bold text-red-700">A próxima saída contabilizada bloqueará esta prova.</p>
+        <p *ngIf="focusWarningRemaining > 1" class="mt-3 font-semibold text-amber-800">Restam {{ focusWarningRemaining }} ocorrências até o bloqueio.</p>
+        <p *ngIf="focusWarningError" class="mt-2 text-sm text-red-700" role="alert">{{ focusWarningError }}</p>
+        <button type="button" (click)="acknowledgeFocusWarning()" [disabled]="focusAckBusy || secondsLeft <= 0"
+          class="mt-5 min-h-12 w-full rounded-xl bg-braPurple px-4 font-bold text-white disabled:opacity-50">
+          {{ focusAckBusy ? 'Confirmando...' : 'Estou ciente e desejo continuar' }}
+        </button>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Fullscreen exited: content hidden until the candidate returns -->
+  <div *ngIf="running && fullscreenLost && focusPhase === 'IDLE'" class="fixed inset-0 z-[9998] flex items-center justify-center bg-white p-6 text-center" role="alertdialog" aria-modal="true">
+    <div class="max-w-sm">
+      <h2 class="font-amaranth text-xl font-bold">Retorne à tela cheia</h2>
+      <p class="mt-3 text-sm text-gray-600">A prova só pode ser respondida em tela cheia. O tempo continua correndo.</p>
+      <button type="button" (click)="enterFullscreen()" class="mt-6 min-h-12 rounded-xl bg-braPurple px-6 font-bold text-white">Voltar à tela cheia</button>
+    </div>
+  </div>
+
+  <div *ngIf="veil" class="fixed inset-0 z-[10000] bg-white" aria-hidden="true"></div>
+
+  <!-- Blocked attempt -->
+  <div *ngIf="blocked" class="fixed inset-0 z-[9999] flex items-center justify-center bg-white p-6 text-center" role="alertdialog" aria-modal="true">
+    <div class="max-w-sm">
+      <h2 class="font-amaranth text-xl font-bold">Prova bloqueada</h2>
+      <p class="mt-3 text-sm text-gray-600">{{ error || 'Esta tentativa foi bloqueada. A gestão poderá analisar o registro.' }}</p>
+      <button type="button" (click)="leave()" class="mt-6 min-h-12 rounded-xl bg-braPurple px-6 font-bold text-white">Voltar ao painel</button>
+    </div>
+  </div>
+</main>
