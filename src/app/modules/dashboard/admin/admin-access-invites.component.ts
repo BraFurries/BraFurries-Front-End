@@ -60,7 +60,6 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
   // Form
   label = '';
   expiresInDays = 7;
-  platformApproval = false;
   selectedPermissions = new Set<string>();
   selectedRoles = new Set<number>();
   creatorStudio: CreatorStudioInviteGrant | null = null;
@@ -147,11 +146,6 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
     this.selectedPermissions = new Set(this.rolePermissionCodes);
   }
 
-  /** Personal permissions require approval, so the API implies it. */
-  get approvalImplied(): boolean {
-    return this.selectedPermissions.size > 0;
-  }
-
   /**
    * A platform permission only works when a Team role also grants it.
    * Lists chosen permissions that none of the chosen roles cover.
@@ -166,7 +160,7 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
 
   get canCreate(): boolean {
     const label = this.label.trim();
-    const hasGrant = this.platformApproval || this.selectedPermissions.size > 0
+    const hasGrant = this.selectedPermissions.size > 0
       || this.selectedRoles.size > 0 || this.creatorStudio !== null;
     return !this.saving && label.length > 0 && label.length <= 120 && hasGrant
       && Number.isInteger(this.expiresInDays) && this.expiresInDays >= 1 && this.expiresInDays <= 90;
@@ -183,7 +177,8 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
     this.invitesApi.create({
       label: this.label.trim(),
       expiresInDays: this.expiresInDays,
-      platformApproval: this.platformApproval || this.approvalImplied,
+      // Approval is only a prerequisite for personal permissions.
+      platformApproval: this.selectedPermissions.size > 0,
       permissions: [...this.selectedPermissions],
       roleIds: [...this.selectedRoles],
       creatorStudio: this.creatorStudio
@@ -205,7 +200,6 @@ export class AdminAccessInvitesComponent implements OnInit, OnDestroy {
   private resetForm(): void {
     this.label = '';
     this.expiresInDays = 7;
-    this.platformApproval = false;
     this.selectedPermissions = new Set();
     this.selectedRoles = new Set();
     this.creatorStudio = null;

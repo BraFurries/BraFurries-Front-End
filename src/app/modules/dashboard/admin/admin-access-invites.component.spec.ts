@@ -160,6 +160,9 @@ describe('AdminAccessInvitesComponent', () => {
     component.label = 'Ana';
     component.creatorStudio = 'FREE';
     component.create();
+    // No checkbox: approval only goes along with personal permissions.
+    expect(invites.create.calls.mostRecent().args[0].platformApproval).toBeFalse();
+    expect((fixture.nativeElement as HTMLElement).querySelector('input[name="platformApproval"]')).toBeNull();
     expect(component.errorMessage).toBe('Cargo do Time inválido ou inativo');
     expect(component.saving).toBeFalse();
   });
