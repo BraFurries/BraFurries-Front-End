@@ -12,8 +12,8 @@ interface StorageProvider { path: string; label: string; icon: string; hint: str
   standalone: true,
   imports: [RouterModule],
   template: `
-    <section class="space-y-5">
-      <header class="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between md:p-5">
+    <section>
+      <header class="mb-5 flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between md:p-5">
         <div>
           <h2 class="font-amaranth text-2xl font-bold text-gray-800">Armazenamento</h2>
           <p class="mt-0.5 text-sm text-gray-500">Arquivos da plataforma no Cloudflare R2 e no Google Drive institucional.</p>
@@ -31,7 +31,10 @@ interface StorageProvider { path: string; label: string; icon: string; hint: str
           }
         </nav>
       </header>
-      <router-outlet></router-outlet>
+      <!-- Hosts das páginas filhas são inline por padrão; block garante o espaçamento. -->
+      <div class="[&>*]:block">
+        <router-outlet></router-outlet>
+      </div>
     </section>
   `
 })
