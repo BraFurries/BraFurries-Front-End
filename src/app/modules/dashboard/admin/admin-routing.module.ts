@@ -5,6 +5,7 @@ import { AdminPermissionsComponent } from './admin-permissions.component';
 import { AdminCreatorPilotComponent } from './admin-creator-pilot.component';
 import { AdminAccessInvitesComponent } from './admin-access-invites.component';
 import { AdminStorageComponent } from './pages/storage/admin-storage.component';
+import { AdminStorageHubComponent } from './pages/storage/admin-storage-hub.component';
 import { AdminAnnouncementsComponent } from './pages/avisos/avisos.component';
 import { AdminBotComponent } from './pages/bot-coddy/bot-coddy.component';
 import { AdminBotDetailsComponent } from './pages/bot-coddy-details/bot-coddy-details.component';
@@ -28,8 +29,17 @@ const routes: Routes = [
       { path: 'permissoes', component: AdminPermissionsComponent },
       { path: 'creators-piloto', component: AdminCreatorPilotComponent },
       { path: 'convites', component: AdminAccessInvitesComponent },
-      { path: 'armazenamento', component: AdminStorageComponent },
-      { path: 'google-drive', loadComponent: () => import('./pages/drive/google-drive-pilot.component').then(m => m.GoogleDrivePilotComponent) },
+      {
+        path: 'armazenamento',
+        component: AdminStorageHubComponent,
+        children: [
+          { path: '', redirectTo: 'r2', pathMatch: 'full' },
+          { path: 'r2', component: AdminStorageComponent },
+          { path: 'google-drive', loadComponent: () => import('./pages/drive/google-drive-pilot.component').then(m => m.GoogleDrivePilotComponent) }
+        ]
+      },
+      // Compatibilidade com links antigos da aba separada.
+      { path: 'google-drive', redirectTo: 'armazenamento/google-drive', pathMatch: 'full' },
       { path: 'usuarios', component: AdminUsersComponent },
       { path: 'usuarios/:id', component: AdminUserProfileComponent },
       { path: 'parceiros/novo', component: NovoParceiroComponent },
