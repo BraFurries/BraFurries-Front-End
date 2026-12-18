@@ -1,0 +1,33 @@
+<section class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+  <h2 class="text-sm font-bold text-braDark">Acessos diretos</h2>
+  <p class="mt-1 text-sm text-gray-600">O que {{ displayName || 'esta pessoa' }} pode fazer além do que já recebe dos cargos.</p>
+  <p *ngIf="inheritedRoles?.length" class="mt-1 text-sm text-gray-600">Cargos que já concedem acessos: <strong>{{ inheritedRoles!.join(', ') }}</strong>. Edite-os em Times.</p>
+
+  <p *ngIf="loading" role="status" class="mt-3 text-sm text-gray-500">Carregando acessos...</p>
+  <p *ngIf="errorMessage" role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ errorMessage }}</p>
+  <p *ngIf="successMessage" role="status" class="mt-3 rounded-lg bg-green-50 p-3 text-sm text-green-800">{{ successMessage }}</p>
+
+  <ng-container *ngIf="loaded">
+    <fieldset *ngFor="let group of groups" class="mt-4">
+      <legend class="text-xs font-bold uppercase tracking-wide text-gray-400">{{ group.title }}</legend>
+      <label *ngFor="let definition of group.definitions" class="flex cursor-pointer items-center gap-3 border-b border-gray-100 py-3 last:border-0">
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-bold text-braDark">{{ label(definition.code) }}
+            <span *ngIf="isPending(definition.code)" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">alterado</span></span>
+          <span *ngIf="help(definition)" class="mt-0.5 block text-xs text-gray-500">{{ help(definition) }}</span>
+        </span>
+        <input type="checkbox" role="switch" class="peer sr-only" [checked]="has(definition.code)" [disabled]="saving" (change)="toggle(definition)">
+        <span aria-hidden="true" class="relative h-6 w-11 shrink-0 rounded-full bg-gray-300 transition after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-braPurple peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-braPurple peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"></span>
+      </label>
+    </fieldset>
+  </ng-container>
+</section>
+
+<footer *ngIf="dirty || saving" role="region" aria-label="Salvar acessos"
+  class="sticky bottom-3 z-30 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-braPurple/30 bg-white p-3 shadow-lg">
+  <p class="text-sm font-bold text-braDark" aria-live="polite">{{ pendingCount }} {{ pendingCount === 1 ? 'alteração pendente' : 'alterações pendentes' }}</p>
+  <div class="flex gap-2">
+    <button type="button" (click)="discard()" [disabled]="!dirty || saving" class="min-h-11 rounded-lg border border-gray-300 px-4 text-sm font-bold text-gray-700 disabled:opacity-50">Descartar</button>
+    <button type="button" (click)="save()" [disabled]="!canSave" class="min-h-11 rounded-lg bg-braPurple px-5 text-sm font-bold text-white disabled:opacity-50">{{ saving ? 'Salvando…' : 'Salvar alterações' }}</button>
+  </div>
+</footer>

@@ -93,7 +93,8 @@ jobs:
           --include=**/recruitment-exam-review.component.spec.ts
           --include=**/triagem.component.spec.ts
           --include=**/community-context-layout.component.spec.ts
-          --include=**/community-access.component.spec.ts
+          --include=**/member-access.component.spec.ts
+          --include=**/team-role-detail.component.spec.ts
           --include=**/equipes.component.spec.ts
           --include=**/community-activity.service.spec.ts
           --include=**/community-activity.component.spec.ts

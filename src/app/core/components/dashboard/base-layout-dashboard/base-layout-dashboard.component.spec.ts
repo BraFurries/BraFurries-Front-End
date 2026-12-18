@@ -459,7 +459,7 @@ describe('BaseLayoutDashboardComponent', () => {
 
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Membros');
-    expect(text).toContain('Acessos');
+    expect(text).not.toContain('Acessos');
     expect(text).toContain('Atividade');
     expect(text).not.toContain('Times');
   });

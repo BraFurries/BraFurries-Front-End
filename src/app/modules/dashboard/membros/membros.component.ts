@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 
 import { CommunityAccess } from '../../../core/services/community-access.service';
@@ -21,8 +21,9 @@ import {
   CommunityMemberNotesService
 } from '../../../core/services/community-member-notes.service';
 import { recruitmentApplicationStatusLabel } from '../recrutamento/recruitment-labels';
+import { MemberAccessComponent } from './member-access/member-access.component';
 
-export type MemberTab = 'overview' | 'moderation' | 'activity' | 'notes';
+export type MemberTab = 'overview' | 'moderation' | 'activity' | 'notes' | 'access';
 
 @Component({
   selector: 'app-membros',
@@ -31,6 +32,7 @@ export type MemberTab = 'overview' | 'moderation' | 'activity' | 'notes';
 })
 export class MembrosComponent implements OnInit, OnDestroy {
 
+  @ViewChild(MemberAccessComponent) memberAccess?: MemberAccessComponent;
   members: DirectoryMember[] = [];
   summary: MemberDirectoryResponse['summary'] | null = null;
   pagination = { page: 1, totalElements: 0, totalPages: 0 };
@@ -163,6 +165,22 @@ export class MembrosComponent implements OnInit, OnDestroy {
     return this.selectedAccess?.capabilities.includes('MEMBER_DETAILS_VIEW') === true;
   }
 
+  /** Granting access is limited to the owner and Community admins; the API enforces it too. */
+  canEditAccess(): boolean {
+    return this.selectedAccess?.owner === true || this.selectedAccess?.communityAdmin === true;
+  }
+
+  canDeactivate(): boolean {
+    return this.memberAccess?.canDeactivate() ?? true;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.memberAccess?.dirty && !this.memberAccess?.saving) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
   canViewMemberNotes(): boolean {
     return this.selectedAccess?.capabilities.includes('MEMBER_NOTES_VIEW') === true;
   }
@@ -217,7 +235,7 @@ export class MembrosComponent implements OnInit, OnDestroy {
   }
 
   closeMember(): void {
-    if (this.noteSaving) return;
+    if (this.noteSaving || this.memberAccess?.canDeactivate() === false) return;
     this.detailLoadGeneration++;
     this.selectedMember = undefined;
     this.selectedMemberDetail = undefined;
@@ -255,6 +273,7 @@ export class MembrosComponent implements OnInit, OnDestroy {
       tabs.push({ id: 'moderation', label: 'Advertências e bans' }, { id: 'activity', label: 'Atividade' });
     }
     if (this.canViewMemberNotes()) tabs.push({ id: 'notes', label: 'Notas' });
+    if (this.canEditAccess()) tabs.push({ id: 'access', label: 'Acessos' });
     return tabs;
   }
 
