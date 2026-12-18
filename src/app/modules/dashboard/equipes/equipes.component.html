@@ -1,11 +1,7 @@
 <section class="mx-auto min-w-0 max-w-6xl space-y-3 p-2 pb-8 md:p-6">
-    <header class="rounded-xl border border-gray-200 bg-white px-4 py-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-                <h1 class="font-amaranth text-xl font-bold text-braDark md:text-2xl">Times</h1>
-                <p class="text-sm text-gray-600">Cargos, membros e responsabilidades da comunidade.</p>
-            </div>
-            <nav *ngIf="selectedCommunityId !== null && selectedAccess" class="grid w-full grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 sm:w-auto sm:min-w-[260px]" aria-label="Áreas de Times">
+    <header class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <h1 class="font-amaranth text-2xl font-bold text-braDark">Times</h1>
+        <nav *ngIf="selectedCommunityId !== null && selectedAccess" class="grid w-full grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1 sm:w-auto sm:min-w-[240px]" aria-label="Áreas de Times">
                 <button type="button" (click)="activeTab = 'structure'" [attr.aria-pressed]="activeTab === 'structure'"
                     [ngClass]="activeTab === 'structure' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600 hover:text-braPurple'"
                     class="min-h-11 rounded-md px-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple">Estrutura</button>
@@ -13,27 +9,13 @@
                     [ngClass]="activeTab === 'demands' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600 hover:text-braPurple'"
                     class="min-h-11 rounded-md px-2 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple">Demandas</button>
             </nav>
-        </div>
     </header>
 
     <p *ngIf="errorMessage" role="alert" class="rounded-xl bg-red-50 p-4 text-sm text-red-700">{{ errorMessage }}</p>
 
     <ng-container *ngIf="selectedCommunityId !== null && selectedAccess">
-        <div *ngIf="hasMyTeam()" class="flex flex-wrap items-center gap-2 px-1">
-            <span class="text-sm font-bold text-gray-600">Ver:</span>
-            <div class="flex gap-1 rounded-lg bg-gray-100 p-1">
-                <button type="button" (click)="setTeamViewMode('mine')" [attr.aria-pressed]="teamViewMode === 'mine'"
-                    [ngClass]="teamViewMode === 'mine' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'"
-                    class="min-h-9 rounded-md px-3 text-sm font-bold">Meu time</button>
-                <button type="button" (click)="setTeamViewMode('all')" [attr.aria-pressed]="teamViewMode === 'all'"
-                    [ngClass]="teamViewMode === 'all' ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'"
-                    class="min-h-9 rounded-md px-3 text-sm font-bold">Organograma completo</button>
-            </div>
-            <span class="text-xs text-gray-500">Suas permissões de edição continuam valendo.</span>
-        </div>
-
         <div [hidden]="activeTab !== 'structure'" class="space-y-3">
-            <div class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+            <div>
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="flex gap-1 rounded-lg bg-gray-100 p-1" role="group" aria-label="Visualização da estrutura">
                         <button type="button" (click)="setStructureView('list')" [attr.aria-pressed]="structureView === 'list'"
@@ -53,6 +35,7 @@
                             class="min-h-11 rounded-lg border border-gray-300 px-3 text-sm font-bold text-gray-700">{{ structureFilterLabel() }}</button>
                         <div *ngIf="structureFiltersOpen" id="structure-filters" class="absolute right-0 z-10 mt-2 w-56 rounded-xl border border-gray-200 bg-white p-3 shadow-lg">
                             <label class="flex items-center gap-2 text-sm"><input type="checkbox" [(ngModel)]="showInactive" (ngModelChange)="refreshRoleViews()"> Mostrar inativos</label>
+                            <label *ngIf="hasMyTeam()" class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" [checked]="teamViewMode === 'mine'" (change)="setTeamViewMode($any($event.target).checked ? 'mine' : 'all')"> Somente meu time</label>
                         </div>
                     </div>
                     <button *ngIf="canCreateRole()" type="button" (click)="openCreate()" [disabled]="saving"
@@ -70,14 +53,13 @@
                         <button *ngIf="canCreateRole()" type="button" (click)="openCreate()" [disabled]="saving" class="mt-5 min-h-11 rounded-lg bg-braPurple px-4 font-bold text-white">Criar primeiro cargo</button>
                     </div>
                     <div *ngIf="roles.length && !filteredRoleList.length" class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">Nenhum cargo encontrado.</div>
-                    <ul *ngIf="filteredRoleList.length" class="max-h-[70vh] overflow-y-auto rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
-                        <li *ngFor="let entry of visibleRoles" class="border-b border-gray-100 last:border-0" [style.padding-left.px]="entry.depth * 16">
+                    <ul *ngIf="filteredRoleList.length" class="max-h-[70vh] overflow-y-auto">
+                        <li *ngFor="let entry of visibleRoles" class="border-b border-gray-100 last:border-0" [style.padding-left.px]="(entry.depth > 3 ? 3 : entry.depth) * 12">
                             <button type="button" (click)="selectRole(entry.role)" [attr.aria-pressed]="selectedRoleId === entry.role.id"
-                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left"
-                                [ngClass]="(selectedRoleId === entry.role.id ? 'bg-purple-50 ' : 'hover:bg-gray-50 ') + (entry.depth ? 'border-l-2 border-braPurple/20' : '')">
+                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left"
+                                [ngClass]="selectedRoleId === entry.role.id ? 'bg-purple-50' : 'hover:bg-gray-50'">
                                 <span class="min-w-0 flex-1" [class.opacity-60]="!entry.role.active">
                                     <span class="block truncate font-amaranth font-bold text-braDark">{{ entry.role.name }}</span>
-                                    <span *ngIf="entry.role.description" class="block truncate text-xs text-gray-500">{{ entry.role.description }}</span>
                                 </span>
                                 <span *ngIf="hasPendingRole(entry.role.id)" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">Não salvo</span>
                                 <span *ngIf="!entry.role.active" class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-500">Inativo</span>
@@ -99,7 +81,7 @@
         </div>
 
         <ng-container *ngIf="activeTab === 'demands'">
-            <div class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+            <div>
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="flex gap-1 rounded-lg bg-gray-100 p-1" role="group" aria-label="Visualização das demandas">
                         <button type="button" (click)="setDemandView('demand')" [attr.aria-pressed]="demandView === 'demand'"

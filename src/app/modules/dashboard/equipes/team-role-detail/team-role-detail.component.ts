@@ -69,6 +69,7 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
   candidates: TeamMemberRef[] = [];
   candidateTotal = 0;
   candidateSearch = '';
+  candidatesSearched = false;
   searchingCandidates = false;
   saving = false;
   errorMessage = '';
@@ -182,7 +183,7 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
 
   searchCandidates(): void {
     const role = this.role;
-    if (!role || this.communityId === null || !this.canAssignRole) return;
+    if (!role || this.communityId === null || !this.canAssignRole || !this.candidateSearch.trim()) return;
     const communityId = this.communityId;
     const generation = ++this.candidateGeneration;
     this.searchingCandidates = true;
@@ -192,6 +193,7 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
           if (generation !== this.candidateGeneration || this.role?.id !== role.id) return;
           this.candidates = response.items;
           this.candidateTotal = response.pagination.totalElements;
+          this.candidatesSearched = true;
           this.searchingCandidates = false;
         },
         error: error => {
@@ -387,13 +389,13 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
     this.candidates = [];
     this.candidateTotal = 0;
     this.candidateSearch = '';
+    this.candidatesSearched = false;
     if (!role || this.communityId === null) return;
     const draft = this.drafts.get(role.id) ?? this.createDraft(role);
     if (!this.tabs.some(item => item.key === this.tab)) this.tab = 'overview';
     this.loadMembers(role, draft);
     this.loadGrants(role, draft);
     this.loadCatalog();
-    if (this.canAssignRole) this.searchCandidates();
   }
 
   private createDraft(role: CommunityTeamRole): RoleDraft {
