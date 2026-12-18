@@ -1,11 +1,7 @@
 <div class="space-y-6">
-  <header class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-    <div>
-      <h2 class="text-2xl font-amaranth font-bold text-gray-800">Presença do Coddy</h2>
-      <p class="text-sm text-gray-500 mt-1">Servidores conhecidos, membros únicos rastreados e últimas mudanças de presença.</p>
-    </div>
+  <header class="flex justify-end">
     <button type="button" (click)="load()" [disabled]="loading"
-            class="self-start rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-50">↻ Atualizar</button>
+            class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-50">↻ Atualizar</button>
   </header>
   <p class="text-xs text-gray-500">O alcance conhecido conta identidades distintas com presença registrada na plataforma. Pode não abranger todos os servidores, e contas de bots também podem estar incluídas. Entradas e saídas contam somente a última ocorrência por servidor no período.</p>
 

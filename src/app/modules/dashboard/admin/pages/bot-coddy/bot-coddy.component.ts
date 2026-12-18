@@ -150,11 +150,64 @@ export class AdminBotComponent implements OnInit, OnDestroy {
         this.destinations = result.guilds;
         this.destinationsLoading = false;
       },
-      error: () => {
-        this.destinationsError = 'Não foi possível consultar os canais em que o Coddy pode enviar mensagens.';
+      error: (error: HttpErrorResponse) => {
+        this.destinations = [];
+        this.destinationsError = this.messageTargetsError(error);
         this.destinationsLoading = false;
       }
     });
+  }
+
+  private messageTargetsError(error: HttpErrorResponse): string {
+    if (error.status === 0) return 'Sem conexão com a API. Verifique sua internet e tente novamente.';
+    if (error.status === 401 || error.status === 403) return 'Acesso restrito a administradores globais.';
+    if (error.status === 502 || error.status === 503 || error.status === 504) {
+      return 'O Coddy não respondeu à consulta de canais. Se persistir, confira Logs e diagnóstico.';
+    }
+    return `Erro inesperado ao consultar os canais (HTTP ${error.status}).`;
+  }
+
+  readonly activityOptions: { value: AdminCoddyActivityType; label: string }[] = [
+    { value: 'PLAYING', label: 'Jogando' },
+    { value: 'LISTENING', label: 'Ouvindo' },
+    { value: 'WATCHING', label: 'Assistindo' },
+    { value: 'CUSTOM', label: 'Mensagem personalizada' }
+  ];
+
+  readonly availabilityOptions: { value: AdminCoddyAvailability; label: string }[] = [
+    { value: 'online', label: 'Online' },
+    { value: 'idle', label: 'Ausente' },
+    { value: 'dnd', label: 'Não perturbe' },
+    { value: 'invisible', label: 'Invisível' }
+  ];
+
+  activityLabel(value: string | null | undefined): string {
+    if (!value) return 'Padrão';
+    return this.activityOptions.find(option => option.value === value)?.label ?? value;
+  }
+
+  availabilityLabel(value: string | null | undefined): string {
+    if (!value) return 'Desconhecida';
+    return this.availabilityOptions.find(option => option.value === value)?.label ?? value;
+  }
+
+  availabilityDot(value: string | null | undefined): string {
+    switch (value) {
+      case 'online': return 'bg-green-500';
+      case 'idle': return 'bg-yellow-400';
+      case 'dnd': return 'bg-red-500';
+      default: return 'bg-gray-400';
+    }
+  }
+
+  get presenceDiverges(): boolean {
+    const desired = this.presence?.desired;
+    const current = this.presence?.current;
+    return !!desired && !!current && (
+      desired.activityType !== current.activityType
+      || desired.activityText !== current.activityText
+      || desired.availability !== current.availability
+    );
   }
 
   get selectedGuild(): AdminCoddyMessageGuildTarget | undefined {

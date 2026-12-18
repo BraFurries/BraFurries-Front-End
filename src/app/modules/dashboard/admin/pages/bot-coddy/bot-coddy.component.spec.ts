@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { AdminService } from '../../../../../core/services/admin.service';
 import {
@@ -146,6 +147,62 @@ describe('AdminBotComponent', () => {
 
     expect(component.messagePreview).toBeFalse();
     expect(service.sendBotMessage).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('shows presence with Portuguese labels instead of raw Discord enums', () => {
+    service.getBotPresence.and.returnValue(of({
+      desired: { activityType: 'CUSTOM', activityText: 'Olá', availability: 'idle' },
+      current: { activityType: 'CUSTOM', activityText: 'Olá', availability: 'idle' }, configured: true
+    } as AdminCoddyPresenceView));
+    const fixture = TestBed.createComponent(AdminBotComponent);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Mensagem personalizada');
+    expect(text).toContain('Ausente');
+    expect(text).not.toContain('CUSTOM');
+    expect(text).not.toContain('Configuração salva ainda não aplicada');
+    expect(fixture.nativeElement.querySelector('a[href="/painel/admin/bot-coddy/detalhes"]')?.textContent).toContain('Logs');
+    fixture.destroy();
+  });
+
+  it('flags a saved presence that the runtime has not applied yet', () => {
+    service.getBotPresence.and.returnValue(of({
+      desired: { activityType: 'PLAYING', activityText: 'Novo', availability: 'online' },
+      current: { activityType: 'WATCHING', activityText: 'Antigo', availability: 'online' }, configured: true
+    } as AdminCoddyPresenceView));
+    const fixture = TestBed.createComponent(AdminBotComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.presenceDiverges).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Configuração salva ainda não aplicada: Jogando · Novo');
+    fixture.destroy();
+  });
+
+  it('explains an unavailable Coddy, locks the form and allows a manual retry', () => {
+    service.getBotMessageTargets.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    const fixture = TestBed.createComponent(AdminBotComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(component.destinationsError).toContain('O Coddy não respondeu');
+    const fieldset: HTMLFieldSetElement = fixture.nativeElement.querySelector('fieldset');
+    expect(fieldset.disabled).toBeTrue();
+
+    service.getBotMessageTargets.and.returnValue(of({ guilds: [] } as unknown as AdminCoddyMessageTargets));
+    const retry = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(button => button.textContent?.includes('Tentar novamente'))!;
+    retry.click();
+    fixture.detectChanges();
+    expect(service.getBotMessageTargets).toHaveBeenCalledTimes(2);
+    expect(component.destinationsError).toBe('');
+    expect(fixture.nativeElement.textContent).toContain('Nenhum canal disponível');
+    fixture.destroy();
+  });
+
+  it('reports unexpected target lookup failures with the HTTP status', () => {
+    service.getBotMessageTargets.and.returnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    const fixture = TestBed.createComponent(AdminBotComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.destinationsError).toContain('HTTP 500');
     fixture.destroy();
   });
 });
