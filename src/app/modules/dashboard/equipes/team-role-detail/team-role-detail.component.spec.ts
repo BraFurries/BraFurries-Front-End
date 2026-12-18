@@ -80,6 +80,24 @@ describe('TeamRoleDetailComponent', () => {
 
   afterEach(() => fixture.destroy());
 
+  it('keeps access switches stable across change detection and shows the save bar on click', () => {
+    open(roles[0]);
+    component.selectTab('access');
+    fixture.detectChanges();
+    const firstInput = fixture.nativeElement.querySelector('input[role="switch"]') as HTMLInputElement;
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[role="switch"]')).toBe(firstInput);
+
+    const label = firstInput.closest('label') as HTMLLabelElement;
+    const before = firstInput.checked;
+    label.click();
+    fixture.detectChanges();
+    expect(firstInput.checked).toBe(!before);
+    expect(component.pendingCount).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('1 alteração pendente');
+  });
+
   it('stages every kind of change and writes nothing until Save', () => {
     open(roles[0]);
     component.draft!.fields.name = 'Coordenação geral';

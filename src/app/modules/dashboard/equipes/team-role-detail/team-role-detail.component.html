@@ -102,9 +102,9 @@
       <p *ngIf="!d.persisted.active" class="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Cargo inativo: os acessos ficam guardados, mas não valem enquanto ele estiver inativo.</p>
       <p *ngIf="d.loadingGrants || !catalog.length" role="status" class="mt-3 text-sm text-gray-500">Carregando acessos...</p>
       <ng-container *ngIf="d.grants && catalog.length">
-        <fieldset *ngFor="let group of accessGroups" class="mt-3">
+        <fieldset *ngFor="let group of accessGroups; trackBy: trackByTitle" class="mt-3">
           <legend class="text-xs font-bold uppercase tracking-wide text-gray-400">{{ group.title }}</legend>
-          <label *ngFor="let definition of group.definitions" class="flex cursor-pointer items-center gap-3 border-b border-gray-100 py-3 last:border-0">
+          <label *ngFor="let definition of group.definitions; trackBy: trackByCode" class="flex cursor-pointer items-center gap-3 border-b border-gray-100 py-3 last:border-0">
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-bold text-braDark">{{ label(definition.code) }}
                 <span *ngIf="grantPending(definition.code)" class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">alterado</span></span>

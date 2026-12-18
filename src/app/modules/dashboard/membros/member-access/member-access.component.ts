@@ -50,10 +50,20 @@ export class MemberAccessComponent implements OnChanges, OnDestroy {
     this.destroy$.complete();
   }
 
+  private groupsCache: { catalog: CommunityCapabilityDefinition[]; admins: boolean; value: CapabilityGroup[] } | null = null;
+
+  /** Memoized: a fresh array on every change detection would make *ngFor rebuild the switches and swallow clicks. */
   get groups(): CapabilityGroup[] {
-    return groupCapabilities(this.catalog.filter(definition =>
+    const cache = this.groupsCache;
+    if (cache && cache.catalog === this.catalog && cache.admins === this.canManageAdmins) return cache.value;
+    const value = groupCapabilities(this.catalog.filter(definition =>
       definition.directGrantAllowed && (definition.code !== 'COMMUNITY_ADMIN' || this.canManageAdmins)));
+    this.groupsCache = { catalog: this.catalog, admins: this.canManageAdmins, value };
+    return value;
   }
+
+  trackByTitle(_index: number, group: CapabilityGroup): string { return group.title; }
+  trackByCode(_index: number, definition: CommunityCapabilityDefinition): string { return definition.code; }
 
   get pendingCount(): number {
     return [...new Set([...this.persisted, ...this.selected])]

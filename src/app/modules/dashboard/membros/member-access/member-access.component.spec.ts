@@ -59,6 +59,18 @@ describe('MemberAccessComponent', () => {
     expect(component.groups.flatMap(group => group.definitions.map(item => item.code))).toContain('COMMUNITY_ADMIN');
   });
 
+  it('keeps switches stable across change detection', () => {
+    open();
+    const first = fixture.nativeElement.querySelector('input[role="switch"]') as HTMLInputElement;
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input[role="switch"]')).toBe(first);
+    first.closest('label')!.click();
+    fixture.detectChanges();
+    expect(component.pendingCount).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('1 alteração pendente');
+  });
+
   it('stages toggles and writes only on Save, revoking before granting', () => {
     open();
     component.toggle(catalog[1]);
