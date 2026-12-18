@@ -20,6 +20,7 @@ describe('CreatorCalendarComponent',()=>{
   const done:CreatorCalendarItem={...step,stepId:82,stepStatus:'DONE',date:'2026-11-21'};
 
   beforeEach(async()=>{
+    localStorage.removeItem('creator_calendar_status_filter');
     users$=new BehaviorSubject<User|null>(user);
     studio=jasmine.createSpyObj<CreatorStudioService>('CreatorStudioService',
       ['calendar','unplannedCalendar','commissionPlanning','setPlanningDate']);
@@ -39,13 +40,54 @@ describe('CreatorCalendarComponent',()=>{
     fixture.detectChanges();
   });
 
-  afterEach(()=>{fixture.destroy();users$.complete();});
+  afterEach(()=>{fixture.destroy();users$.complete();localStorage.removeItem('creator_calendar_status_filter');});
+
+  it('hides finished work by default and lets the artist show finished or all items',()=>{
+    const itemsOn=(date:string)=>component.days.find(day=>day.date===date)?.items;
+    expect(component.statusFilter).toBe('ACTIVE');
+    expect(itemsOn('2026-11-21')).toEqual([]);
+    expect(itemsOn('2026-11-20')).toEqual([delivery]);
+    const unplannedCalls=studio.unplannedCalendar.calls.count();
+    component.setStatusFilter('DONE');
+    expect(studio.calendar).toHaveBeenCalledWith('2026-11-01','2026-12-12',1,100,'DONE');
+    expect(studio.unplannedCalendar.calls.count()).toBe(unplannedCalls);
+    expect(itemsOn('2026-11-21')).toEqual([done]);
+    expect(itemsOn('2026-11-20')).toEqual([]);
+    component.setStatusFilter('ALL');
+    expect(itemsOn('2026-11-21')).toEqual([done]);
+    expect(itemsOn('2026-11-20')).toEqual([delivery]);
+    expect(localStorage.getItem('creator_calendar_status_filter')).toBe('ALL');
+  });
+
+  it('restores the saved status filter and ignores invalid stored values',()=>{
+    localStorage.setItem('creator_calendar_status_filter','DONE');
+    users$.next({...user,id:72});
+    expect(component.statusFilter).toBe('DONE');
+    localStorage.setItem('creator_calendar_status_filter','bogus');
+    users$.next({...user,id:73});
+    expect(component.statusFilter).toBe('ACTIVE');
+  });
+
+  it('flags open deliveries past their date as overdue, never finished ones',()=>{
+    const past={...delivery,date:'2000-01-01'};
+    const future={...delivery,date:'9999-01-01'};
+    const delivered={...past,commissionStatus:'COMPLETED' as const};
+    expect(component.overdue(past)).toBeTrue();
+    expect(component.overdue(future)).toBeFalse();
+    expect(component.overdue(delivered)).toBeFalse();
+    expect(component.itemStatus(past)).toBe('Prazo vencido');
+    expect(component.itemStatus(delivered)).toBe('Entregue');
+    expect(component.color(past)).toContain('red');
+    expect(component.color(future)).not.toContain('red');
+    expect(component.chipPrefix(delivered)).toBe('✓ ');
+    expect(component.stateClasses(delivered)).toContain('line-through');
+  });
 
   it('uses 42 civil dates with correct weekdays, separate delivery and per-order colors',()=>{
     expect(component.days.length).toBe(42);
     expect(component.days[0].date).toBe('2026-11-01');
     expect(component.days[41].date).toBe('2026-12-12');
-    expect(studio.calendar).toHaveBeenCalledWith('2026-11-01','2026-12-12',1,100);
+    expect(studio.calendar).toHaveBeenCalledWith('2026-11-01','2026-12-12',1,100,'ACTIVE');
     expect(component.groups[0].items).toEqual([step]);
     expect(component.color(step)).toBe(component.color(done));
     expect(component.color(delivery)).not.toBe(component.color(step));
@@ -186,6 +228,7 @@ describe('CreatorCalendarComponent',()=>{
   });
 
   it('collapses both sidebar sections independently and keeps their state while navigating',()=>{
+    component.setStatusFilter('ALL');fixture.detectChanges();
     const aside=fixture.nativeElement.querySelector('aside') as HTMLElement;
     const unplanned=aside.querySelector('[data-sidebar-toggle="unplanned"]') as HTMLButtonElement;
     const planned=aside.querySelector('[data-sidebar-toggle="planned"]') as HTMLButtonElement;
@@ -281,7 +324,7 @@ describe('CreatorCalendarComponent',()=>{
     expect(component.month).toBe('2026-12-01');
     expect(component.agendaFocusDay).toBe('2026-12-01');
     expect(root.querySelector('[data-agenda-date="2026-12-01"].agenda-focused')).not.toBeNull();
-    expect(studio.calendar).toHaveBeenCalledWith('2026-11-29','2027-01-09',1,100);
+    expect(studio.calendar).toHaveBeenCalledWith('2026-11-29','2027-01-09',1,100,'ACTIVE');
   });
 
   it('keeps editing in the modal, refreshes after saving and closes on account change',()=>{
@@ -312,6 +355,7 @@ describe('CreatorCalendarComponent',()=>{
     const scheduled={...step,date:'2026-11-19'};
     const spillover={...step,stepId:99,date:'2026-12-01'};
     studio.calendar.and.returnValue(of({items:[done,spillover,delivery,scheduled],hasMore:false}));
+    component.setStatusFilter('ALL');
     component.reload();fixture.detectChanges();
     const calls=studio.calendar.calls.count();
     component.setViewMode('agenda');fixture.detectChanges();
@@ -356,7 +400,7 @@ describe('CreatorCalendarComponent',()=>{
     component.reload();
     studio.calendar.and.returnValue(of({items:[delivery,done],hasMore:false}));
     component.loadMore('events');
-    expect(studio.calendar).toHaveBeenCalledWith('2026-11-01','2026-12-12',2,100);
+    expect(studio.calendar).toHaveBeenCalledWith('2026-11-01','2026-12-12',2,100,'ACTIVE');
     expect(component.events).toEqual([delivery,done]);
     expect(component.hasMoreEvents).toBeFalse();
   });

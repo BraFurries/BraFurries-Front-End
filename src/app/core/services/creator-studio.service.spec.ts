@@ -44,8 +44,14 @@ describe('CreatorStudioService', () => {
     expect(month.request.params.get('end')).toBe('2026-12-12');
     expect(month.request.params.get('page')).toBe('2');
     expect(month.request.params.get('pageSize')).toBe('100');
-    expect(month.request.params.keys().sort()).toEqual(['end','page','pageSize','start']);
+    expect(month.request.params.get('status')).toBe('ALL');
+    expect(month.request.params.keys().sort()).toEqual(['end','page','pageSize','start','status']);
     month.flush({items:[],hasMore:false});
+
+    studio.calendar('2026-11-01','2026-12-12',1,100,'ACTIVE').subscribe();
+    const active=http.expectOne(r=>r.url===`${base}/calendar`);
+    expect(active.request.params.get('status')).toBe('ACTIVE');
+    active.flush({items:[],hasMore:false});
 
     studio.unplannedCalendar(3,40).subscribe();
     const backlog=http.expectOne(r=>r.url===`${base}/calendar/unplanned`);
