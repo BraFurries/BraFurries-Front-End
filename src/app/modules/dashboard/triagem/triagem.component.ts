@@ -4,7 +4,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
   RecruitmentTrackingService, ReviewableRecruitmentProcess,
-  ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment, ReviewStageProgress
+  HistoryStage, ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment, ReviewStageProgress
 } from '../../../core/services/recruitment-tracking.service';
 
 
@@ -37,6 +37,10 @@ export class TriagemComponent implements OnInit, OnDestroy {
   assessmentBusy = false;
   assessmentError = '';
   assessmentMessage = '';
+  history: HistoryStage[] = [];
+  historyFor: number | null = null;
+  historyLoading = false;
+  historyError = '';
 
   private readonly destroyed$ = new Subject<void>();
   private generation = 0;
@@ -151,6 +155,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
         if (current !== this.generation) return;
         this.selected = value;
         this.busy = false;
+        this.loadHistory(id, value.application.id, current);
         const stage = value.stages.find(candidate => candidate.stageId === stageId);
         if (stage) this.openAssessment(stage);
       },
@@ -162,8 +167,39 @@ export class TriagemComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Closed-stage evidence is secondary: a failure here never blocks the review itself. */
+  private loadHistory(communityId: number, applicationId: number, generation: number): void {
+    this.history = [];
+    this.historyFor = null;
+    this.historyError = '';
+    this.historyLoading = true;
+    this.tracking.reviewHistory(communityId, applicationId).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: stages => {
+        if (generation !== this.generation && this.selected?.application.id !== applicationId) return;
+        this.history = stages;
+        this.historyFor = applicationId;
+        this.historyLoading = false;
+      },
+      error: () => {
+        if (generation !== this.generation && this.selected?.application.id !== applicationId) return;
+        this.historyLoading = false;
+        this.historyError = 'Não foi possível carregar o histórico das etapas.';
+      }
+    });
+  }
+
+  historyAnswers(item: HistoryStage, answers: Record<string, unknown> | null): { question: string; value: string }[] {
+    return recruitmentAnswerEntries(answers, item.staffQuestions);
+  }
+
+  get visibleHistory(): HistoryStage[] {
+    return this.selected && this.historyFor === this.selected.application.id ? this.history : [];
+  }
+
   closeDetail(): void {
     this.generation++;
+    this.history = [];
+    this.historyFor = null;
     this.selected = null;
     this.busy = false;
     this.resetAssessment();
@@ -273,6 +309,8 @@ export class TriagemComponent implements OnInit, OnDestroy {
         this.savedAssessment = value;
         this.assessmentBusy = false;
         this.assessmentMessage = 'Seu parecer foi registrado e não pode ser alterado.';
+        // Submitting may unlock what was withheld for this stage.
+        this.loadHistory(communityId, applicationId, current);
       },
       error: err => {
         if (current !== this.generation) return;

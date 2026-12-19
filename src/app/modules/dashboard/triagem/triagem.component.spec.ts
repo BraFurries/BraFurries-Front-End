@@ -1,7 +1,7 @@
 import { BehaviorSubject, of, throwError } from 'rxjs';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
 import {
-  RecruitmentTrackingService, ReviewApplication, ReviewQueueItem
+  HistoryStage, RecruitmentTrackingService, ReviewApplication, ReviewQueueItem
 } from '../../../core/services/recruitment-tracking.service';
 import { TriagemComponent } from './triagem.component';
 
@@ -58,7 +58,8 @@ describe('TriagemComponent', () => {
         current.activeAccess?.capabilities.includes('RECRUITMENT_REVIEW_APPLICATIONS') === true
     } as CommunityContextService;
     tracking = jasmine.createSpyObj('RecruitmentTrackingService',
-      ['reviewProcesses','queue','reviewDetail','assessmentForm','ownAssessment','submitAssessment']);
+      ['reviewProcesses','queue','reviewDetail','assessmentForm','ownAssessment','submitAssessment','reviewHistory']);
+    tracking.reviewHistory.and.returnValue(of([]));
     tracking.reviewProcesses.and.returnValue(of([{ id: 70, title: 'Staff' }]));
     tracking.queue.and.returnValue(of([queueItem]));
     tracking.reviewDetail.and.returnValue(of(details));
@@ -213,5 +214,46 @@ describe('TriagemComponent', () => {
     expect(component.selected).toBeNull();
     expect(component.error).toContain('não tem permissão');
     expect(tracking.reviewDetail).toHaveBeenCalledTimes(1);
+  });
+
+  describe('stage history', () => {
+    const closed: HistoryStage = {
+      stageId: 91, position: 2, publicName: 'Entrevista', stageType: 'INTERVIEW',
+      internalStatus: 'COMPLETED', content: 'ASSESSMENTS',
+      assessments: [{number: 1, score: 8, opinion: 'Boa conversa', staffAnswers: {q1: 'Calmo'},
+        submittedAt: '2026-11-01T10:00:00Z'}],
+      staffQuestions: [{id: 'q1', label: 'Postura', type: 'SHORT_TEXT', options: []}]
+    };
+
+    it('loads the closed-stage history with the case and shows anonymous staff answers', () => {
+      tracking.reviewHistory.and.returnValue(of([closed]));
+      component.detail(queueItem);
+      expect(tracking.reviewHistory).toHaveBeenCalledOnceWith(11, 50);
+      expect(component.visibleHistory).toEqual([closed]);
+      expect(component.historyAnswers(closed, closed.assessments[0].staffAnswers))
+        .toEqual([{question: 'Postura', value: 'Calmo'}]);
+    });
+
+    it('does not block the review when the history fails and clears it on close', () => {
+      tracking.reviewHistory.and.returnValue(throwError(() => ({status: 500})));
+      component.detail(queueItem);
+      expect(component.selected).not.toBeNull();
+      expect(component.historyError).toContain('histórico');
+      tracking.reviewHistory.and.returnValue(of([closed]));
+      component.detail(queueItem);
+      component.closeDetail();
+      expect(component.visibleHistory).toEqual([]);
+    });
+
+    it('reloads the history after the own assessment is submitted, which can unlock withheld stages', () => {
+      const withheld: HistoryStage = {...closed, content: 'WITHHELD_OWN_PENDING', assessments: [], staffQuestions: []};
+      tracking.reviewHistory.and.returnValues(of([withheld]), of([closed]));
+      component.detail(queueItem, 90);
+      expect(component.visibleHistory[0].content).toBe('WITHHELD_OWN_PENDING');
+      component.score = 80;
+      component.submitAssessment();
+      expect(tracking.reviewHistory).toHaveBeenCalledTimes(2);
+      expect(component.visibleHistory[0].content).toBe('ASSESSMENTS');
+    });
   });
 });

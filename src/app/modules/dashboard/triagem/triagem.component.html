@@ -139,6 +139,43 @@
             </section>
           </div>
 
+          <section *ngIf="historyLoading || historyError || visibleHistory.length" aria-label="Histórico das etapas" class="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            <header class="border-b border-gray-100 bg-gray-50 px-3 py-3 md:px-4">
+              <h2 class="font-archivo text-sm font-bold text-braDark md:text-base">Histórico das etapas</h2>
+              <p class="mt-0.5 text-xs text-gray-500">Somente equipe. Pareceres anônimos, nunca exibidos ao candidato.</p>
+            </header>
+            <p *ngIf="historyLoading" role="status" class="px-4 py-3 text-sm text-gray-500">Carregando histórico...</p>
+            <p *ngIf="historyError" role="alert" class="px-4 py-3 text-sm text-red-700">{{ historyError }}</p>
+            <details *ngFor="let item of visibleHistory" class="border-b border-gray-100 last:border-b-0">
+              <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm md:px-4">
+                <span class="min-w-0 break-words font-semibold text-braDark">{{ item.position }}. {{ item.publicName }}</span>
+                <span class="shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">
+                  {{ item.content === 'ASSESSMENTS' ? (item.assessments.length + (item.assessments.length === 1 ? ' parecer' : ' pareceres')) :
+                     item.content === 'WITHHELD_OWN_PENDING' ? 'Oculto' : item.content === 'NOT_CLOSED' ? 'Em andamento' : 'Restrito' }}
+                </span>
+              </summary>
+              <div class="space-y-3 px-3 pb-3 md:px-4">
+                <p *ngIf="item.content === 'WITHHELD_OWN_PENDING'" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Conteúdo oculto até você enviar seu parecer nesta etapa, para que a sua avaliação não seja influenciada por outras.</p>
+                <p *ngIf="item.content === 'NOT_CLOSED'" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Etapa ainda não encerrada. Os pareceres aparecem aqui depois da conclusão.</p>
+                <p *ngIf="item.content === 'RESTRICTED'" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">O conteúdo da prova não é exibido na triagem.</p>
+                <p *ngIf="item.content === 'ASSESSMENTS' && !item.assessments.length" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Nenhum parecer registrado nesta etapa.</p>
+                <article *ngFor="let assessment of item.assessments" class="min-w-0 rounded-lg border border-gray-100 bg-gray-50 p-3">
+                  <header class="flex items-center justify-between gap-2 text-xs font-semibold text-gray-600">
+                    <span>Avaliador {{ assessment.number }}</span>
+                    <span *ngIf="assessment.score !== null">Nota {{ assessment.score }}</span>
+                  </header>
+                  <p *ngIf="assessment.opinion" class="mt-2 whitespace-pre-wrap break-words text-sm text-braDark">{{ assessment.opinion }}</p>
+                  <dl class="mt-2 space-y-2">
+                    <div *ngFor="let answer of historyAnswers(item, assessment.staffAnswers)">
+                      <dt class="break-words text-xs font-semibold text-gray-600">{{ answer.question }}</dt>
+                      <dd class="whitespace-pre-wrap break-words text-sm text-braDark">{{ answer.value }}</dd>
+                    </div>
+                  </dl>
+                </article>
+              </div>
+            </details>
+          </section>
+
           <section *ngIf="assessmentStage as stage" class="min-w-0 rounded-xl border border-braPurple/40 bg-white p-3 shadow-sm sm:p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h3 class="font-amaranth text-xl font-bold">Meu parecer · {{ stage.publicName }}</h3>
