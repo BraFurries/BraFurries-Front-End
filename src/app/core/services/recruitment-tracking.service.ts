@@ -61,15 +61,24 @@ export interface HistoryAssessment {
   submittedAt: string;
 }
 
+export interface HistoryExamResult {
+  earnedPoints: number;
+  possiblePoints: number;
+  correctQuestions: number;
+  totalQuestions: number;
+  passed: boolean;
+}
+
 export interface HistoryStage {
   stageId: number;
   position: number;
   publicName: string;
   stageType: string;
   internalStatus: string;
-  content: 'ASSESSMENTS' | 'WITHHELD_OWN_PENDING' | 'RESTRICTED' | 'NOT_CLOSED';
+  content: 'ASSESSMENTS' | 'WITHHELD_OWN_PENDING' | 'EXAM_RESULT' | 'NOT_CLOSED';
   assessments: HistoryAssessment[];
   staffQuestions: ReviewAnswerQuestion[];
+  examResult?: HistoryExamResult | null;
 }
 
 /** Staff-only response: never pass it to candidate UI. */

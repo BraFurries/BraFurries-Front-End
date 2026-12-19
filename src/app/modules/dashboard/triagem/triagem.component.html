@@ -151,13 +151,20 @@
                 <span class="min-w-0 break-words font-semibold text-braDark">{{ item.position }}. {{ item.publicName }}</span>
                 <span class="shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">
                   {{ item.content === 'ASSESSMENTS' ? (item.assessments.length + (item.assessments.length === 1 ? ' parecer' : ' pareceres')) :
-                     item.content === 'WITHHELD_OWN_PENDING' ? 'Oculto' : item.content === 'NOT_CLOSED' ? 'Em andamento' : 'Restrito' }}
+                     item.content === 'WITHHELD_OWN_PENDING' ? 'Oculto' : item.content === 'NOT_CLOSED' ? 'Em andamento' :
+                     item.examResult ? (item.examResult.passed ? 'Aprovado' : 'Reprovado') : 'Sem nota' }}
                 </span>
               </summary>
               <div class="space-y-3 px-3 pb-3 md:px-4">
                 <p *ngIf="item.content === 'WITHHELD_OWN_PENDING'" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Conteúdo oculto até você enviar seu parecer nesta etapa, para que a sua avaliação não seja influenciada por outras.</p>
                 <p *ngIf="item.content === 'NOT_CLOSED'" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Etapa ainda não encerrada. Os pareceres aparecem aqui depois da conclusão.</p>
-                <p *ngIf="item.content === 'RESTRICTED'" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">O conteúdo da prova não é exibido na triagem.</p>
+                <div *ngIf="item.content === 'EXAM_RESULT'" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+                  <ng-container *ngIf="item.examResult as exam; else noExamResult">
+                    <p><strong>{{ exam.earnedPoints }}/{{ exam.possiblePoints }} pontos</strong> · {{ exam.correctQuestions }} de {{ exam.totalQuestions }} questões corretas · {{ exam.passed ? 'Aprovado' : 'Reprovado' }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Apenas o resultado. Perguntas e respostas da prova não são exibidas.</p>
+                  </ng-container>
+                  <ng-template #noExamResult>Resultado da prova indisponível.</ng-template>
+                </div>
                 <p *ngIf="item.content === 'ASSESSMENTS' && !item.assessments.length" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Nenhum parecer registrado nesta etapa.</p>
                 <article *ngFor="let assessment of item.assessments" class="min-w-0 rounded-lg border border-gray-100 bg-gray-50 p-3">
                   <header class="flex items-center justify-between gap-2 text-xs font-semibold text-gray-600">

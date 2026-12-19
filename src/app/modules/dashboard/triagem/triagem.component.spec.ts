@@ -234,6 +234,18 @@ describe('TriagemComponent', () => {
         .toEqual([{question: 'Postura', value: 'Calmo'}]);
     });
 
+    it('keeps the objective exam result without any exam content', () => {
+      const exam: HistoryStage = {
+        stageId: 90, position: 1, publicName: 'Prova', stageType: 'AUTO_EVALUATION',
+        internalStatus: 'COMPLETED', content: 'EXAM_RESULT', assessments: [], staffQuestions: [],
+        examResult: {earnedPoints: 8, possiblePoints: 10, correctQuestions: 8, totalQuestions: 10, passed: true}
+      };
+      tracking.reviewHistory.and.returnValue(of([exam]));
+      component.detail(queueItem);
+      expect(component.visibleHistory[0].examResult?.passed).toBeTrue();
+      expect(component.visibleHistory[0].staffQuestions).toEqual([]);
+    });
+
     it('does not block the review when the history fails and clears it on close', () => {
       tracking.reviewHistory.and.returnValue(throwError(() => ({status: 500})));
       component.detail(queueItem);
