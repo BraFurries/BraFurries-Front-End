@@ -52,6 +52,35 @@ export interface ReviewAnswerQuestion {
   options: {id: string; label: string}[];
 }
 
+/** Internal history of closed stages; evaluators are anonymous and exam content is never included. */
+export interface HistoryAssessment {
+  number: number;
+  score: number | null;
+  opinion: string | null;
+  staffAnswers: Record<string, unknown> | null;
+  submittedAt: string;
+}
+
+export interface HistoryExamResult {
+  earnedPoints: number;
+  possiblePoints: number;
+  correctQuestions: number;
+  totalQuestions: number;
+  passed: boolean;
+}
+
+export interface HistoryStage {
+  stageId: number;
+  position: number;
+  publicName: string;
+  stageType: string;
+  internalStatus: string;
+  content: 'ASSESSMENTS' | 'WITHHELD_OWN_PENDING' | 'EXAM_RESULT' | 'NOT_CLOSED';
+  assessments: HistoryAssessment[];
+  staffQuestions: ReviewAnswerQuestion[];
+  examResult?: HistoryExamResult | null;
+}
+
 /** Staff-only response: never pass it to candidate UI. */
 export interface ReviewApplication {
   application: ReviewQueueItem;
@@ -126,6 +155,12 @@ export class RecruitmentTrackingService {
   reviewDetail(communityId: number, applicationId: number): Observable<ReviewApplication> {
     return this.http.get<ReviewApplication>(
       `${this.base(communityId)}/review/${applicationId}`
+    );
+  }
+
+  reviewHistory(communityId: number, applicationId: number): Observable<HistoryStage[]> {
+    return this.http.get<HistoryStage[]>(
+      `${this.base(communityId)}/review/${applicationId}/history`
     );
   }
 
