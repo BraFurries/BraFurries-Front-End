@@ -53,7 +53,7 @@ describe('RecrutamentoComponent', () => {
     } as CommunityContextService;
     service = jasmine.createSpyObj('RecruitmentDraftsService',
       ['list', 'create', 'detail', 'appendStage', 'definition', 'saveStage', 'reorder', 'removeStage',
-        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment']);
+        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment', 'updateProcess', 'cancelProcess', 'archiveProcess', 'deleteProcess', 'closeEnrollment']);
     service.list.and.returnValue(of([{ ...process }]));
     service.detail.and.returnValue(of({ process: { ...process }, stages: [{ ...stage }] }));
     service.definition.and.returnValue(of(definition));
@@ -688,5 +688,135 @@ describe('RecrutamentoComponent', () => {
     expect(service.reorder).toHaveBeenCalledOnceWith(10, 7, [101, 100], 0);
     expect(component.process?.process.draftRevision).toBe(1);
     expect(component.process?.stages.map(s => s.id)).toEqual([101, 100]);
+  });
+
+  describe('process lifecycle', () => {
+    const active = {...process, status: 'ACTIVE', visibility: 'PUBLIC', enrollmentStatus: 'OPEN'};
+    const open = (value: typeof process) => {
+      service.detail.and.returnValue(of({process: {...value}, stages: [{...stage}]}));
+      component.openProcess(7);
+    };
+
+    it('renames a published process without touching its stages and refreshes the list', () => {
+      open(active);
+      service.updateProcess.and.returnValue(of({...active, title: 'Novo nome', description: 'Texto'}));
+      component.startRename();
+      expect(component.renaming).toBeTrue();
+      component.renameTitle = '  Novo nome ';
+      component.renameDescription = ' Texto ';
+      component.saveRename();
+      expect(service.updateProcess).toHaveBeenCalledOnceWith(10, 7, 'Novo nome', 'Texto', 0);
+      expect(component.process?.process.title).toBe('Novo nome');
+      expect(component.processes[0].title).toBe('Novo nome');
+      expect(component.renaming).toBeFalse();
+    });
+
+    it('refreshes the publication check after renaming a draft because the revision moves', () => {
+      open(process);
+      service.updateProcess.and.returnValue(of({...process, title: 'Rascunho 2', draftRevision: 1}));
+      service.previewPublication.calls.reset();
+      component.startRename();
+      component.renameTitle = 'Rascunho 2';
+      component.saveRename();
+      expect(component.process?.process.draftRevision).toBe(1);
+      expect(service.previewPublication).toHaveBeenCalled();
+    });
+
+    it('keeps the form open and shows the server message when renaming fails', () => {
+      open(active);
+      service.updateProcess.and.returnValue(throwError(() => ({status: 409, error: {message: 'Processo não editável'}})));
+      component.startRename();
+      component.renameTitle = 'Outro';
+      component.saveRename();
+      expect(component.error).toBe('Processo não editável');
+      expect(component.renaming).toBeTrue();
+      expect(component.revisionConflict).toBeFalse();
+    });
+
+    it('does not offer lifecycle actions without the manage capability', () => {
+      state$.next({...authorized, activeAccess: {...authorized.activeAccess!, capabilities: []}});
+      open(active);
+      component.startRename();
+      expect(component.renaming).toBeFalse();
+      expect(component.canCancelProcess).toBeFalse();
+      expect(component.canDeleteProcess).toBeFalse();
+    });
+
+    it('cancels a published process only after confirmation', () => {
+      open(active);
+      service.cancelProcess.and.returnValue(of({...active, status: 'CANCELLED', enrollmentStatus: 'CLOSED', visibility: 'PRIVATE'}));
+      component.askProcessAction('cancel');
+      expect(service.cancelProcess).not.toHaveBeenCalled();
+      component.confirmProcessAction();
+      expect(service.cancelProcess).toHaveBeenCalledOnceWith(10, 7);
+      expect(component.process?.process.status).toBe('CANCELLED');
+      expect(component.pendingAction).toBeNull();
+    });
+
+    it('offers deletion only for drafts and removes the process from the list', () => {
+      open(process);
+      expect(component.canDeleteProcess).toBeTrue();
+      service.deleteProcess.and.returnValue(of(void 0));
+      component.askProcessAction('delete');
+      component.confirmProcessAction();
+      expect(service.deleteProcess).toHaveBeenCalledOnceWith(10, 7);
+      expect(component.processes).toEqual([]);
+      expect(component.process).toBeNull();
+      expect(component.activeProcessId).toBeNull();
+    });
+
+    it('never deletes a published process from the client', () => {
+      open(active);
+      expect(component.canDeleteProcess).toBeFalse();
+      component.askProcessAction('delete');
+      component.confirmProcessAction();
+      expect(service.deleteProcess).not.toHaveBeenCalled();
+    });
+
+    it('archives, hides the process from the default list and shows it on demand', () => {
+      open({...active, enrollmentStatus: 'CLOSED'});
+      service.archiveProcess.and.returnValue(of({...active, status: 'ARCHIVED', enrollmentStatus: 'CLOSED', visibility: 'PRIVATE'}));
+      component.askProcessAction('archive');
+      component.confirmProcessAction();
+      expect(service.archiveProcess).toHaveBeenCalledOnceWith(10, 7);
+      expect(component.process).toBeNull();
+      expect(component.visibleProcesses).toEqual([]);
+      expect(component.archivedCount).toBe(1);
+      component.showArchived = true;
+      expect(component.visibleProcesses.length).toBe(1);
+    });
+
+    it('surfaces the API reason when archiving is refused and keeps the process open', () => {
+      open({...active, enrollmentStatus: 'CLOSED'});
+      service.archiveProcess.and.returnValue(throwError(() => ({status: 409, error: {message: 'Há candidaturas aguardando decisão ou publicação'}})));
+      component.askProcessAction('archive');
+      component.confirmProcessAction();
+      expect(component.error).toContain('candidaturas aguardando');
+      expect(component.process).not.toBeNull();
+      expect(component.pendingAction).toBeNull();
+    });
+
+    it('closes enrollment only for publishers and lets the open-enrollment form return', () => {
+      open(active);
+      expect(component.canCloseEnrollment).toBeFalse();
+      state$.next({...authorized, activeAccess: {...authorized.activeAccess!, capabilities: ['RECRUITMENT_MANAGE_PROCESSES', 'RECRUITMENT_PUBLISH_PROCESSES']}});
+      expect(component.canCloseEnrollment).toBeTrue();
+      service.closeEnrollment.and.returnValue(of(void 0));
+      component.askProcessAction('close');
+      component.confirmProcessAction();
+      expect(service.closeEnrollment).toHaveBeenCalledOnceWith(10, 7);
+      expect(component.process?.process.enrollmentStatus).toBe('CLOSED');
+      expect(component.process?.process.visibility).toBe('PRIVATE');
+    });
+
+    it('does not keep an archived process selectable when it is already the active one', () => {
+      service.list.and.returnValue(of([{...process, status: 'ARCHIVED'}]));
+      component.ngOnDestroy();
+      component = new RecrutamentoComponent({state$: state$.asObservable(), canAccessFeature: () => true} as unknown as CommunityContextService, service);
+      component.ngOnInit();
+      expect(component.visibleProcesses).toEqual([]);
+      component.activeProcessId = 7;
+      expect(component.visibleProcesses.length).toBe(1);
+    });
   });
 });
