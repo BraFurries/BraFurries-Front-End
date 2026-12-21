@@ -93,6 +93,8 @@ export interface ObjectiveFinalization extends DecisionReceipt {
   selectedPercentage: number | null;
 }
 
+export interface RecruitmentPublicationResult { applicationId: number; status: 'APPROVED'|'REJECTED'; }
+
 @Injectable({providedIn:'root'})
 export class RecruitmentDecisionDeskService {
   constructor(private readonly http: HttpClient) {}
@@ -128,6 +130,12 @@ export class RecruitmentDecisionDeskService {
   objectiveGrades(communityId: number,applicationId: number,stageId: number): Observable<ObjectiveGradeSummary> {
     return this.http.get<ObjectiveGradeSummary>(
       `${this.objectiveBase(communityId,applicationId,stageId)}/objective-grades`);
+  }
+
+  /** Makes the already-recorded result visible to the candidate. */
+  publishResult(communityId: number,processId: number,applicationId: number): Observable<RecruitmentPublicationResult> {
+    return this.http.post<RecruitmentPublicationResult>(
+      `${this.base(communityId,processId)}/applications/${applicationId}/publication`, {});
   }
 
   /** `choice` is only accepted for a score in the intermediate band. */

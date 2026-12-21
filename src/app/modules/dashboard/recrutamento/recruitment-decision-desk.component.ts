@@ -40,6 +40,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   exams: Record<number,{summary:ObjectiveGradeSummary|null;loading:boolean;error:string}>={};
   closingError='';
   objectiveConfirmed=false;
+  publicationConfirmed=false;
+  publicationError='';
   objectiveChoice: 'APPROVE'|'REJECT'|null=null;
   objectiveReason='';
   expandedStageId:number|null=null;
@@ -372,6 +374,41 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
       && stage.decisionOutcome===null
       && selected.stages.slice(0,index).every(s=>s.internalStatus==='COMPLETED')
       && selected.stages.slice(index+1).every(s=>s.internalStatus==='PENDING');
+  }
+
+  /** Result recorded by the stage decisions: any rejection closes the application as rejected. */
+  get pendingResult(): 'APPROVED'|'REJECTED'|null {
+    const selected=this.selected;
+    if(!selected || selected.application.internalStatus!=='AWAITING_PUBLICATION') return null;
+    return selected.stages.some(s=>s.decisionOutcome==='REJECT') ? 'REJECTED' : 'APPROVED';
+  }
+
+  publishResult():void {
+    if(!this.pendingResult || !this.publicationConfirmed || !this.selected ||
+       this.deciding || this.communityId===null || this.processId===null) return;
+    const communityId=this.communityId,processId=this.processId,application=this.selected.application,
+      context=this.contextGeneration,detail=this.detailGeneration;
+    this.deciding=true;
+    this.publicationError='';
+    this.service.publishResult(communityId,processId,application.id)
+      .pipe(takeUntil(this.destroyed$)).subscribe({
+        next: result=>{
+          if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
+          this.deciding=false;
+          this.publicationConfirmed=false;
+          this.notice=result.status==='APPROVED'
+            ? 'Resultado publicado: candidato aprovado.' : 'Resultado publicado: candidato reprovado.';
+          this.open(application);
+          this.loadQueue();
+        },
+        error: err=>{
+          if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
+          this.deciding=false;
+          this.publicationConfirmed=false;
+          this.publicationError=err.status===409
+            ? 'A situação da candidatura mudou. Atualize antes de publicar.' : this.failure(err);
+        }
+      });
   }
 
   finalizeObjective():void {
