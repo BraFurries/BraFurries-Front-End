@@ -77,6 +77,58 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
     this.destroyed$.complete();
   }
 
+  get method(): 'DECIDER' | 'VERDICT' | 'SCORE' {
+    if (!this.policy.automatic) return 'DECIDER';
+    return this.policy.scoreRejectBelow != null ? 'SCORE' : 'VERDICT';
+  }
+
+  get intervals(): boolean {
+    return this.method === 'SCORE' && this.policy.scoreRejectBelow !== this.policy.scoreApproveFrom;
+  }
+
+  setMethod(method: 'DECIDER' | 'VERDICT' | 'SCORE'): void {
+    this.notice = '';
+    if (method === 'DECIDER') {
+      // Clear only what is present, so untouched policies keep their exact payload.
+      if (this.policy.automatic != null) this.policy.automatic = null;
+      if (this.policy.scoreRejectBelow != null) this.policy.scoreRejectBelow = null;
+      if (this.policy.scoreApproveFrom != null) this.policy.scoreApproveFrom = null;
+      return;
+    }
+    if (this.policy.decisionMode === 'AUTOMATIC_VOTE') this.changeDecisionMode('MANUAL');
+    this.policy.automatic = true;
+    if (method === 'VERDICT') {
+      this.policy.scoreRejectBelow = null;
+      this.policy.scoreApproveFrom = null;
+    } else if (this.policy.scoreRejectBelow == null) {
+      this.policy.scoreRejectBelow = 60;
+      this.policy.scoreApproveFrom = 60;
+    }
+  }
+
+  setIntervals(on: boolean): void {
+    const low = this.policy.scoreRejectBelow ?? 60;
+    this.policy.scoreRejectBelow = low;
+    this.policy.scoreApproveFrom = on ? Math.min(100, Math.max(low, low + 20)) : low;
+  }
+
+  setRigidCut(value: number): void {
+    this.policy.scoreRejectBelow = value;
+    this.policy.scoreApproveFrom = value;
+  }
+
+  private get automaticValid(): boolean {
+    if (!this.policy.automatic) {
+      return this.policy.scoreRejectBelow == null && this.policy.scoreApproveFrom == null;
+    }
+    if (this.policy.decisionMode === 'AUTOMATIC_VOTE') return false;
+    if (this.policy.scoreRejectBelow == null && this.policy.scoreApproveFrom == null) return true;
+    const low = this.policy.scoreRejectBelow, high = this.policy.scoreApproveFrom;
+    const cents = (v: number) => Math.round(v * 100) / 100 === v;
+    return low != null && high != null && Number.isFinite(low) && Number.isFinite(high) &&
+      low >= 0 && high <= 100 && low <= high && cents(low) && cents(high);
+  }
+
   get canSave(): boolean {
     return !this.loading && !this.busy && this.editable && this.versionStatus === 'DRAFT'
       && this.stageType !== 'AUTO_EVALUATION' && Number.isInteger(this.policy.minimumAssessments)
@@ -90,7 +142,8 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
         (this.policy.tiePolicy === 'REJECT_ON_TIE' ||
          this.policy.tiePolicy === 'MANAGER_OVERRIDE')))
       && (this.policy.decisionMode === 'AUTOMATIC_VOTE' ||
-          (this.policy.minimumVotes == null && this.policy.tiePolicy == null));
+          (this.policy.minimumVotes == null && this.policy.tiePolicy == null))
+      && this.automaticValid;
   }
 
   changeMode(mode: ReviewMode): void {
@@ -106,6 +159,7 @@ export class RecruitmentStagePolicyComponent implements OnChanges, OnDestroy {
       this.policy.minimumVotes = null;
       this.policy.tiePolicy = null;
     } else {
+      this.setMethod('DECIDER');
       this.policy.reviewMode = 'COLLECTIVE';
       if (this.policy.minimumAssessments < 2) this.policy.minimumAssessments = 2;
       if (!this.policy.minimumVotes) this.policy.minimumVotes = 2;

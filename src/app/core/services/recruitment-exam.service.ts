@@ -96,6 +96,8 @@ export interface GradePolicy {
   resultStrategy: 'BEST' | 'LAST';
   scoreVisibility: 'PRIVATE' | 'AFTER_SUBMISSION' | 'AT_TIME';
   scoreReleaseAt: string | null;
+  /** null = rigid cut-off; a higher value opens an intermediate band decided by a person. */
+  autoApprovePercentage?: number | null;
 }
 export interface AttemptPolicyResponse {
   stageId: number;

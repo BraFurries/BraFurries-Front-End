@@ -121,3 +121,69 @@ describe('RecruitmentStagePolicyComponent', () => {
     expect(saved).not.toHaveBeenCalled();
   });
 });
+
+describe('RecruitmentStagePolicyComponent automatic decision', () => {
+  let api: jasmine.SpyObj<RecruitmentDecisionPolicyService>;
+  let component: RecruitmentStagePolicyComponent;
+  const response: StagePolicyResult = {
+    stageId: 501, processId: 70, stageType: 'HUMAN_EVALUATION',
+    versionStatus: 'DRAFT', draftRevision: 4,
+    policy: {reviewMode:'INDIVIDUAL', decisionMode:'MANUAL', minimumAssessments:1}
+  };
+  beforeEach(() => {
+    api = jasmine.createSpyObj('RecruitmentDecisionPolicyService',['get','save']);
+    api.get.and.returnValue(of(response));
+    api.save.and.returnValue(of({...response,draftRevision:5}));
+    component = new RecruitmentStagePolicyComponent(api);
+    component.communityId=11; component.processId=70; component.stageId=501;
+    component.expectedRevision=4; component.stageType='HUMAN_EVALUATION'; component.editable=true;
+    component.ngOnChanges();
+  });
+  afterEach(() => component.ngOnDestroy());
+
+  it('keeps a decider by default and legacy policies untouched', () => {
+    expect(component.method).toBe('DECIDER');
+    expect(component.canSave).toBeTrue();
+  });
+  it('switches to approve/reject verdicts without score fields', () => {
+    component.setMethod('VERDICT');
+    expect(component.policy.automatic).toBeTrue();
+    expect(component.policy.scoreRejectBelow).toBeNull();
+    expect(component.method).toBe('VERDICT');
+    expect(component.canSave).toBeTrue();
+  });
+  it('uses one cut-off for a rigid score and two for intervals', () => {
+    component.setMethod('SCORE');
+    component.setRigidCut(70);
+    expect(component.intervals).toBeFalse();
+    expect(component.policy.scoreRejectBelow).toBe(70);
+    expect(component.policy.scoreApproveFrom).toBe(70);
+    component.setIntervals(true);
+    expect(component.intervals).toBeTrue();
+    expect(component.policy.scoreApproveFrom).toBe(90);
+    expect(component.canSave).toBeTrue();
+    component.policy.scoreRejectBelow=95;
+    expect(component.canSave).toBeFalse();
+  });
+  it('returns to a decider and clears the score rule', () => {
+    component.setMethod('SCORE');
+    component.setMethod('DECIDER');
+    expect(component.policy.automatic).toBeNull();
+    expect(component.policy.scoreRejectBelow).toBeNull();
+    expect(component.policy.scoreApproveFrom).toBeNull();
+  });
+  it('turns automatic off when vote mode is chosen', () => {
+    component.changeMode('COLLECTIVE');
+    component.setMethod('VERDICT');
+    component.changeDecisionMode('AUTOMATIC_VOTE');
+    expect(component.method).toBe('DECIDER');
+  });
+  it('saves the automatic rule with the policy', () => {
+    component.setMethod('SCORE');
+    component.setRigidCut(60);
+    component.savePolicy();
+    expect(api.save.calls.mostRecent().args[4]).toEqual(jasmine.objectContaining({
+      automatic: true, scoreRejectBelow: 60, scoreApproveFrom: 60
+    }));
+  });
+});

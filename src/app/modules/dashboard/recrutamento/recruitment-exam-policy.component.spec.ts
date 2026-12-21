@@ -170,4 +170,13 @@ describe('RecruitmentExamPolicyComponent',()=>{
     expect(component.error).toContain('rascunho foi alterado');
     expect(component.attemptConfigured).toBeFalse();
   });
+  it('offers intervals only above the cut-off and clears them for a rigid cut',()=>{
+    expect(component.usesIntervals).toBeFalse();
+    component.grade.passingPercentage=70;
+    component.setIntervals(true);
+    expect(component.usesIntervals).toBeTrue();
+    expect(component.grade.autoApprovePercentage).toBe(85);
+    component.setIntervals(false);
+    expect(component.grade.autoApprovePercentage).toBeNull();
+  });
 });

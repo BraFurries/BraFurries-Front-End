@@ -170,6 +170,7 @@
                   <header class="flex items-center justify-between gap-2 text-xs font-semibold text-gray-600">
                     <span>Avaliador {{ assessment.number }}</span>
                     <span *ngIf="assessment.score !== null">Nota {{ assessment.score }}</span>
+                    <span *ngIf="assessment.verdict">{{ assessment.verdict === 'APPROVE' ? 'Aprovou' : 'Reprovou' }}</span>
                   </header>
                   <p *ngIf="assessment.opinion" class="mt-2 whitespace-pre-wrap break-words text-sm text-braDark">{{ assessment.opinion }}</p>
                   <dl class="mt-2 space-y-2">
@@ -200,6 +201,7 @@
             <ng-container *ngIf="savedAssessment as saved; else assessmentDraft">
               <p class="mt-4 font-bold">Parecer enviado</p>
               <p class="mt-2 text-sm">Nota: {{ saved.score ?? 'Sem nota' }}</p>
+              <p *ngIf="saved.verdict" class="mt-2 text-sm">Sua avaliação: {{ saved.verdict === 'APPROVE' ? 'Aprovar' : 'Reprovar' }}</p>
               <p class="mt-2 whitespace-pre-wrap break-words text-sm">{{ saved.opinion || 'Sem observação textual' }}</p>
               <p class="mt-2 text-xs text-gray-500">
                 Registrado em {{ saved.submittedAt | date:'dd/MM/yyyy HH:mm' }}
@@ -262,8 +264,20 @@
                     </label>
                   </ng-container>
                 </div>
+                <fieldset *ngIf="form.decisionInput === 'VERDICT'" class="rounded-xl bg-purple-50 p-3">
+                  <legend class="px-1 text-sm font-bold">Sua avaliação da etapa <span class="text-red-700">*</span></legend>
+                  <p class="mt-1 text-xs text-gray-600">Esta etapa é decidida pelos avaliadores. Seu voto conta no resultado e não pode ser alterado.</p>
+                  <div class="mt-2 flex flex-wrap gap-2">
+                    <label class="flex min-h-[44px] flex-1 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-semibold">
+                      <input type="radio" name="verdict" value="APPROVE" [(ngModel)]="verdict" class="h-5 w-5"> Aprovar
+                    </label>
+                    <label class="flex min-h-[44px] flex-1 items-center gap-2 rounded-lg border bg-white px-3 text-sm font-semibold">
+                      <input type="radio" name="verdict" value="REJECT" [(ngModel)]="verdict" class="h-5 w-5"> Reprovar
+                    </label>
+                  </div>
+                </fieldset>
                 <label class="block break-words text-sm font-bold">
-                  Nota (opcional, de 0 a 100)
+                  {{ form.decisionInput === 'SCORE' ? 'Nota (obrigatória, de 0 a 100)' : 'Nota (opcional, de 0 a 100)' }}
                   <input type="number" name="score" min="0" max="100" step="0.01"
                     [(ngModel)]="score" class="mt-2 block w-full min-w-0 rounded-lg border p-2 text-base">
                 </label>
@@ -272,7 +286,7 @@
                   <textarea rows="4" name="opinion" maxlength="4000"
                     [(ngModel)]="opinion" class="mt-2 block w-full min-w-0 rounded-lg border p-2 text-base"></textarea>
                 </label>
-                <button type="submit" [disabled]="assessmentBusy"
+                <button type="submit" [disabled]="assessmentBusy || assessmentInputMissing"
                   class="min-h-[44px] w-full rounded-lg bg-braPurple px-4 py-3 font-bold text-white disabled:opacity-50 sm:w-auto">
                   Enviar parecer definitivo
                 </button>

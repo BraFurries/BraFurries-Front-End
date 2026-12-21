@@ -116,8 +116,33 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(service.finalizeObjective).not.toHaveBeenCalled();
     component.objectiveConfirmed=true;
     component.finalizeObjective();
-    expect(service.finalizeObjective).toHaveBeenCalledOnceWith(11,100,502);
+    expect(service.finalizeObjective).toHaveBeenCalledOnceWith(11,100,502,null);
     expect(component.notice).toContain('publicação manual');
+  });
+
+  it('asks a person to choose when the exam score falls in the intermediate band',()=>{
+    service.detail.and.returnValue(of(objectiveDetail));
+    service.objectiveGrades.and.returnValue(of({
+      ...objectiveSummary,
+      policy:{passingPercentage:70,resultStrategy:'BEST',autoApprovePercentage:90},
+      selected:{...objectiveSummary.selected!,earnedPoints:80,possiblePoints:100,passed:true}
+    }));
+    service.finalizeObjective.and.returnValue(of({
+      ...receipt,applicationId:100,stageId:502,selectedAttemptId:800,passed:false,
+      selectedPercentage:80,applicationStatus:'AWAITING_PUBLICATION',nextStageId:null,nextStageStatus:null
+    } as ObjectiveFinalization));
+    component.open(applicant);
+    expect(component.objectiveInBand).toBeTrue();
+    expect(component.canFinalizeObjective).toBeFalse();
+    component.objectiveChoice='REJECT';
+    component.objectiveReason='curto';
+    expect(component.canFinalizeObjective).toBeFalse();
+    component.objectiveReason='Perfil não aderente à vaga';
+    expect(component.canFinalizeObjective).toBeTrue();
+    component.objectiveConfirmed=true;
+    component.finalizeObjective();
+    expect(service.finalizeObjective).toHaveBeenCalledOnceWith(11,100,502,
+      {outcome:'REJECT',reason:'Perfil não aderente à vaga'});
   });
 
   it('keeps the exam result while staff evidence of another stage is open',()=>{

@@ -38,6 +38,68 @@
           class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
       </label>
     </div>
+    <div *ngIf="stageType !== 'AUTO_EVALUATION' && policy.decisionMode === 'MANUAL'"
+      class="mt-4 grid gap-4 sm:grid-cols-2">
+      <label class="block text-sm font-bold sm:col-span-2">
+        Como o resultado da etapa é definido
+        <select aria-label="Como o resultado é definido" [ngModel]="method"
+          (ngModelChange)="setMethod($event)"
+          [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
+          class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
+          <option value="VERDICT">Automático: avaliadores aprovam ou reprovam</option>
+          <option value="SCORE">Automático: pela nota dos avaliadores</option>
+          <option value="DECIDER">Sempre por uma pessoa decisora</option>
+        </select>
+      </label>
+      <p *ngIf="method === 'VERDICT'" class="text-sm text-gray-600 sm:col-span-2">
+        {{ policy.reviewMode === 'INDIVIDUAL'
+          ? 'A decisão do avaliador é a final.'
+          : 'A maioria dos ' + policy.minimumAssessments + ' avaliadores decide, assim que o resultado não puder mais mudar.' }}
+        Só um empate espera uma pessoa decisora.
+      </p>
+      <ng-container *ngIf="method === 'SCORE'">
+        <label class="block text-sm font-bold">
+          Como a nota decide
+          <select aria-label="Como a nota decide" [ngModel]="intervals"
+            (ngModelChange)="setIntervals($event)"
+            [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
+            class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
+            <option [ngValue]="false">Nota rígida: igual ou acima aprova, abaixo reprova</option>
+            <option [ngValue]="true">Intervalos: faixa do meio decidida por uma pessoa</option>
+          </select>
+        </label>
+        <label *ngIf="!intervals" class="block text-sm font-bold">
+          Nota de corte (0 a 100)
+          <input type="number" aria-label="Nota de corte" min="0" max="100" step="0.01"
+            [ngModel]="policy.scoreRejectBelow" (ngModelChange)="setRigidCut($event)"
+            [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
+            class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
+        </label>
+        <ng-container *ngIf="intervals">
+          <label class="block text-sm font-bold">
+            Reprova automaticamente abaixo de
+            <input type="number" aria-label="Reprova abaixo de" min="0" max="100" step="0.01"
+              [(ngModel)]="policy.scoreRejectBelow"
+              [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
+              class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
+          </label>
+          <label class="block text-sm font-bold">
+            Aprova automaticamente a partir de
+            <input type="number" aria-label="Aprova a partir de" min="0" max="100" step="0.01"
+              [(ngModel)]="policy.scoreApproveFrom"
+              [disabled]="!editable || busy || versionStatus !== 'DRAFT'"
+              class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
+          </label>
+        </ng-container>
+        <p class="text-sm text-gray-600 sm:col-span-2">
+          Vale a média das notas dos {{ policy.minimumAssessments }} avaliadores.
+          {{ intervals ? 'Notas entre os dois valores esperam uma pessoa decisora.' : 'Ninguém precisa decidir.' }}
+        </p>
+      </ng-container>
+      <p *ngIf="method !== 'DECIDER'" class="text-sm text-amber-800 sm:col-span-2">
+        Reprovações automáticas encerram a candidatura, mas o candidato só vê o resultado quando ele for publicado.
+      </p>
+    </div>
     <div *ngIf="stageType !== 'AUTO_EVALUATION' && policy.decisionMode === 'AUTOMATIC_VOTE'"
       class="mt-4 grid gap-4 sm:grid-cols-2">
       <label class="block text-sm font-bold">

@@ -53,12 +53,15 @@ export interface ReviewAnswerQuestion {
 }
 
 /** Internal history of closed stages; evaluators are anonymous and exam content is never included. */
+export type StaffVerdict = 'APPROVE' | 'REJECT';
+
 export interface HistoryAssessment {
   number: number;
   score: number | null;
   opinion: string | null;
   staffAnswers: Record<string, unknown> | null;
   submittedAt: string;
+  verdict?: StaffVerdict | null;
 }
 
 export interface HistoryExamResult {
@@ -104,6 +107,8 @@ export interface StaffReviewQuestion {
 
 export interface StaffAssessmentForm {
   questions: StaffReviewQuestion[];
+  /** What the stage rule needs from each reviewer: the score, an approve/reject verdict, or nothing. */
+  decisionInput?: 'SCORE' | 'VERDICT' | 'NONE';
 }
 
 export interface OwnStaffAssessment {
@@ -115,12 +120,14 @@ export interface OwnStaffAssessment {
   opinion: string | null;
   staffAnswers: Record<string, unknown> | null;
   submittedAt: string;
+  verdict?: StaffVerdict | null;
 }
 
 export interface SubmitStaffAssessment {
   score: number | null;
   opinion: string | null;
   staffAnswers: Record<string, unknown>;
+  verdict?: StaffVerdict | null;
 }
 
 @Injectable({ providedIn: 'root' })

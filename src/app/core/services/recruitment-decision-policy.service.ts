@@ -11,6 +11,10 @@ export interface RecruitmentDecisionPolicy {
   minimumAssessments: number;
   minimumVotes?: number | null;
   tiePolicy?: 'REJECT_ON_TIE' | 'MANAGER_OVERRIDE' | null;
+  /** true: the system decides from reviewer input; a person only breaks ties and gaps. */
+  automatic?: boolean | null;
+  scoreRejectBelow?: number | null;
+  scoreApproveFrom?: number | null;
 }
 export interface StagePolicyResult {
   stageId: number;
