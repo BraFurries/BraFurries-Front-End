@@ -135,11 +135,27 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
         (Number.isInteger(this.attempt.maxFocusLosses) &&
           this.attempt.maxFocusLosses>=1 && this.attempt.maxFocusLosses<=10));
   }
+  get usesIntervals():boolean { return this.grade.autoApprovePercentage!=null; }
+
+  setIntervals(on:boolean):void {
+    this.grade.autoApprovePercentage = on
+      ? Math.min(100,Math.max(this.grade.passingPercentage+1,
+          Math.round((this.grade.passingPercentage+100)/2*100)/100))
+      : null;
+  }
+
+  private get approvalBandValid():boolean {
+    const approve=this.grade.autoApprovePercentage;
+    return approve==null || (Number.isFinite(approve) && approve>this.grade.passingPercentage &&
+      approve<=100 && Math.round(approve*100)/100===approve);
+  }
+
   get canSaveGrade():boolean {
     return this.canSaveAttempt && (this.consolidated || this.attemptConfigured) &&
       Number.isFinite(this.grade.passingPercentage) &&
       this.grade.passingPercentage>=1 && this.grade.passingPercentage<=100 &&
       Math.round(this.grade.passingPercentage*100)/100===this.grade.passingPercentage &&
+      this.approvalBandValid &&
       (this.grade.resultStrategy==='BEST'||this.grade.resultStrategy==='LAST') &&
       (this.grade.scoreVisibility==='PRIVATE'||
         this.grade.scoreVisibility==='AFTER_SUBMISSION'||
@@ -245,7 +261,7 @@ export class RecruitmentExamPolicyComponent implements OnChanges, OnDestroy {
   }
   private defaultGrade():GradePolicy {
     return {passingPercentage:70,resultStrategy:'BEST',scoreVisibility:'PRIVATE',
-      scoreReleaseAt:null};
+      scoreReleaseAt:null,autoApprovePercentage:null};
   }
   private toLocal(value:string):string {
     const date=new Date(value);

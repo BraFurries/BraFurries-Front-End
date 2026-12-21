@@ -93,6 +93,25 @@
           class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
       </label>
       <label class="block text-sm font-bold">
+        Como a nota decide
+        <select aria-label="Como a nota decide" [ngModel]="usesIntervals" (ngModelChange)="setIntervals($event)"
+          [disabled]="!editable || busy || loading || gradeLoading"
+          class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
+          <option [ngValue]="false">Nota rígida: igual ou acima aprova, abaixo reprova</option>
+          <option [ngValue]="true">Intervalos: faixa do meio decidida por uma pessoa</option>
+        </select>
+      </label>
+      <label *ngIf="usesIntervals" class="block text-sm font-bold">
+        Aprovação automática a partir de (%)
+        <input type="number" aria-label="Aprovação automática a partir de" min="1" max="100" step="0.01"
+          [(ngModel)]="grade.autoApprovePercentage" [disabled]="!editable || busy || loading || gradeLoading"
+          class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">
+      </label>
+      <p *ngIf="usesIntervals" class="text-sm text-gray-600 sm:col-span-2">
+        Abaixo de {{grade.passingPercentage}}% reprova sozinho; a partir de {{grade.autoApprovePercentage}}% aprova sozinho;
+        no meio, a candidatura espera a decisão de uma pessoa.
+      </p>
+      <label class="block text-sm font-bold">
         Qual tentativa prevalece
         <select [(ngModel)]="grade.resultStrategy" [disabled]="!editable || busy || loading || gradeLoading"
           class="mt-1 w-full rounded-lg border bg-white p-2 min-w-0 text-base">

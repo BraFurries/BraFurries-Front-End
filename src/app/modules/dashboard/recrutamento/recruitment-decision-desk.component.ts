@@ -40,6 +40,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   exams: Record<number,{summary:ObjectiveGradeSummary|null;loading:boolean;error:string}>={};
   closingError='';
   objectiveConfirmed=false;
+  objectiveChoice: 'APPROVE'|'REJECT'|null=null;
+  objectiveReason='';
   expandedStageId:number|null=null;
   readonly applicationStatusLabel=recruitmentApplicationStatusLabel;
   readonly stageStatusLabel=recruitmentStageStatusLabel;
@@ -341,9 +343,25 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     }
   }
 
+  /** Score between the cut-off and the automatic approval: a person must pick the outcome. */
+  get objectiveInBand():boolean {
+    const objective=this.objective,grade=objective?.selected;
+    const approve=objective?.policy.autoApprovePercentage;
+    if(!objective || !grade || approve==null || grade.possiblePoints<=0) return false;
+    const percentage=grade.earnedPoints*100/grade.possiblePoints;
+    return percentage>=objective.policy.passingPercentage && percentage<approve;
+  }
+
+  get objectiveChoiceValid():boolean {
+    if(!this.objectiveInBand) return true;
+    return this.objectiveChoice==='APPROVE' ||
+      (this.objectiveChoice==='REJECT' && this.objectiveReason.trim().length>=10 &&
+        this.objectiveReason.trim().length<=1500);
+  }
+
   get canFinalizeObjective():boolean {
     const objective=this.objective,selected=this.selected;
-    if(!objective || !selected || this.deciding ||
+    if(!objective || !selected || this.deciding || !this.objectiveChoiceValid ||
        !objective.provisional || objective.finalizationStatus!=='READY' ||
        objective.applicationId!==selected.application.id ||
        selected.application.internalStatus!=='IN_PROGRESS') return false;
@@ -364,7 +382,9 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.deciding=true;
     this.detailError='';
     this.closingError='';
-    this.service.finalizeObjective(communityId,application.id,stageId)
+    const choice=this.objectiveInBand && this.objectiveChoice
+      ? {outcome:this.objectiveChoice,reason:this.objectiveReason.trim()||null} : null;
+    this.service.finalizeObjective(communityId,application.id,stageId,choice)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: result=>{
           if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
@@ -473,6 +493,7 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   }
 
   get objectiveActionLabel():string {
+    if(this.objectiveInBand) return 'Registrar minha decisão';
     if(!this.closesSelection) return this.limitedAccess?'Aprovar nesta etapa':'Avançar para a próxima etapa';
     return this.objective?.selected?.passed?'Encerrar candidatura como aprovada':'Encerrar candidatura como reprovada';
   }
@@ -503,6 +524,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.exams={};
     this.closingError='';
     this.objectiveConfirmed=false;
+    this.objectiveChoice=null;
+    this.objectiveReason='';
     this.clearEvidence();
   }
 

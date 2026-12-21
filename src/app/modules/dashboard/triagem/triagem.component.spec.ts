@@ -162,11 +162,35 @@ describe('TriagemComponent', () => {
     component.opinion = 'Bom';
     component.submitAssessment();
     expect(tracking.submitAssessment).toHaveBeenCalledOnceWith(
-      11,50,90,{score:80, opinion:'Bom', staffAnswers:{}}
+      11,50,90,{score:80, opinion:'Bom', staffAnswers:{}, verdict:null}
     );
     expect(component.savedAssessment?.opinion).toBe('Bom');
     component.submitAssessment();
     expect(tracking.submitAssessment).toHaveBeenCalledTimes(1);
+  });
+
+  it('demands the reviewer verdict when the stage is decided by approvals', () => {
+    tracking.assessmentForm.and.returnValue(of({questions:[],decisionInput:'VERDICT'}));
+    component.detail(queueItem);
+    component.openAssessment(details.stages[0]);
+    expect(component.assessmentInputMissing).toBeTrue();
+    component.submitAssessment();
+    expect(tracking.submitAssessment).not.toHaveBeenCalled();
+    component.verdict = 'APPROVE';
+    expect(component.assessmentInputMissing).toBeFalse();
+    component.submitAssessment();
+    expect(tracking.submitAssessment).toHaveBeenCalledOnceWith(
+      11,50,90,{score:null, opinion:null, staffAnswers:{}, verdict:'APPROVE'}
+    );
+  });
+
+  it('demands a score when the stage is decided by score', () => {
+    tracking.assessmentForm.and.returnValue(of({questions:[],decisionInput:'SCORE'}));
+    component.detail(queueItem);
+    component.openAssessment(details.stages[0]);
+    expect(component.assessmentInputMissing).toBeTrue();
+    component.score = 72;
+    expect(component.assessmentInputMissing).toBeFalse();
   });
 
   it('drops private form, answers and score on Community access revocation', () => {

@@ -32,6 +32,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
   assessmentStage: ReviewStage | null = null;
   savedAssessment: OwnStaffAssessment | null = null;
   score: number | null = null;
+  verdict: 'APPROVE' | 'REJECT' | null = null;
   opinion = '';
   staffAnswers: Record<string, unknown> = {};
   assessmentBusy = false;
@@ -290,9 +291,17 @@ export class TriagemComponent implements OnInit, OnDestroy {
       : current.filter(item => item !== optionId);
   }
 
+  /** Stage rule needs the reviewer's own call or score before the parecer can be sent. */
+  get assessmentInputMissing(): boolean {
+    const need = this.assessmentForm?.decisionInput;
+    return (need === 'VERDICT' && this.verdict === null) ||
+      (need === 'SCORE' && (this.score === null || this.score === undefined));
+  }
+
   submitAssessment(): void {
     if (this.communityId === null || !this.selected || !this.assessmentStage ||
-        !this.assessmentForm || this.savedAssessment || this.assessmentBusy) return;
+        !this.assessmentForm || this.savedAssessment || this.assessmentBusy ||
+        this.assessmentInputMissing) return;
     const communityId = this.communityId;
     const applicationId = this.selected.application.id;
     const stageId = this.assessmentStage.stageId;
@@ -302,7 +311,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
     this.assessmentMessage = '';
     this.tracking.submitAssessment(communityId, applicationId, stageId, {
       score: this.score, opinion: this.opinion.trim() || null,
-      staffAnswers: {...this.staffAnswers}
+      staffAnswers: {...this.staffAnswers}, verdict: this.verdict
     }).pipe(takeUntil(this.destroyed$)).subscribe({
       next: value => {
         if (current !== this.generation) return;
@@ -331,6 +340,7 @@ export class TriagemComponent implements OnInit, OnDestroy {
     this.assessmentStage = null;
     this.savedAssessment = null;
     this.score = null;
+    this.verdict = null;
     this.opinion = '';
     this.staffAnswers = {};
     this.assessmentBusy = false;

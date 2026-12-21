@@ -76,7 +76,7 @@ export interface ObjectiveGrade {
 export interface ObjectiveGradeSummary {
   applicationId: number;
   stageId: number;
-  policy: {passingPercentage: number; resultStrategy: 'LAST'|'BEST'};
+  policy: {passingPercentage: number; resultStrategy: 'LAST'|'BEST'; autoApprovePercentage?: number | null};
   attempts: ObjectiveGrade[];
   selected: ObjectiveGrade | null;
   provisional: boolean;
@@ -130,9 +130,11 @@ export class RecruitmentDecisionDeskService {
       `${this.objectiveBase(communityId,applicationId,stageId)}/objective-grades`);
   }
 
-  finalizeObjective(communityId: number,applicationId: number,stageId: number): Observable<ObjectiveFinalization> {
+  /** `choice` is only accepted for a score in the intermediate band. */
+  finalizeObjective(communityId: number,applicationId: number,stageId: number,
+                    choice: {outcome: 'APPROVE'|'REJECT'; reason: string|null}|null = null): Observable<ObjectiveFinalization> {
     return this.http.post<ObjectiveFinalization>(
-      `${this.objectiveBase(communityId,applicationId,stageId)}/objective-finalization`, {});
+      `${this.objectiveBase(communityId,applicationId,stageId)}/objective-finalization`, choice ?? {});
   }
 
   private objectiveBase(communityId:number,applicationId:number,stageId:number):string {
