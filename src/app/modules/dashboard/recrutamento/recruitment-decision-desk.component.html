@@ -51,6 +51,23 @@
     </div>
   </details>
 
+  <details *ngIf="!focused && !selected && !detailLoading && (waitlistEntries.length || waitlistError)" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm" aria-label="Lista de espera">
+    <summary class="min-h-11 cursor-pointer py-2 text-sm font-semibold text-braDark">Lista de espera <span class="ml-1 rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">{{waitlistEntries.length}}</span></summary>
+    <p *ngIf="waitlistError" role="alert" class="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{waitlistError}}</p>
+    <ol class="mt-2 space-y-2">
+      <li *ngFor="let entry of waitlistEntries; let first=first; let last=last" class="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 p-2">
+        <span class="w-7 text-center text-sm font-bold text-braPurple">{{entry.position}}º</span>
+        <span class="min-w-0 flex-1 break-words text-sm font-semibold text-braDark">{{entry.candidateName || 'Pessoa #'+entry.candidateUserId}}</span>
+        <button type="button" (click)="moveWaitlisted(entry,'UP')" [disabled]="deciding || first" aria-label="Subir na lista"
+          class="min-h-11 min-w-11 rounded-lg border bg-white text-sm disabled:opacity-40">↑</button>
+        <button type="button" (click)="moveWaitlisted(entry,'DOWN')" [disabled]="deciding || last" aria-label="Descer na lista"
+          class="min-h-11 min-w-11 rounded-lg border bg-white text-sm disabled:opacity-40">↓</button>
+        <button type="button" (click)="promoteWaitlisted(entry)" [disabled]="deciding"
+          class="min-h-11 rounded-lg bg-braPurple px-3 py-2 text-sm font-bold text-white disabled:opacity-40">Aprovar</button>
+      </li>
+    </ol>
+  </details>
+
   <div *ngIf="!focused && !selected && !detailLoading" class="space-y-2">
     <div class="flex items-center justify-between px-1">
       <h3 class="font-archivo text-sm font-bold text-braDark">Candidaturas</h3>
@@ -106,6 +123,15 @@
       <p class="mt-1 text-sm" [ngClass]="result==='APPROVED'?'text-green-900':'text-red-900'">
         A candidatura foi encerrada como <strong>{{result==='APPROVED'?'aprovada':'reprovada'}}</strong>. O candidato só vê o resultado depois da publicação.
       </p>
+      <fieldset *ngIf="result==='APPROVED'" class="mt-3 space-y-2" [disabled]="deciding || publicationConfirmed">
+        <legend class="text-xs font-semibold text-gray-600">Resultado a publicar</legend>
+        <label class="flex min-h-11 items-center gap-2 text-sm">
+          <input type="radio" name="publicationChoice" value="APPROVED" [(ngModel)]="publicationChoice"> Aprovar direto
+        </label>
+        <label class="flex min-h-11 items-center gap-2 text-sm">
+          <input type="radio" name="publicationChoice" value="WAITLISTED" [(ngModel)]="publicationChoice"> Colocar na lista de espera
+        </label>
+      </fieldset>
       <p *ngIf="publicationError" role="alert" class="mt-2 rounded-lg bg-white p-3 text-sm text-red-800">{{publicationError}}</p>
       <div class="mt-3 flex flex-wrap gap-2">
         <button *ngIf="!publicationConfirmed" type="button" (click)="publicationConfirmed=true" [disabled]="deciding"
@@ -114,6 +140,21 @@
           <button type="button" (click)="publishResult()" [disabled]="deciding"
             class="min-h-11 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Confirmar publicação</button>
           <button type="button" (click)="publicationConfirmed=false" [disabled]="deciding" class="min-h-11 rounded-lg border bg-white px-4 py-2 text-sm">Cancelar</button>
+        </ng-container>
+      </div>
+    </section>
+
+    <section *ngIf="selected.application.internalStatus==='REJECTED'" class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+      <h4 class="font-archivo text-sm font-bold text-braDark">Arquivar candidatura</h4>
+      <p class="mt-1 text-sm text-gray-600">Arquivar libera a pessoa para se inscrever novamente neste processo, sem esperar o prazo configurado.</p>
+      <p *ngIf="publicationError" role="alert" class="mt-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">{{publicationError}}</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button *ngIf="!archiveConfirmed" type="button" (click)="archiveConfirmed=true" [disabled]="deciding"
+          class="min-h-11 rounded-lg border bg-white px-4 py-2 text-sm font-semibold text-braDark disabled:opacity-40">Arquivar candidatura</button>
+        <ng-container *ngIf="archiveConfirmed">
+          <button type="button" (click)="archiveSelected()" [disabled]="deciding"
+            class="min-h-11 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Confirmar arquivamento</button>
+          <button type="button" (click)="archiveConfirmed=false" [disabled]="deciding" class="min-h-11 rounded-lg border bg-white px-4 py-2 text-sm">Cancelar</button>
         </ng-container>
       </div>
     </section>

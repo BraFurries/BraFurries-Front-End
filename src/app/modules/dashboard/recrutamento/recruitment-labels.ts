@@ -46,7 +46,8 @@ export function recruitmentStageTypeLabel(value: string): string {
 
 const applicationStatuses: Readonly<Record<string, string>> = {
   IN_PROGRESS: 'Em andamento', ON_HOLD: 'Em espera', AWAITING_PUBLICATION: 'Aguardando publicação',
-  APPROVED: 'Aprovada', REJECTED: 'Reprovada', WITHDRAWN: 'Desistência', CANCELLED: 'Cancelada'
+  APPROVED: 'Aprovada', WAITLISTED: 'Lista de espera', REJECTED: 'Reprovada', WITHDRAWN: 'Desistência',
+  CANCELLED: 'Cancelada', ARCHIVED: 'Arquivada'
 };
 
 const stageStatuses: Readonly<Record<string, string>> = {
@@ -88,6 +89,7 @@ export function recruitmentApplicationStatusClass(status:string):string {
   switch(status) {
     case 'APPROVED': return 'bg-green-50 text-green-800';
     case 'REJECTED': case 'CANCELLED': return 'bg-red-50 text-red-800';
+    case 'WAITLISTED': return 'bg-blue-50 text-blue-800';
     case 'IN_PROGRESS': return 'bg-purple-50 text-braPurple';
     case 'ON_HOLD': case 'AWAITING_PUBLICATION': return 'bg-amber-50 text-amber-800';
     default: return 'bg-gray-100 text-gray-600';

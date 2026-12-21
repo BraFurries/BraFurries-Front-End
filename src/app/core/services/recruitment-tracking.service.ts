@@ -9,7 +9,9 @@ export interface OwnRecruitmentApplication {
   processId: number;
   processTitle: string;
   submittedAt: string;
-  publicStatus: 'RECEIVED'|'APPROVED'|'REJECTED';
+  publicStatus: 'RECEIVED'|'APPROVED'|'WAITLISTED'|'REJECTED';
+  /** Set only for rejected applications of a process with a re-application cool-down. */
+  reapplyAvailableAt?: string | null;
 }
 
 export interface ReviewableRecruitmentProcess {

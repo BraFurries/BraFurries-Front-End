@@ -217,4 +217,13 @@ describe('InscricoesComponent', () => {
     expect(component.ownApplications).toEqual([]);
     expect(api.list).toHaveBeenCalledTimes(1);
   });
+
+  it('offers a rejected process again only after the cool-down has passed',()=>{
+    component.processes=[{id:70,title:'Staff'} as never];
+    component.ownApplications=[{id:401,processId:70,processTitle:'Staff',submittedAt:'2026-10-20T11:00:00Z',
+      publicStatus:'REJECTED',reapplyAvailableAt:new Date(Date.now()+86400000).toISOString()}];
+    expect(component.availableProcesses.length).toBe(0);
+    component.ownApplications=[{...component.ownApplications[0],reapplyAvailableAt:new Date(Date.now()-1000).toISOString()}];
+    expect(component.availableProcesses.length).toBe(1);
+  });
 });

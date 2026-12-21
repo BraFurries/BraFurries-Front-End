@@ -1,12 +1,12 @@
 import { recruitmentAnswerEntries, recruitmentApplicationStatusLabel, recruitmentStageStatusLabel, recruitmentStageTypeLabel,
   recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from './recruitment-labels';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
-import { Subject, takeUntil } from 'rxjs';
+import { Observable, Subject, takeUntil } from 'rxjs';
 import { RecruitmentVotingDecision } from '../../../core/services/recruitment-collective-voting.service';
 import { RecruitmentExamNotice, RecruitmentExamNoticesService } from '../../../core/services/recruitment-exam-notices.service';
 import {
   RecruitmentDecisionDeskService, DecisionQueueItem, DecisionApplicationDetail,
-  DecisionStageEvidence, DecisionStageSummary, ObjectiveGradeSummary
+  DecisionStageEvidence, DecisionStageSummary, ObjectiveGradeSummary, WaitlistEntry
 } from '../../../core/services/recruitment-decision-desk.service';
 
 /** Manager-only experience; the API enforces capability, membership and decision rules. */
@@ -41,6 +41,10 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   closingError='';
   objectiveConfirmed=false;
   publicationConfirmed=false;
+  publicationChoice:'APPROVED'|'WAITLISTED'='APPROVED';
+  waitlistEntries:WaitlistEntry[]=[];
+  waitlistError='';
+  archiveConfirmed=false;
   publicationError='';
   objectiveChoice: 'APPROVE'|'REJECT'|null=null;
   objectiveReason='';
@@ -115,6 +119,7 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
       if (this.focusApplicationId!==null) this.open({id:this.focusApplicationId});
       else {
         this.loadQueue();
+        this.loadWaitlist();
         this.refreshExamNotices();
       }
     }
@@ -390,16 +395,20 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
       context=this.contextGeneration,detail=this.detailGeneration;
     this.deciding=true;
     this.publicationError='';
-    this.service.publishResult(communityId,processId,application.id)
+    const outcome=this.pendingResult==='APPROVED' ? this.publicationChoice : null;
+    this.service.publishResult(communityId,processId,application.id,outcome)
       .pipe(takeUntil(this.destroyed$)).subscribe({
         next: result=>{
           if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
           this.deciding=false;
           this.publicationConfirmed=false;
-          this.notice=result.status==='APPROVED'
-            ? 'Resultado publicado: candidato aprovado.' : 'Resultado publicado: candidato reprovado.';
+          this.notice=result.status==='APPROVED' ? 'Resultado publicado: candidato aprovado.'
+            : result.status==='WAITLISTED' ? 'Resultado publicado: candidato na lista de espera.'
+            : 'Resultado publicado: candidato reprovado.';
+          this.publicationChoice='APPROVED';
           this.open(application);
           this.loadQueue();
+          this.loadWaitlist();
         },
         error: err=>{
           if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
@@ -408,6 +417,51 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
           this.publicationError=err.status===409
             ? 'A situação da candidatura mudou. Atualize antes de publicar.' : this.failure(err);
         }
+      });
+  }
+
+  loadWaitlist():void {
+    if(this.communityId===null || this.processId===null) return;
+    const communityId=this.communityId,processId=this.processId,context=this.contextGeneration;
+    this.service.waitlist(communityId,processId).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: list=>{ if(context===this.contextGeneration){ this.waitlistEntries=list; this.waitlistError=''; } },
+      error: ()=>{ if(context===this.contextGeneration) this.waitlistError='Não foi possível consultar a lista de espera.'; }
+    });
+  }
+
+  promoteWaitlisted(entry:WaitlistEntry):void { this.waitlistAction(this.service.promoteWaitlisted.bind(this.service),entry,
+    'Candidato aprovado a partir da lista de espera.'); }
+  moveWaitlisted(entry:WaitlistEntry,direction:'UP'|'DOWN'):void {
+    this.waitlistAction((c,p,a)=>this.service.moveWaitlisted(c,p,a,direction),entry,'Ordem da lista atualizada.'); }
+
+  private waitlistAction(call:(c:number,p:number,a:number)=>Observable<unknown>,entry:WaitlistEntry,notice:string):void {
+    if(this.deciding || this.communityId===null || this.processId===null) return;
+    const context=this.contextGeneration;
+    this.deciding=true; this.waitlistError='';
+    call(this.communityId,this.processId,entry.applicationId).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: ()=>{ if(context!==this.contextGeneration) return; this.deciding=false; this.notice=notice;
+        this.loadWaitlist(); this.loadQueue(); },
+      error: err=>{ if(context!==this.contextGeneration) return; this.deciding=false;
+        this.waitlistError=err.status===409 ? 'A lista mudou. Atualize e tente novamente.' : this.failure(err);
+        this.loadWaitlist(); }
+    });
+  }
+
+  archiveSelected():void {
+    const selected=this.selected;
+    if(!selected || selected.application.internalStatus!=='REJECTED' || !this.archiveConfirmed || this.deciding ||
+       this.communityId===null || this.processId===null) return;
+    const context=this.contextGeneration,detail=this.detailGeneration;
+    this.deciding=true; this.publicationError='';
+    this.service.archiveApplication(this.communityId,this.processId,selected.application.id)
+      .pipe(takeUntil(this.destroyed$)).subscribe({
+        next: ()=>{ if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
+          this.deciding=false; this.archiveConfirmed=false;
+          this.notice='Candidatura arquivada. A pessoa já pode se inscrever novamente.';
+          this.close(); this.loadQueue(); },
+        error: err=>{ if(context!==this.contextGeneration || detail!==this.detailGeneration) return;
+          this.deciding=false; this.archiveConfirmed=false;
+          this.publicationError=err.status===409 ? 'Só candidaturas reprovadas podem ser arquivadas.' : this.failure(err); }
       });
   }
 
@@ -561,6 +615,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.exams={};
     this.closingError='';
     this.objectiveConfirmed=false;
+    this.archiveConfirmed=false;
+    this.publicationChoice='APPROVED';
     this.objectiveChoice=null;
     this.objectiveReason='';
     this.clearEvidence();

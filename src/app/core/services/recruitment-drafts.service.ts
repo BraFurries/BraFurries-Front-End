@@ -130,6 +130,7 @@ export interface RecruitmentPublishedConfiguration {
   configuredTermsText: string | null;
   enrollmentStartsAt: string | null;
   enrollmentEndsAt: string | null;
+  reapplyCooldownDays?: number | null;
 }
 
 export interface RecruitmentPublicationResult {
@@ -210,6 +211,10 @@ export class RecruitmentDraftsService {
     return this.http.get<RecruitmentPublishedConfiguration>(
       `${this.processesUrl(communityId)}/${processId}/publication/configuration`
     );
+  }
+
+  setReapplyCooldown(communityId: number, processId: number, days: number | null): Observable<unknown> {
+    return this.http.put(`${this.processesUrl(communityId)}/${processId}/publication/reapply-cooldown`, {days});
   }
 
   eligibilityOptions(communityId: number, processId: number): Observable<RecruitmentEligibilityOptions> {
