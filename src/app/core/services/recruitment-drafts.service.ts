@@ -34,6 +34,13 @@ export interface RecruitmentForm {
   questions: RecruitmentQuestion[];
 }
 
+export interface RecruitmentImportResult {
+  process: RecruitmentProcess;
+  stageCount: number;
+  readyToPublish: boolean;
+  blockers: string[];
+}
+
 export interface RecruitmentProcess {
   id: number;
   communityId: number;
@@ -249,6 +256,14 @@ export class RecruitmentDraftsService {
       `${this.processesUrl(communityId)}/${processId}/intake/open`,
       { expectedRevision, endsAt }
     );
+  }
+
+  importProcess(communityId: number, document: unknown): Observable<RecruitmentImportResult> {
+    return this.http.post<RecruitmentImportResult>(`${this.processesUrl(communityId)}/import`, document);
+  }
+
+  importTemplate(communityId: number): Observable<unknown> {
+    return this.http.get<unknown>(`${this.processesUrl(communityId)}/import/template`);
   }
 
   cancelProcess(communityId: number, processId: number): Observable<RecruitmentProcess> {

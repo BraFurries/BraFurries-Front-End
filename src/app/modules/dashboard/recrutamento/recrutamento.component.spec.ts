@@ -53,7 +53,7 @@ describe('RecrutamentoComponent', () => {
     } as CommunityContextService;
     service = jasmine.createSpyObj('RecruitmentDraftsService',
       ['list', 'create', 'detail', 'appendStage', 'definition', 'saveStage', 'reorder', 'removeStage',
-        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment', 'updateProcess', 'cancelProcess', 'archiveProcess', 'deleteProcess', 'closeEnrollment']);
+        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment', 'updateProcess', 'cancelProcess', 'archiveProcess', 'deleteProcess', 'closeEnrollment', 'importProcess', 'importTemplate']);
     service.list.and.returnValue(of([{ ...process }]));
     service.detail.and.returnValue(of({ process: { ...process }, stages: [{ ...stage }] }));
     service.definition.and.returnValue(of(definition));
@@ -817,6 +817,63 @@ describe('RecrutamentoComponent', () => {
       expect(component.visibleProcesses).toEqual([]);
       component.activeProcessId = 7;
       expect(component.visibleProcesses.length).toBe(1);
+    });
+  });
+
+  describe('process import', () => {
+    const file = (content: string, name = 'processo.json') => {
+      const blob = new File([content], name, { type: 'application/json' });
+      const input = { files: { item: () => blob }, value: 'x' } as unknown as HTMLInputElement;
+      return { target: input } as unknown as Event;
+    };
+    const valid = JSON.stringify({
+      schema: 'brafurries.recruitment.process', version: 1, process: { title: 'Importado' },
+      eligibility: { requiredRoles: ['Staff'] },
+      stages: [{ internalName: 'Inscrição', publicName: 'Inscrição', stageType: 'APPLICATION' }]
+    });
+    const created = { ...process, id: 9, title: 'Importado' };
+
+    it('previews a valid file without calling the API', async () => {
+      await component.onImportFileSelected(file(valid));
+      expect(component.importSummary?.title).toBe('Importado');
+      expect(component.importSummary?.roles).toEqual(['Staff']);
+      expect(component.importError).toBe('');
+      expect(service.importProcess).not.toHaveBeenCalled();
+    });
+
+    it('shows a readable error for an invalid file and keeps no preview', async () => {
+      await component.onImportFileSelected(file('{"x":1}'));
+      expect(component.importSummary).toBeNull();
+      expect(component.importError).toContain('não é um processo seletivo');
+    });
+
+    it('imports the parsed document unchanged, opens the new draft and reports blockers', async () => {
+      service.importProcess.and.returnValue(of({ process: created, stageCount: 1, readyToPublish: false, blockers: ['Falta etapa'] }));
+      service.detail.and.returnValue(of({ process: { ...created }, stages: [] }));
+      await component.onImportFileSelected(file(valid));
+      component.confirmImport();
+      expect(service.importProcess).toHaveBeenCalledOnceWith(10, JSON.parse(valid));
+      expect(component.processes[0].id).toBe(9);
+      expect(component.importSummary).toBeNull();
+      expect(component.notice).toContain('1 etapa');
+      expect(component.notice).toContain('Falta etapa');
+    });
+
+    it('keeps the preview and shows the API reason when the import is refused', async () => {
+      service.importProcess.and.returnValue(throwError(() => ({ status: 422, error: { message: 'Não encontrado nesta Community: cargo "Staff"' } })));
+      await component.onImportFileSelected(file(valid));
+      component.confirmImport();
+      expect(component.importError).toContain('cargo "Staff"');
+      expect(component.importSummary).not.toBeNull();
+      expect(component.importing).toBeFalse();
+      expect(component.processes.some(item => item.id === 9)).toBeFalse();
+    });
+
+    it('does not import without the manage capability', async () => {
+      state$.next({ ...authorized, activeAccess: { ...authorized.activeAccess!, capabilities: [] } });
+      await component.onImportFileSelected(file(valid));
+      component.confirmImport();
+      expect(service.importProcess).not.toHaveBeenCalled();
     });
   });
 });

@@ -57,6 +57,41 @@
             Criar rascunho
           </button>
         </details>
+
+        <details *ngIf="canManage" [class.hidden]="stageScreenActive" class="mt-2 border-t border-gray-200 pt-2">
+          <summary class="min-h-[44px] cursor-pointer py-2 font-bold">Importar de arquivo</summary>
+          <p class="mt-2 text-sm text-gray-600">
+            Cria um rascunho com etapas, formulários, regras e termos a partir de um arquivo .json.
+            Cargos e redes são buscados pelo nome nesta Community; revisores e decisores não vêm no arquivo.
+          </p>
+          <button type="button" (click)="downloadImportTemplate()" class="mt-2 min-h-11 text-sm font-semibold text-braPurple underline">
+            Baixar modelo do arquivo
+          </button>
+          <label class="mt-3 flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-gray-300 px-3 text-sm font-semibold"
+            [class.opacity-50]="!canImport">
+            Escolher arquivo
+            <input type="file" accept=".json,application/json" class="sr-only" [disabled]="!canImport"
+              (change)="onImportFileSelected($event)" aria-label="Arquivo do processo seletivo (.json)">
+          </label>
+          <p *ngIf="importError" role="alert" class="mt-2 break-words rounded-lg border border-red-200 bg-red-50 p-2 text-sm text-red-700">{{ importError }}</p>
+          <div *ngIf="importSummary" class="mt-3 space-y-2 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm">
+            <p class="break-words text-xs text-gray-500">{{ importFileName }}</p>
+            <p class="break-words font-bold">{{ importSummary.title }}</p>
+            <p *ngIf="importSummary.description" class="break-words text-gray-600">{{ importSummary.description }}</p>
+            <ol class="list-decimal space-y-1 pl-5">
+              <li *ngFor="let stage of importSummary.stages" class="break-words">{{ stage.name }} <span class="text-xs text-gray-500">· {{ importStageLabel(stage.type) }}</span></li>
+            </ol>
+            <p *ngIf="importSummary.roles.length" class="break-words text-xs text-gray-600">Cargos exigidos: {{ importSummary.roles.join(', ') }}</p>
+            <p *ngIf="importSummary.networks.length" class="break-words text-xs text-gray-600">Redes exigidas: {{ importSummary.networks.join(', ') }}</p>
+            <p class="text-xs text-gray-600">{{ importSummary.hasTerms ? 'Inclui termos de participação.' : 'Sem termos de participação.' }}</p>
+            <p class="text-xs text-amber-800">Um novo rascunho será criado. Nada é publicado automaticamente.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" (click)="confirmImport()" [disabled]="!canImport"
+                class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-40">{{ importing ? 'Importando…' : 'Importar' }}</button>
+              <button type="button" (click)="clearImport()" [disabled]="importing" class="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold disabled:opacity-40">Descartar</button>
+            </div>
+          </div>
+        </details>
       </aside>
 
       <div *ngIf="loading && activeProcessId !== null && !process" role="status"
