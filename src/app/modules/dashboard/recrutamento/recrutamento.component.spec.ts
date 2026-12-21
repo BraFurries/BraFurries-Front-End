@@ -852,6 +852,37 @@ describe('RecrutamentoComponent', () => {
       expect(component.process?.process.visibility).toBe('PRIVATE');
     });
 
+    const withDeadline = (endsAt: string | null) => service.publishedConfiguration.and.returnValue(of({
+      processVersionId: 30, versionNumber: 1, configuredEligibility: null,
+      configuredTermsText: null, enrollmentStartsAt: null, enrollmentEndsAt: endsAt
+    }));
+    const publisher = () => state$.next({...authorized, activeAccess: {...authorized.activeAccess!,
+      capabilities: ['RECRUITMENT_MANAGE_PROCESSES', 'RECRUITMENT_PUBLISH_PROCESSES']}});
+
+    it('treats an enrollment whose deadline passed as closed and allows reopening it', () => {
+      publisher();
+      withDeadline(new Date(Date.now() - 3600_000).toISOString());
+      open(active);
+      expect(component.enrollmentExpired).toBeTrue();
+      expect(component.canCloseEnrollment).toBeFalse();
+      expect(component.enrollmentReopenable).toBeTrue();
+      service.openEnrollment.and.returnValue(of(void 0));
+      const future = new Date(Date.now() + 2 * 24 * 3600_000);
+      const pad = (n: number) => String(n).padStart(2, '0');
+      component.enrollmentClosesLocal = `${future.getFullYear()}-${pad(future.getMonth() + 1)}-${pad(future.getDate())}T${pad(future.getHours())}:${pad(future.getMinutes())}`;
+      component.openEnrollment();
+      expect(service.openEnrollment).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps offering to close while the deadline is still in the future', () => {
+      publisher();
+      withDeadline(new Date(Date.now() + 3600_000).toISOString());
+      open(active);
+      expect(component.enrollmentExpired).toBeFalse();
+      expect(component.canCloseEnrollment).toBeTrue();
+      expect(component.enrollmentReopenable).toBeFalse();
+    });
+
     it('does not keep an archived process selectable when it is already the active one', () => {
       service.list.and.returnValue(of([{...process, status: 'ARCHIVED'}]));
       component.ngOnDestroy();

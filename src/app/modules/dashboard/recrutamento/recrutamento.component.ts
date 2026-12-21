@@ -559,9 +559,24 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     return this.canChangeProcess && ['ACTIVE', 'PAUSED', 'SCHEDULED'].includes(this.process!.process.status);
   }
 
+  /** The API keeps enrollment OPEN after the deadline; candidates are already refused by date. */
+  get enrollmentExpired(): boolean {
+    const process = this.process?.process;
+    const endsAt = this.publishedConfiguration?.enrollmentEndsAt;
+    if (!process || process.status !== 'ACTIVE' || process.enrollmentStatus !== 'OPEN' || !endsAt) return false;
+    const ends = new Date(endsAt).getTime();
+    return Number.isFinite(ends) && ends <= Date.now();
+  }
+
+  get enrollmentReopenable(): boolean {
+    const process = this.process?.process;
+    return !!process && process.status === 'ACTIVE'
+      && ((process.enrollmentStatus === 'CLOSED' && process.visibility === 'PRIVATE') || this.enrollmentExpired);
+  }
+
   get canCloseEnrollment(): boolean {
     return this.canPublish && !this.busy && !!this.process && this.process.process.status === 'ACTIVE'
-      && this.process.process.enrollmentStatus === 'OPEN';
+      && this.process.process.enrollmentStatus === 'OPEN' && !this.enrollmentExpired;
   }
 
   get canDeleteProcess(): boolean {
@@ -1317,10 +1332,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
 
   openEnrollment(): void {
     if (!this.canPublish || this.busy || !this.process || this.communityId === null
-        || this.process.process.status !== 'ACTIVE'
-        || this.process.process.enrollmentStatus !== 'CLOSED'
-        || this.process.process.visibility !== 'PRIVATE'
-        || !this.enrollmentClosesLocal) return;
+        || !this.enrollmentReopenable || !this.enrollmentClosesLocal) return;
     const date = new Date(this.enrollmentClosesLocal);
     if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now() + 15 * 60 * 1000) {
       this.error = 'Escolha uma data de encerramento pelo menos 15 minutos no futuro.';
