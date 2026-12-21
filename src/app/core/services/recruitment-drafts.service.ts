@@ -283,6 +283,13 @@ export class RecruitmentDraftsService {
     return this.http.delete<void>(`${this.processesUrl(communityId)}/${processId}`);
   }
 
+  /** Irreversible: owner/admin only, confirmed with the account password and the exact title. */
+  purgeProcess(communityId: number, processId: number, password: string, confirmTitle: string):
+    Observable<{ processId: number; applicationsRemoved: number }> {
+    return this.http.post<{ processId: number; applicationsRemoved: number }>(
+      `${this.processesUrl(communityId)}/${processId}/purge`, { password, confirmTitle });
+  }
+
   closeEnrollment(communityId: number, processId: number): Observable<void> {
     return this.http.post<void>(`${this.processesUrl(communityId)}/${processId}/intake/close`, {});
   }

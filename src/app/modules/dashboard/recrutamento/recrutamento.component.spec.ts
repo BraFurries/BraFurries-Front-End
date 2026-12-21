@@ -53,7 +53,7 @@ describe('RecrutamentoComponent', () => {
     } as CommunityContextService;
     service = jasmine.createSpyObj('RecruitmentDraftsService',
       ['list', 'create', 'detail', 'appendStage', 'definition', 'saveStage', 'reorder', 'removeStage',
-        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment', 'updateProcess', 'cancelProcess', 'archiveProcess', 'deleteProcess', 'closeEnrollment', 'importProcess', 'importTemplate', 'importGuide']);
+        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment', 'updateProcess', 'cancelProcess', 'archiveProcess', 'deleteProcess', 'purgeProcess', 'closeEnrollment', 'importProcess', 'importTemplate', 'importGuide']);
     service.list.and.returnValue(of([{ ...process }]));
     service.detail.and.returnValue(of({ process: { ...process }, stages: [{ ...stage }] }));
     service.definition.and.returnValue(of(definition));
@@ -771,6 +771,49 @@ describe('RecrutamentoComponent', () => {
       component.askProcessAction('delete');
       component.confirmProcessAction();
       expect(service.deleteProcess).not.toHaveBeenCalled();
+    });
+
+    it('purges a published process only with the exact title and a password', () => {
+      open(active);
+      expect(component.canPurgeProcess).toBeTrue();
+      service.purgeProcess.and.returnValue(of({processId: 7, applicationsRemoved: 2}));
+      component.confirmPurge();
+      expect(service.purgeProcess).not.toHaveBeenCalled();
+      component.purgePassword = 'secret';
+      component.purgeTitle = 'wrong title';
+      expect(component.purgeReady).toBeFalse();
+      component.confirmPurge();
+      expect(service.purgeProcess).not.toHaveBeenCalled();
+      component.purgeTitle = ` ${active.title} `;
+      expect(component.purgeReady).toBeTrue();
+      component.confirmPurge();
+      expect(service.purgeProcess).toHaveBeenCalledOnceWith(10, 7, 'secret', active.title);
+      expect(component.processes).toEqual([]);
+      expect(component.process).toBeNull();
+      expect(component.purgePassword).toBe('');
+      expect(component.notice).toContain('excluído definitivamente');
+    });
+
+    it('keeps the process and clears the password when the purge is refused', () => {
+      open(active);
+      service.purgeProcess.and.returnValue(throwError(() => ({status: 403, error: {message: 'Senha incorreta'}})));
+      component.purgePassword = 'bad';
+      component.purgeTitle = active.title;
+      component.confirmPurge();
+      expect(component.process).not.toBeNull();
+      expect(component.purgeError).toBe('Senha incorreta');
+      expect(component.purgePassword).toBe('');
+      expect(component.busy).toBeFalse();
+    });
+
+    it('does not offer the purge to a manager who is not owner or admin', () => {
+      state$.next({...authorized, activeAccess: {...authorized.activeAccess!, owner: false, communityAdmin: false}});
+      open(active);
+      expect(component.canPurgeProcess).toBeFalse();
+      component.purgePassword = 'secret';
+      component.purgeTitle = active.title;
+      component.confirmPurge();
+      expect(service.purgeProcess).not.toHaveBeenCalled();
     });
 
     it('archives, hides the process from the default list and shows it on demand', () => {
