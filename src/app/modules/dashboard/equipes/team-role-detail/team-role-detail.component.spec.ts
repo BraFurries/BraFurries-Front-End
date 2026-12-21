@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { SimpleChange } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { of, throwError } from 'rxjs';
 
@@ -22,6 +22,7 @@ describe('TeamRoleDetailComponent', () => {
   let discordLinks: jasmine.SpyObj<CommunityTeamDiscordLinksService>;
   let managedServers: jasmine.SpyObj<ManagedServersService>;
   let linked: Map<number, string[]>;
+  let pending: number;
   let calls: string[];
   let roleGrants: Set<string>;
 
@@ -79,11 +80,12 @@ describe('TeamRoleDetailComponent', () => {
       snapshot: { activeCommunity: { communityId: 10, networks: [{ type: 'DISCORD', externalId: '555', name: 'BF', active: true }] } }
     };
     linked = new Map([[1, ['900']]]);
+    pending = 0;
     const linksOf = (roleId: number) => ({
       roleId,
       ambiguousMembers: 0,
       discordRoles: (linked.get(roleId) ?? []).map(id => ({
-        guildId: '555', discordRoleId: id, sensitive: id === '902', counts: { applied: 2, pending: 0, failed: 1 }
+        guildId: '555', discordRoleId: id, sensitive: id === '902', counts: { applied: 2, pending, failed: 1 }
       }))
     });
     discordLinks = jasmine.createSpyObj('CommunityTeamDiscordLinksService', ['list', 'add', 'remove', 'divergences']);
@@ -273,8 +275,30 @@ describe('TeamRoleDetailComponent', () => {
     expect(calls).toEqual(['unlink 900', 'link 901', 'assign 8']);
     expect(component.pendingCount).toBe(0);
     expect(component.effectiveDiscordRoles).toEqual([{ id: '901', state: 'kept' }]);
-    expect(discordLinks.list).toHaveBeenCalledTimes(1);
+    // Opened once, refreshed after saving.
+    expect(discordLinks.list).toHaveBeenCalledTimes(2);
   });
+
+  it('refreshes sync counts after saving members and while something is pending', fakeAsync(() => {
+    pending = 1;
+    open(roles[0]);
+    component.checkDivergences('900');
+    expect(component.linkSummary('900')).toContain('1 pendente');
+    const opened = discordLinks.list.calls.count();
+
+    component.addMember(dragon);
+    component.save();
+    expect(discordLinks.list.calls.count()).toBe(opened + 1);
+    expect(component.divergence).toBeNull();
+
+    pending = 0;
+    tick(10_000);
+    expect(discordLinks.list.calls.count()).toBe(opened + 2);
+    expect(component.linkSummary('900')).not.toContain('pendente');
+    tick(60_000);
+    expect(discordLinks.list.calls.count()).toBe(opened + 2);
+    discardPeriodicTasks();
+  }));
 
   it('asks for confirmation before linking an administrative Discord role', () => {
     open(roles[0]);
