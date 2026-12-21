@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core';
-import { EMPTY, Observable, Subject, concatMap, finalize, from, takeUntil, tap } from 'rxjs';
+import { EMPTY, Observable, Subject, Subscription, concatMap, finalize, from, takeUntil, tap, timer } from 'rxjs';
 
 import {
   CommunityCapabilityDefinition,
@@ -95,6 +95,11 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
   /** Persisted links of every role in the Community, with their sync counts. */
   private links: Map<number, TeamRoleDiscordLinks> | null = null;
   private linksLoading = false;
+  /** While something is pending, refresh the sync counts for a few minutes. */
+  private linksPoll?: Subscription;
+  private linksPollsLeft = 0;
+  private static readonly LINKS_POLL_MS = 10_000;
+  private static readonly LINKS_POLL_MAX = 18;
   private readonly drafts = new Map<number, RoleDraft>();
   private readonly destroy$ = new Subject<void>();
   private reset$ = new Subject<void>();
@@ -473,7 +478,13 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
         error: () => { this.errorMessage ||= 'Alterações salvas, mas não foi possível atualizar o acesso da sessão.'; }
       });
     }
-    if (done) this.saved.emit();
+    if (done) {
+      // Assignments and links change who must hold each Discord role: show fresh state.
+      this.divergence = null;
+      this.linksPollsLeft = TeamRoleDetailComponent.LINKS_POLL_MAX;
+      this.loadLinks(true);
+      this.saved.emit();
+    }
   }
 
   private buildOperations(communityId: number): SaveOperation[] {
@@ -586,28 +597,44 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
     this.loadCatalog();
     if (this.divergence) this.divergence = null;
     this.discordRoleToAdd = '';
-    this.loadLinks();
+    this.linksPollsLeft = TeamRoleDetailComponent.LINKS_POLL_MAX;
+    this.loadLinks(true);
     if (this.showDiscordSection) this.loadGuildRoles();
   }
 
-  private loadLinks(): void {
+  /** {@code refresh}: fetch current sync counts even when links are already known. */
+  private loadLinks(refresh = false): void {
     const communityId = this.communityId;
     const role = this.role;
     if (communityId === null || !role || !this.permissions.canManage(role.id) || !this.discordGuildId) return;
-    if (this.links) { this.ensureDiscordDraft(); return; }
+    if (this.links && !refresh) { this.ensureDiscordDraft(); return; }
     if (this.linksLoading) return;
     this.linksLoading = true;
+    this.linksPoll?.unsubscribe();
     this.discordLinks.list(communityId).pipe(takeUntil(this.reset$), takeUntil(this.destroy$)).subscribe({
       next: items => {
         this.linksLoading = false;
+        if (communityId !== this.communityId) return;
         this.links = new Map(items.map(item => [item.roleId, item]));
         this.ensureDiscordDraft();
+        this.pollWhilePending();
       },
       error: error => {
         this.linksLoading = false;
         this.errorMessage = error?.error?.message || 'Não foi possível carregar os cargos do Discord vinculados.';
       }
     });
+  }
+
+  private pollWhilePending(): void {
+    const roleId = this.role?.id;
+    const pending = roleId !== undefined
+      && !!this.links?.get(roleId)?.discordRoles.some(link => link.counts.pending > 0);
+    if (!pending || this.linksPollsLeft <= 0) return;
+    this.linksPollsLeft--;
+    this.linksPoll = timer(TeamRoleDetailComponent.LINKS_POLL_MS)
+      .pipe(takeUntil(this.reset$), takeUntil(this.destroy$))
+      .subscribe(() => this.loadLinks(true));
   }
 
   private ensureDiscordDraft(): void {
