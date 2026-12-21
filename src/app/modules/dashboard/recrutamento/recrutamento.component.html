@@ -153,6 +153,27 @@
               <button type="button" (click)="dismissProcessAction()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold disabled:opacity-40">Voltar</button>
             </div>
           </div>
+          <div *ngIf="canPurgeProcess" class="mt-3 border-t border-red-100 pt-3">
+            <button type="button" (click)="togglePurge()" [disabled]="busy" [attr.aria-expanded]="purgeOpen"
+              class="min-h-11 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 disabled:opacity-40">Excluir definitivamente</button>
+            <div *ngIf="purgeOpen" role="alertdialog" class="mt-3 space-y-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+              <p><strong>Ação irreversível.</strong> O processo, todas as candidaturas, respostas, provas, notas, pareceres e decisões serão apagados. Para apenas tirar o processo de circulação, use Arquivar.</p>
+              <label class="block text-xs font-semibold">Digite o título do processo para confirmar
+                <input type="text" [value]="purgeTitle" (input)="purgeTitle = $any($event.target).value" autocomplete="off" [disabled]="busy"
+                  class="mt-1 min-h-11 w-full rounded-lg border border-red-200 bg-white px-3 text-sm text-braDark" />
+              </label>
+              <label class="block text-xs font-semibold">Sua senha
+                <input type="password" [value]="purgePassword" (input)="purgePassword = $any($event.target).value" autocomplete="current-password" [disabled]="busy"
+                  class="mt-1 min-h-11 w-full rounded-lg border border-red-200 bg-white px-3 text-sm text-braDark" />
+              </label>
+              <p *ngIf="purgeError" role="alert" class="rounded-lg bg-white p-2 text-sm text-red-800">{{ purgeError }}</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" (click)="confirmPurge()" [disabled]="busy || !purgeReady"
+                  class="min-h-11 rounded-lg bg-red-700 px-4 text-sm font-bold text-white disabled:opacity-40">{{ busy ? 'Excluindo…' : 'Excluir para sempre' }}</button>
+                <button type="button" (click)="togglePurge()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold disabled:opacity-40">Cancelar</button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <app-dashboard-navigation mode="sections" [tabs]="adminTabs" [selectedTab]="adminSection"

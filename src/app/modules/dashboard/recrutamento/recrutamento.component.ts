@@ -274,6 +274,11 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
   revisionConflict = false;
   canManage = false;
   canPublish = false;
+  isCommunityAdmin = false;
+  purgeOpen = false;
+  purgePassword = '';
+  purgeTitle = '';
+  purgeError = '';
   publicationCheck: RecruitmentPublicationCheck | null = null;
   eligibility: RecruitmentEligibility = this.defaultEligibility();
   private eligibilityBaseline = JSON.stringify(this.eligibility);
@@ -471,6 +476,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.context.state$.pipe(takeUntil(this.destroyed$)).subscribe(state => {
       this.canManage = state.activeAccess?.capabilities.includes('RECRUITMENT_MANAGE_PROCESSES') === true;
       this.canPublish = state.activeAccess?.capabilities.includes('RECRUITMENT_PUBLISH_PROCESSES') === true;
+      this.isCommunityAdmin = state.activeAccess?.owner === true || state.activeAccess?.communityAdmin === true;
       if (!this.canManage) {
         if (this.stageScreen === 'edit' && this.loading) this.loading = false;
         this.resetStageScreen();
@@ -685,6 +691,63 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       this.recruitment.deleteProcess(id, processId).pipe(takeUntil(this.destroyed$)).subscribe({
         next: () => leave('Rascunho excluído.', true), error: onError });
     }
+  }
+
+  get canPurgeProcess(): boolean {
+    return this.isCommunityAdmin && this.canManage && !!this.process && !this.busy && !this.loading
+      && !this.stageScreenActive && !this.hasUnsavedConfiguration;
+  }
+
+  get purgeReady(): boolean {
+    return !!this.process && this.purgePassword.length > 0
+      && this.purgeTitle.trim() === this.process.process.title;
+  }
+
+  togglePurge(): void {
+    if (this.busy) return;
+    this.purgeOpen = !this.purgeOpen;
+    this.resetPurge();
+  }
+
+  private resetPurge(): void {
+    this.purgePassword = '';
+    this.purgeTitle = '';
+    this.purgeError = '';
+  }
+
+  confirmPurge(): void {
+    const id = this.communityId;
+    if (id === null || !this.process || !this.canPurgeProcess || !this.purgeReady) return;
+    const processId = this.process.process.id;
+    const current = this.generation;
+    const password = this.purgePassword;
+    const title = this.purgeTitle.trim();
+    this.busy = true;
+    this.error = '';
+    this.notice = '';
+    this.purgeError = '';
+    this.recruitment.purgeProcess(id, processId, password, title).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: result => {
+        if (current !== this.generation) return;
+        this.busy = false;
+        this.purgeOpen = false;
+        this.resetPurge();
+        this.processes = this.processes.filter(item => item.id !== processId);
+        this.generation++;
+        this.process = null;
+        this.activeProcessId = null;
+        this.resetPublishedConfiguration();
+        this.publicationCheck = null;
+        this.notice = `Processo excluído definitivamente (${result.applicationsRemoved} candidatura(s) removida(s)).`;
+      },
+      error: error => {
+        if (current !== this.generation) return;
+        this.busy = false;
+        this.purgePassword = '';
+        this.purgeError = error?.status === 403 ? (error.error?.message || 'Senha incorreta ou sem permissão.')
+          : (error?.error?.message || 'Não foi possível excluir. Nada foi apagado.');
+      }
+    });
   }
 
   private lifecycleError(error: { error?: { message?: string }; status?: number }): string {
