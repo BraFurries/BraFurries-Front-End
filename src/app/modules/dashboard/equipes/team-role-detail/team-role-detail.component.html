@@ -73,6 +73,7 @@
         </ul>
 
 
+        <p *ngIf="hasSensitiveLink && !canEditAccess && role && permissions.canAssign(role.id)" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Este cargo concede permissões administrativas no Discord: só o administrador da comunidade ou o dono pode adicionar ou remover membros.</p>
         <div *ngIf="canAssignRole" class="mt-4">
           <form class="flex gap-2" (ngSubmit)="searchCandidates()">
             <input [(ngModel)]="candidateSearch" name="role-candidate-search" aria-label="Buscar membro para adicionar" placeholder="Adicionar: buscar por nome ou @usuário"
@@ -118,12 +119,14 @@
       </ng-container>
     </div>
 
-    <!-- Discord -->
-    <div *ngIf="tab === 'discord'" class="mt-4">
-      <p class="text-sm text-gray-600">Quem tiver este cargo e estiver no servidor recebe os cargos abaixo. Ao sair do cargo, eles são removidos — a menos que outro cargo interno também os conceda.</p>
+    <!-- Cargos no Discord (parte da visão geral) -->
+    <section *ngIf="tab === 'overview' && showDiscordSection" class="mt-4 border-t border-gray-100 pt-4" aria-labelledby="role-discord-title">
+      <h3 id="role-discord-title" class="text-sm font-bold text-braDark">Cargos no Discord</h3>
+      <p class="mt-0.5 text-xs text-gray-500">Quem tiver este cargo recebe os cargos abaixo na própria conta do Discord, se estiver no servidor. Ao sair do cargo, eles são removidos, a menos que outro cargo interno também os conceda.</p>
       <p *ngIf="!d.persisted.active" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Cargo inativo: os cargos do Discord ficam vinculados, mas não são concedidos enquanto ele estiver inativo.</p>
       <p *ngIf="guildRolesError" role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ guildRolesError }}</p>
       <p *ngIf="!d.discord" role="status" class="mt-3 text-sm text-gray-500">Carregando vínculos...</p>
+      <p *ngIf="ambiguousMembers" class="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{{ ambiguousMembers }} {{ ambiguousMembers === 1 ? 'membro tem' : 'membros têm' }} mais de uma conta do Discord no mesmo usuário e não {{ ambiguousMembers === 1 ? 'recebe' : 'recebem' }} cargos até isso ser resolvido.</p>
 
       <ng-container *ngIf="d.discord">
         <p *ngIf="!effectiveDiscordRoles.length" class="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-500">Nenhum cargo do Discord vinculado.</p>
@@ -131,14 +134,15 @@
           <li *ngFor="let entry of effectiveDiscordRoles" class="border-b border-gray-100 py-2 last:border-0">
             <div class="flex items-center gap-3">
               <span class="min-w-0 flex-1" [class.line-through]="entry.state === 'removed'" [class.opacity-60]="entry.state === 'removed'">
-                <span class="block truncate text-sm font-bold text-braDark">&#64;{{ discordRoleName(entry.id) }}</span>
+                <span class="block truncate text-sm font-bold text-braDark">&#64;{{ discordRoleName(entry.id) }}
+                  <span *ngIf="linkIsSensitive(entry.id)" class="ml-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">administrativo</span></span>
                 <span *ngIf="entry.state === 'kept' && linkSummary(entry.id)" class="block text-xs text-gray-500">{{ linkSummary(entry.id) }}</span>
               </span>
               <span *ngIf="entry.state === 'added'" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">será vinculado</span>
               <span *ngIf="entry.state === 'removed'" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">será desvinculado</span>
               <button *ngIf="entry.state === 'kept'" type="button" (click)="checkDivergences(entry.id)" [disabled]="divergence?.loading"
                 class="min-h-9 rounded-lg px-3 text-sm font-bold text-braPurple hover:bg-braPurple/10 disabled:opacity-50">Divergências</button>
-              <button *ngIf="entry.state === 'removed'" type="button" (click)="undoDiscordRemoval(entry.id)" [disabled]="saving"
+              <button *ngIf="entry.state === 'removed' && (canEditAccess || !linkIsSensitive(entry.id))" type="button" (click)="undoDiscordRemoval(entry.id)" [disabled]="saving"
                 class="min-h-9 rounded-lg px-3 text-sm font-bold text-braPurple hover:bg-braPurple/10">Desfazer</button>
               <button *ngIf="entry.state !== 'removed'" type="button" (click)="removeDiscordRole(entry.id)" [disabled]="saving"
                 class="min-h-9 rounded-lg px-3 text-sm font-bold text-red-600 hover:bg-red-50">Remover</button>
@@ -165,14 +169,14 @@
           <select id="role-discord-add" [(ngModel)]="discordRoleToAdd" name="role-discord-add" [disabled]="saving || guildRolesLoading || !availableDiscordRoles.length"
             class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-base md:text-sm">
             <option value="">{{ guildRolesLoading ? 'Carregando cargos...' : (availableDiscordRoles.length ? 'Escolha um cargo do Discord' : 'Nenhum cargo disponível') }}</option>
-            <option *ngFor="let option of availableDiscordRoles" [value]="option.id">&#64;{{ option.name }}</option>
+            <option *ngFor="let option of availableDiscordRoles" [value]="option.id" [disabled]="!canPickDiscordRole(option)">&#64;{{ option.name }}{{ isSensitiveRole(option) ? (canEditAccess ? ' (administrativo)' : ' (administrativo: só admin ou dono)') : '' }}</option>
           </select>
           <button type="button" (click)="addDiscordRole()" [disabled]="saving || !discordRoleToAdd"
             class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-50">Vincular</button>
         </div>
-        <p *ngIf="hasHiddenSensitiveRoles" class="mt-1 text-xs text-gray-500">Cargos com permissões administrativas, gerenciados por integrações ou acima do Coddy não podem ser vinculados.</p>
+        <p *ngIf="hasHiddenDiscordRoles" class="mt-1 text-xs text-gray-500">Só aparecem cargos abaixo do seu cargo mais alto no Discord e do Coddy. Cargos administrativos exigem administrador da comunidade ou o dono, com confirmação.</p>
       </ng-container>
-    </div>
+    </section>
   </ng-container>
 </div>
 

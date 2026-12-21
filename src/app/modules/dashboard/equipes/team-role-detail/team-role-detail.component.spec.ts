@@ -36,11 +36,11 @@ describe('TeamRoleDetailComponent', () => {
     { code: 'COMMUNITY_ADMIN', directGrantAllowed: true, roleGrantAllowed: false, hierarchicalTeamScope: false }
   ];
   const guildRole = (id: string, name: string, extra: Partial<GuildRole> = {}): GuildRole =>
-    ({ id, name, position: 1, managed: false, editableByBot: true, sensitive: false, ...extra });
+    ({ id, name, position: 1, managed: false, editableByBot: true, sensitive: false, editableByActor: true, ...extra });
   const guildRoles = [
     guildRole('900', 'Staff'), guildRole('901', 'Moderação'),
     guildRole('902', 'Admin', { sensitive: true }), guildRole('903', 'Bot', { managed: true }),
-    guildRole('904', 'Acima', { editableByBot: false })
+    guildRole('904', 'Acima do Coddy', { editableByBot: false }), guildRole('905', 'Acima de mim', { editableByActor: false })
   ];
   const permissions: TeamRolePermissions = {
     canManage: () => true, canAssign: () => true, canViewMembers: () => true,
@@ -81,12 +81,15 @@ describe('TeamRoleDetailComponent', () => {
     linked = new Map([[1, ['900']]]);
     const linksOf = (roleId: number) => ({
       roleId,
-      discordRoles: (linked.get(roleId) ?? []).map(id => ({ guildId: '555', discordRoleId: id, counts: { applied: 2, pending: 0, failed: 1 } }))
+      ambiguousMembers: 0,
+      discordRoles: (linked.get(roleId) ?? []).map(id => ({
+        guildId: '555', discordRoleId: id, sensitive: id === '902', counts: { applied: 2, pending: 0, failed: 1 }
+      }))
     });
     discordLinks = jasmine.createSpyObj('CommunityTeamDiscordLinksService', ['list', 'add', 'remove', 'divergences']);
     discordLinks.list.and.callFake(() => of([...linked.keys()].map(linksOf)));
-    discordLinks.add.and.callFake((_c, roleId, id) => {
-      calls.push(`link ${id}`); linked.set(roleId, [...(linked.get(roleId) ?? []), id]); return of(linksOf(roleId));
+    discordLinks.add.and.callFake((_c, roleId, id, confirm) => {
+      calls.push(`link ${id}${confirm ? ' confirmed' : ''}`); linked.set(roleId, [...(linked.get(roleId) ?? []), id]); return of(linksOf(roleId));
     });
     discordLinks.remove.and.callFake((_c, roleId, id) => {
       calls.push(`unlink ${id}`); linked.set(roleId, (linked.get(roleId) ?? []).filter(item => item !== id)); return of(linksOf(roleId));
@@ -244,14 +247,17 @@ describe('TeamRoleDetailComponent', () => {
     expect(confirm).toHaveBeenCalled();
   });
 
-  it('stages Discord role links and saves them with the other changes', () => {
+  it('stages Discord role links in the overview and saves them with the other changes', () => {
     open(roles[0]);
-    component.selectTab('discord');
     fixture.detectChanges();
 
+    expect(component.tabs.map(tab => tab.key)).toEqual(['overview', 'members', 'access']);
+    expect(component.showDiscordSection).toBeTrue();
     expect(component.effectiveDiscordRoles).toEqual([{ id: '900', state: 'kept' }]);
-    expect(component.availableDiscordRoles.map(role => role.id)).toEqual(['901']);
-    expect(component.hasHiddenSensitiveRoles).toBeTrue();
+    // Below Coddy and below the person's own top role; managed roles never.
+    expect(component.availableDiscordRoles.map(role => role.id)).toEqual(['901', '902']);
+    expect(component.hasHiddenDiscordRoles).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Cargos no Discord');
     expect(fixture.nativeElement.textContent).toContain('@Staff');
 
     component.discordRoleToAdd = '901';
@@ -270,9 +276,41 @@ describe('TeamRoleDetailComponent', () => {
     expect(discordLinks.list).toHaveBeenCalledTimes(1);
   });
 
+  it('asks for confirmation before linking an administrative Discord role', () => {
+    open(roles[0]);
+    const confirm = spyOn(window, 'confirm').and.returnValues(false, true);
+
+    component.discordRoleToAdd = '902';
+    component.addDiscordRole();
+    expect(component.pendingCount).toBe(0);
+
+    component.discordRoleToAdd = '902';
+    component.addDiscordRole();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(component.linkIsSensitive('902')).toBeTrue();
+
+    component.save();
+    expect(calls).toEqual(['link 902 confirmed']);
+  });
+
+  it('keeps administrative Discord roles and their members to Community admins and owners', () => {
+    linked.set(1, ['902']);
+    component.canEditAccess = false;
+    open(roles[0]);
+    component.canEditAccess = false;
+    fixture.detectChanges();
+
+    const admin = component.availableDiscordRoles.find(role => role.id === '902');
+    expect(admin).toBeUndefined(); // already linked
+    expect(component.canPickDiscordRole(guildRoles[2])).toBeFalse();
+    expect(component.hasSensitiveLink).toBeTrue();
+    expect(component.canAssignRole).toBeFalse();
+    component.addMember(dragon);
+    expect(component.pendingCount).toBe(0);
+  });
+
   it('discards staged Discord links and reports divergences without changing anything', () => {
     open(roles[0]);
-    component.selectTab('discord');
     component.removeDiscordRole('900');
     component.discard();
     expect(component.pendingCount).toBe(0);
@@ -283,10 +321,10 @@ describe('TeamRoleDetailComponent', () => {
     expect(calls).toEqual([]);
   });
 
-  it('hides the Discord tab when the Community has no Discord server or the role cannot be managed', () => {
+  it('hides the Discord section when the Community has no Discord server or the role cannot be managed', () => {
     context.snapshot = { activeCommunity: { communityId: 10, networks: [] } };
     open(roles[0]);
-    expect(component.tabs.map(tab => tab.key)).not.toContain('discord');
+    expect(component.showDiscordSection).toBeFalse();
     expect(discordLinks.list).not.toHaveBeenCalled();
   });
 });

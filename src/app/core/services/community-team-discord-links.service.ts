@@ -12,12 +12,16 @@ export interface TeamDiscordSyncCounts {
 export interface LinkedDiscordRole {
   guildId: string;
   discordRoleId: string;
+  /** Administrative Discord permissions, confirmed by a Community admin or the owner. */
+  sensitive: boolean;
   counts: TeamDiscordSyncCounts;
 }
 
 export interface TeamRoleDiscordLinks {
   roleId: number;
   discordRoles: LinkedDiscordRole[];
+  /** Assignees with more than one Discord account on the same user: they receive nothing. */
+  ambiguousMembers: number;
 }
 
 /** Discord members holding a linked role without any internal role that requires it. Report only. */
@@ -52,8 +56,8 @@ export class CommunityTeamDiscordLinksService {
     return this.http.get<TeamRoleDiscordLinks[]>(`${this.teamUrl(communityId)}/discord-links`);
   }
 
-  add(communityId: number, roleId: number, discordRoleId: string): Observable<TeamRoleDiscordLinks> {
-    return this.http.post<TeamRoleDiscordLinks>(this.roleUrl(communityId, roleId), { discordRoleId });
+  add(communityId: number, roleId: number, discordRoleId: string, confirmSensitive = false): Observable<TeamRoleDiscordLinks> {
+    return this.http.post<TeamRoleDiscordLinks>(this.roleUrl(communityId, roleId), { discordRoleId, confirmSensitive });
   }
 
   remove(communityId: number, roleId: number, discordRoleId: string): Observable<TeamRoleDiscordLinks> {

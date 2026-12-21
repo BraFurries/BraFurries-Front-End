@@ -12,7 +12,7 @@ export interface ManagedServer {
   iconUrl?: string | null;
 }
 
-export interface GuildRole { id: string; name: string; position: number; managed: boolean; editableByBot: boolean; sensitive?: boolean | null; }
+export interface GuildRole { id: string; name: string; position: number; managed: boolean; editableByBot: boolean; sensitive?: boolean | null; editableByActor?: boolean | null; }
 export interface GuildChannel { id: string; name: string; type: string; categoryId?: string; }
 export interface GuildCategory { id: string; name: string; }
 export interface BotTopRole { id: string; name: string; position: number; }
