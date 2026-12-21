@@ -100,6 +100,24 @@
       </div>
     </header>
 
+    <section *ngIf="pendingResult as result" class="rounded-xl border p-3 shadow-sm md:p-4"
+      [ngClass]="result==='APPROVED'?'border-green-200 bg-green-50':'border-red-200 bg-red-50'">
+      <h4 class="font-archivo text-sm font-bold text-braDark">Publicar resultado ao candidato</h4>
+      <p class="mt-1 text-sm" [ngClass]="result==='APPROVED'?'text-green-900':'text-red-900'">
+        A candidatura foi encerrada como <strong>{{result==='APPROVED'?'aprovada':'reprovada'}}</strong>. O candidato só vê o resultado depois da publicação.
+      </p>
+      <p *ngIf="publicationError" role="alert" class="mt-2 rounded-lg bg-white p-3 text-sm text-red-800">{{publicationError}}</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button *ngIf="!publicationConfirmed" type="button" (click)="publicationConfirmed=true" [disabled]="deciding"
+          class="min-h-11 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Publicar resultado</button>
+        <ng-container *ngIf="publicationConfirmed">
+          <button type="button" (click)="publishResult()" [disabled]="deciding"
+            class="min-h-11 rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Confirmar publicação</button>
+          <button type="button" (click)="publicationConfirmed=false" [disabled]="deciding" class="min-h-11 rounded-lg border bg-white px-4 py-2 text-sm">Cancelar</button>
+        </ng-container>
+      </div>
+    </section>
+
     <section class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
       <div class="flex items-center justify-between gap-2">
         <h4 class="font-archivo text-sm font-bold text-braDark">Respostas da inscrição</h4>

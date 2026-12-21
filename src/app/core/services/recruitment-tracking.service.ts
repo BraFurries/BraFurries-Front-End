@@ -9,7 +9,7 @@ export interface OwnRecruitmentApplication {
   processId: number;
   processTitle: string;
   submittedAt: string;
-  publicStatus: 'RECEIVED';
+  publicStatus: 'RECEIVED'|'APPROVED'|'REJECTED';
 }
 
 export interface ReviewableRecruitmentProcess {

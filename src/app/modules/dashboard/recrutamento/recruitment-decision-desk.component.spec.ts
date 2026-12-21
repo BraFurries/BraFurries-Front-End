@@ -58,7 +58,7 @@ describe('RecruitmentDecisionDeskComponent', () => {
     incidents.candidateRead.and.returnValue(of(void 0));
     incidents.staffRead.and.returnValue(of(void 0));
     service=jasmine.createSpyObj('RecruitmentDecisionDeskService',
-      ['queue','detail','evidence','decide','objectiveGrades','finalizeObjective']);
+      ['queue','detail','evidence','decide','objectiveGrades','finalizeObjective','publishResult']);
     service.queue.and.returnValue(of([applicant]));
     // Fresh fixtures per HTTP response: specs must not mutate shared stage policies.
     service.detail.and.callFake(() =>
@@ -357,5 +357,31 @@ describe('RecruitmentDecisionDeskComponent', () => {
     const exam={...detail.stages[0],stageType:'AUTO_EVALUATION',internalStatus:'AWAITING_CANDIDATE'};
     expect(component.canInspectObjective(exam)).toBeTrue();
     expect(component.canInspectObjective({...exam,stageId:999})).toBeFalse();
+  });
+
+  it('publishes the recorded result only after an explicit confirmation',()=>{
+    const awaiting:DecisionApplicationDetail={
+      ...detail,application:{...detail.application,internalStatus:'AWAITING_PUBLICATION'},
+      stages:[{...detail.stages[0],internalStatus:'COMPLETED',decisionOutcome:'APPROVE'},
+        {...detail.stages[1],internalStatus:'BLOCKED',decisionOutcome:'REJECT'}]
+    };
+    service.detail.and.returnValue(of(awaiting));
+    service.publishResult.and.returnValue(of({applicationId:100,status:'REJECTED'}));
+    component.open(applicant);
+    expect(component.pendingResult).toBe('REJECTED');
+    component.publishResult();
+    expect(service.publishResult).not.toHaveBeenCalled();
+    component.publicationConfirmed=true;
+    component.publishResult();
+    expect(service.publishResult).toHaveBeenCalledOnceWith(11,70,100);
+    expect(component.notice).toContain('reprovado');
+  });
+
+  it('offers no publication unless the application awaits it',()=>{
+    component.open(applicant);
+    expect(component.pendingResult).toBeNull();
+    component.publicationConfirmed=true;
+    component.publishResult();
+    expect(service.publishResult).not.toHaveBeenCalled();
   });
 });
