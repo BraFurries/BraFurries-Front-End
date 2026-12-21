@@ -11,6 +11,12 @@ import {
   TeamMemberRef
 } from '../../../../core/services/community-team-assignments.service';
 import { CommunityTeamRole, CommunityTeamRolesService } from '../../../../core/services/community-team-roles.service';
+import {
+  CommunityTeamDiscordLinksService,
+  TeamDiscordDivergenceReport,
+  TeamRoleDiscordLinks
+} from '../../../../core/services/community-team-discord-links.service';
+import { GuildRole, ManagedServersService } from '../../../../core/services/managed-servers.service';
 import { CapabilityGroup, capabilityHelp, capabilityLabel, groupCapabilities } from '../../shared/capability-labels';
 
 export interface TeamRolePermissions {
@@ -32,6 +38,8 @@ interface RoleDraft {
   fields: RoleFields;
   grants?: { persisted: Set<string>; selected: Set<string> };
   members?: { persisted: TeamMemberRef[]; added: TeamMemberRef[]; removed: Set<number> };
+  /** Linked Discord role IDs; `confirmed` holds sensitive roles confirmed in this session. */
+  discord?: { persisted: string[]; selected: string[]; confirmed: Set<string> };
   loadingGrants: boolean;
   loadingMembers: boolean;
 }
@@ -43,6 +51,8 @@ interface SaveOperation {
 }
 
 export type RoleDetailTab = 'overview' | 'members' | 'access';
+
+export type DiscordLinkState = 'kept' | 'added' | 'removed';
 
 /**
  * One workspace for a team role. Every edit (data, status, members and access) stays staged
@@ -76,7 +86,15 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
   saving = false;
   errorMessage = '';
   successMessage = '';
+  guildRoles: GuildRole[] = [];
+  guildRolesLoading = false;
+  guildRolesError = '';
+  discordRoleToAdd = '';
+  divergence: { discordRoleId: string; loading: boolean; report?: TeamDiscordDivergenceReport; error?: string } | null = null;
 
+  /** Persisted links of every role in the Community, with their sync counts. */
+  private links: Map<number, TeamRoleDiscordLinks> | null = null;
+  private linksLoading = false;
   private readonly drafts = new Map<number, RoleDraft>();
   private readonly destroy$ = new Subject<void>();
   private reset$ = new Subject<void>();
@@ -87,7 +105,9 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
     private readonly capabilities: CommunityCapabilityService,
     private readonly teamRoles: CommunityTeamRolesService,
     private readonly assignments: CommunityTeamAssignmentsService,
-    private readonly context: CommunityContextService
+    private readonly context: CommunityContextService,
+    private readonly discordLinks: CommunityTeamDiscordLinksService,
+    private readonly managedServers: ManagedServersService
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -113,7 +133,20 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
   }
 
   get canManageRole(): boolean { return !!this.role && this.permissions.canManage(this.role.id); }
-  get canAssignRole(): boolean { return !!this.role && this.permissions.canAssign(this.role.id); }
+  /** Members of a role linked to an administrative Discord role: Community admin or owner only. */
+  get canAssignRole(): boolean {
+    return !!this.role && this.permissions.canAssign(this.role.id) && (this.canEditAccess || !this.hasSensitiveLink);
+  }
+  get hasSensitiveLink(): boolean {
+    const roleId = this.role?.id;
+    return roleId !== undefined && !!this.links?.get(roleId)?.discordRoles.some(link => link.sensitive);
+  }
+  /** The Discord section lives in the overview, for whoever manages the role. */
+  get showDiscordSection(): boolean { return this.canManageRole && !!this.discordGuildId; }
+  get ambiguousMembers(): number {
+    const roleId = this.role?.id;
+    return roleId === undefined ? 0 : this.links?.get(roleId)?.ambiguousMembers ?? 0;
+  }
   get canViewRoleMembers(): boolean { return !!this.role && this.permissions.canViewMembers(this.role.id); }
   get parentOptions(): CommunityTeamRole[] { return this.role ? this.permissions.parentOptions(this.role) : []; }
   get tabs(): { key: RoleDetailTab; label: string }[] {
@@ -122,6 +155,14 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
       ...(this.canViewRoleMembers ? [{ key: 'members' as const, label: 'Membros' }] : []),
       ...(this.canEditAccess ? [{ key: 'access' as const, label: 'Acessos' }] : [])
     ];
+  }
+
+  /** The Community's active Discord server, if any. */
+  get discordGuildId(): string | null {
+    const community = this.context.snapshot?.activeCommunity;
+    if (!community || community.communityId !== this.communityId) return null;
+    const network = community.networks?.find(item => item.type === 'DISCORD' && item.active !== false);
+    return network?.externalId ?? null;
   }
 
   private groupsCache: { catalog: CommunityCapabilityDefinition[]; value: CapabilityGroup[] } | null = null;
@@ -175,7 +216,12 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
 
   setActive(active: boolean): void {
     const draft = this.draft;
-    if (draft && this.canManageRole && !this.saving) draft.fields.active = active;
+    if (!draft || !this.canManageRole || this.saving) return;
+    if (active && !draft.persisted.active && this.hasSensitiveLink && !this.canEditAccess) {
+      this.errorMessage = 'Só o administrador da comunidade ou o dono pode reativar um cargo com cargos administrativos do Discord.';
+      return;
+    }
+    draft.fields.active = active;
   }
 
   // ----- members -----
@@ -269,6 +315,108 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
   label(code: string): string { return capabilityLabel(code); }
   help(definition: CommunityCapabilityDefinition): string { return capabilityHelp(definition); }
 
+  // ----- discord -----
+  get effectiveDiscordRoles(): { id: string; state: DiscordLinkState }[] {
+    const state = this.draft?.discord;
+    if (!state) return [];
+    return [
+      ...state.persisted.map(id => ({ id, state: state.selected.includes(id) ? 'kept' as const : 'removed' as const })),
+      ...state.selected.filter(id => !state.persisted.includes(id)).map(id => ({ id, state: 'added' as const }))
+    ];
+  }
+
+  /**
+   * Roles Coddy can assign, not integration-managed and below the person's own top role on
+   * Discord. Administrative ones are listed, but only admins/owners can pick them.
+   */
+  get availableDiscordRoles(): GuildRole[] {
+    const selected = new Set(this.draft?.discord?.selected ?? []);
+    return this.guildRoles.filter(role => role.editableByBot && !role.managed && role.editableByActor === true
+      && !selected.has(role.id));
+  }
+
+  isSensitiveRole(role: GuildRole): boolean { return role.sensitive !== false; }
+
+  canPickDiscordRole(role: GuildRole): boolean { return !this.isSensitiveRole(role) || this.canEditAccess; }
+
+  get hasHiddenDiscordRoles(): boolean {
+    return this.guildRoles.some(role => role.editableByBot && !role.managed && role.editableByActor !== true);
+  }
+
+  linkIsSensitive(id: string): boolean {
+    const roleId = this.role?.id;
+    const saved = roleId === undefined ? undefined
+      : this.links?.get(roleId)?.discordRoles.find(link => link.discordRoleId === id);
+    if (saved) return saved.sensitive;
+    const live = this.guildRoles.find(role => role.id === id);
+    return !!live && this.isSensitiveRole(live);
+  }
+
+  discordRoleName(id: string): string {
+    return this.guildRoles.find(role => role.id === id)?.name ?? (this.guildRolesLoading ? '…' : 'Cargo não encontrado no servidor');
+  }
+
+  /** Sync state of a saved link, e.g. "2 aplicados · 1 aguardando (fora do servidor ou erro)". */
+  linkSummary(id: string): string {
+    const roleId = this.role?.id;
+    const counts = roleId === undefined ? null
+      : this.links?.get(roleId)?.discordRoles.find(link => link.discordRoleId === id)?.counts;
+    if (!counts) return '';
+    const parts = [`${counts.applied} ${counts.applied === 1 ? 'aplicado' : 'aplicados'}`];
+    if (counts.pending) parts.push(`${counts.pending} ${counts.pending === 1 ? 'pendente' : 'pendentes'}`);
+    if (counts.failed) parts.push(`${counts.failed} aguardando (fora do servidor ou erro)`);
+    return parts.join(' · ');
+  }
+
+  addDiscordRole(): void {
+    const state = this.draft?.discord;
+    const id = this.discordRoleToAdd;
+    if (!state || !id || !this.canManageRole || this.saving || state.selected.includes(id)) return;
+    const role = this.guildRoles.find(item => item.id === id);
+    if (!role || !this.canPickDiscordRole(role)) return;
+    if (this.isSensitiveRole(role)) {
+      const confirmed = typeof window !== 'undefined' && window.confirm(
+        `O cargo @${role.name} tem permissões administrativas no Discord. `
+        + 'Todos que receberem este cargo interno ganharão essas permissões no servidor. Deseja vincular mesmo assim?');
+      if (!confirmed) return;
+      state.confirmed.add(id);
+    }
+    state.selected = [...state.selected, id];
+    this.discordRoleToAdd = '';
+    this.clearMessages();
+  }
+
+  removeDiscordRole(id: string): void {
+    const state = this.draft?.discord;
+    if (!state || !this.canManageRole || this.saving) return;
+    state.selected = state.selected.filter(item => item !== id);
+    state.confirmed.delete(id);
+    if (this.divergence?.discordRoleId === id) this.divergence = null;
+    this.clearMessages();
+  }
+
+  undoDiscordRemoval(id: string): void {
+    const state = this.draft?.discord;
+    if (state && !state.selected.includes(id)) state.selected = [...state.selected, id];
+  }
+
+  checkDivergences(id: string): void {
+    const role = this.role;
+    if (!role || this.communityId === null) return;
+    const report = { discordRoleId: id, loading: true } as NonNullable<TeamRoleDetailComponent['divergence']>;
+    this.divergence = report;
+    this.discordLinks.divergences(this.communityId, role.id, id)
+      .pipe(takeUntil(this.reset$), takeUntil(this.destroy$)).subscribe({
+        next: result => { if (this.divergence === report) this.divergence = { discordRoleId: id, loading: false, report: result }; },
+        error: error => {
+          if (this.divergence === report) {
+            this.divergence = { discordRoleId: id, loading: false,
+              error: error?.error?.message || 'Não foi possível consultar o servidor agora.' };
+          }
+        }
+      });
+  }
+
   // ----- save -----
   discard(): void {
     if (this.saving) return;
@@ -276,6 +424,7 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
       draft.fields = { ...draft.persisted };
       if (draft.grants) draft.grants.selected = new Set(draft.grants.persisted);
       if (draft.members) draft.members = { ...draft.members, added: [], removed: new Set<number>() };
+      if (draft.discord) draft.discord = { ...draft.discord, selected: [...draft.discord.persisted], confirmed: new Set<string>() };
     }
     this.errorMessage = '';
     this.successMessage = 'Alterações não salvas descartadas.';
@@ -334,6 +483,7 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
     const grants: SaveOperation[] = [];
     const additions: SaveOperation[] = [];
     const deactivations: SaveOperation[] = [];
+    const discordLinks: SaveOperation[] = [];
 
     for (const [roleId, draft] of this.drafts) {
       const { fields, persisted } = draft;
@@ -373,6 +523,27 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
           (granted ? grants : removals).push(operation);
         }
       }
+      if (draft.discord) {
+        const state = draft.discord;
+        const applyLinks = (response: unknown) => {
+          const result = response as TeamRoleDiscordLinks;
+          this.links?.set(roleId, result);
+          const ids = result.discordRoles.map(link => link.discordRoleId);
+          // Keep unsaved choices of this role; only the confirmed set moves.
+          const pendingAdds = state.selected.filter(id => !state.persisted.includes(id) && !ids.includes(id));
+          const pendingRemovals = state.persisted.filter(id => !state.selected.includes(id) && ids.includes(id));
+          state.persisted = ids;
+          state.selected = [...ids.filter(id => !pendingRemovals.includes(id)), ...pendingAdds];
+        };
+        for (const id of state.persisted.filter(item => !state.selected.includes(item))) {
+          removals.push({ run: () => this.discordLinks.remove(communityId, roleId, id), apply: applyLinks });
+        }
+        for (const id of state.selected.filter(item => !state.persisted.includes(item))) {
+          discordLinks.push({
+            run: () => this.discordLinks.add(communityId, roleId, id, state.confirmed.has(id)), apply: applyLinks
+          });
+        }
+      }
       if (draft.members) {
         const state = draft.members;
         for (const member of state.persisted.filter(item => state.removed.has(item.userId))) {
@@ -396,7 +567,7 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
       }
     }
     // Remove first so a failure never leaves broader access; deactivate only after new members land.
-    return [...removals, ...updates, ...activations, ...grants, ...additions, ...deactivations];
+    return [...removals, ...updates, ...activations, ...grants, ...discordLinks, ...additions, ...deactivations];
   }
 
   // ----- loading -----
@@ -413,6 +584,56 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
     this.loadMembers(role, draft);
     this.loadGrants(role, draft);
     this.loadCatalog();
+    if (this.divergence) this.divergence = null;
+    this.discordRoleToAdd = '';
+    this.loadLinks();
+    if (this.showDiscordSection) this.loadGuildRoles();
+  }
+
+  private loadLinks(): void {
+    const communityId = this.communityId;
+    const role = this.role;
+    if (communityId === null || !role || !this.permissions.canManage(role.id) || !this.discordGuildId) return;
+    if (this.links) { this.ensureDiscordDraft(); return; }
+    if (this.linksLoading) return;
+    this.linksLoading = true;
+    this.discordLinks.list(communityId).pipe(takeUntil(this.reset$), takeUntil(this.destroy$)).subscribe({
+      next: items => {
+        this.linksLoading = false;
+        this.links = new Map(items.map(item => [item.roleId, item]));
+        this.ensureDiscordDraft();
+      },
+      error: error => {
+        this.linksLoading = false;
+        this.errorMessage = error?.error?.message || 'Não foi possível carregar os cargos do Discord vinculados.';
+      }
+    });
+  }
+
+  private ensureDiscordDraft(): void {
+    const draft = this.draft;
+    const role = this.role;
+    if (!draft || !role || draft.discord || !this.links) return;
+    const ids = (this.links.get(role.id)?.discordRoles ?? []).map(link => link.discordRoleId);
+    draft.discord = { persisted: ids, selected: [...ids], confirmed: new Set<string>() };
+  }
+
+  private loadGuildRoles(): void {
+    const guildId = this.discordGuildId;
+    if (!guildId || this.guildRoles.length || this.guildRolesLoading) return;
+    this.guildRolesLoading = true;
+    this.guildRolesError = '';
+    this.managedServers.getResources(guildId).pipe(takeUntil(this.reset$), takeUntil(this.destroy$)).subscribe({
+      next: resources => {
+        this.guildRolesLoading = false;
+        this.guildRoles = resources.roles ?? [];
+      },
+      error: error => {
+        this.guildRolesLoading = false;
+        this.guildRolesError = error?.error?.message
+          || 'Não foi possível carregar os cargos do servidor. É preciso gerenciar o servidor no Discord.';
+      }
+    });
   }
 
   private createDraft(role: CommunityTeamRole): RoleDraft {
@@ -485,6 +706,12 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
     this.drafts.clear();
     this.catalog = [];
     this.catalogLoading = false;
+    this.links = null;
+    this.linksLoading = false;
+    this.guildRoles = [];
+    this.guildRolesLoading = false;
+    this.guildRolesError = '';
+    this.divergence = null;
     this.candidates = [];
     this.saving = false;
     this.clearMessages();
@@ -510,6 +737,10 @@ export class TeamRoleDetailComponent implements OnChanges, OnDestroy {
         .filter(code => draft.grants!.selected.has(code) !== draft.grants!.persisted.has(code)).length;
     }
     if (draft.members) total += draft.members.added.length + draft.members.removed.size;
+    if (draft.discord) {
+      const { persisted, selected } = draft.discord;
+      total += selected.filter(id => !persisted.includes(id)).length + persisted.filter(id => !selected.includes(id)).length;
+    }
     return total;
   }
 
