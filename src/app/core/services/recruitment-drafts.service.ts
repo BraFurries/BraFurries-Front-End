@@ -266,6 +266,10 @@ export class RecruitmentDraftsService {
     return this.http.get<unknown>(`${this.processesUrl(communityId)}/import/template`);
   }
 
+  importGuide(communityId: number): Observable<string> {
+    return this.http.get(`${this.processesUrl(communityId)}/import/guide`, { responseType: 'text' });
+  }
+
   cancelProcess(communityId: number, processId: number): Observable<RecruitmentProcess> {
     return this.http.post<RecruitmentProcess>(`${this.processesUrl(communityId)}/${processId}/cancel`, {});
   }

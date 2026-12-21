@@ -1,6 +1,6 @@
 import { AfterViewChecked, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, forkJoin, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
   RecruitmentDraft, RecruitmentForm, RecruitmentOption, RecruitmentProcess,
@@ -773,20 +773,28 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     });
   }
 
+  /** One click, two files: the JSON model and the guide that explains every field. */
   downloadImportTemplate(): void {
     const id = this.communityId;
     if (id === null || !this.canManage) return;
-    this.recruitment.importTemplate(id).pipe(takeUntil(this.destroyed$)).subscribe({
-      next: template => {
-        const url = URL.createObjectURL(new Blob([JSON.stringify(template, null, 2)], { type: 'application/json' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'modelo-processo-seletivo.json';
-        link.click();
-        URL.revokeObjectURL(url);
-      },
-      error: error => { this.importError = this.lifecycleError(error); }
-    });
+    this.importError = '';
+    forkJoin({ template: this.recruitment.importTemplate(id), guide: this.recruitment.importGuide(id) })
+      .pipe(takeUntil(this.destroyed$)).subscribe({
+        next: ({ template, guide }) => {
+          this.saveDownload(JSON.stringify(template, null, 2), 'application/json', 'modelo-processo-seletivo.json');
+          this.saveDownload(guide, 'text/markdown', 'guia-importacao-processo-seletivo.md');
+        },
+        error: error => { this.importError = this.lifecycleError(error); }
+      });
+  }
+
+  private saveDownload(content: string, type: string, fileName: string): void {
+    const url = URL.createObjectURL(new Blob([content], { type: `${type};charset=utf-8` }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   importStageLabel(type: string): string {

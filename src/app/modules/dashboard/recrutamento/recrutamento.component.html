@@ -62,10 +62,10 @@
           <summary class="min-h-[44px] cursor-pointer py-2 font-bold">Importar de arquivo</summary>
           <p class="mt-2 text-sm text-gray-600">
             Cria um rascunho com etapas, formulários, regras e termos a partir de um arquivo .json.
-            Cargos e redes são buscados pelo nome nesta Community; revisores e decisores não vêm no arquivo.
+            Cargos e redes são buscados pelo nome nesta Community; revisores e decisores não vêm no arquivo. O download traz o modelo (.json) e um guia (.md) com todas as regras.
           </p>
           <button type="button" (click)="downloadImportTemplate()" class="mt-2 min-h-11 text-sm font-semibold text-braPurple underline">
-            Baixar modelo do arquivo
+            Baixar modelo e guia
           </button>
           <label class="mt-3 flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-dashed border-gray-300 px-3 text-sm font-semibold"
             [class.opacity-50]="!canImport">

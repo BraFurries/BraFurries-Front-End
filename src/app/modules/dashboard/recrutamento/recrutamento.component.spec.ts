@@ -53,7 +53,7 @@ describe('RecrutamentoComponent', () => {
     } as CommunityContextService;
     service = jasmine.createSpyObj('RecruitmentDraftsService',
       ['list', 'create', 'detail', 'appendStage', 'definition', 'saveStage', 'reorder', 'removeStage',
-        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment', 'updateProcess', 'cancelProcess', 'archiveProcess', 'deleteProcess', 'closeEnrollment', 'importProcess', 'importTemplate']);
+        'previewPublication', 'publishedConfiguration', 'eligibilityOptions', 'saveConfiguration', 'configureEligibility', 'configureTerms', 'publishProcess', 'openEnrollment', 'updateProcess', 'cancelProcess', 'archiveProcess', 'deleteProcess', 'closeEnrollment', 'importProcess', 'importTemplate', 'importGuide']);
     service.list.and.returnValue(of([{ ...process }]));
     service.detail.and.returnValue(of({ process: { ...process }, stages: [{ ...stage }] }));
     service.definition.and.returnValue(of(definition));
@@ -867,6 +867,22 @@ describe('RecrutamentoComponent', () => {
       expect(component.importSummary).not.toBeNull();
       expect(component.importing).toBeFalse();
       expect(component.processes.some(item => item.id === 9)).toBeFalse();
+    });
+
+    it('downloads the model and the guide together and reports a failure without a partial download', () => {
+      const saved: string[] = [];
+      spyOn(component as unknown as { saveDownload: (c: string, t: string, n: string) => void }, 'saveDownload')
+        .and.callFake((_c: string, _t: string, name: string) => { saved.push(name); });
+      service.importTemplate.and.returnValue(of({ schema: 'brafurries.recruitment.process' }));
+      service.importGuide.and.returnValue(of('# Guia'));
+      component.downloadImportTemplate();
+      expect(saved).toEqual(['modelo-processo-seletivo.json', 'guia-importacao-processo-seletivo.md']);
+
+      saved.length = 0;
+      service.importGuide.and.returnValue(throwError(() => ({ status: 500, error: {} })));
+      component.downloadImportTemplate();
+      expect(saved).toEqual([]);
+      expect(component.importError).toContain('Não foi possível');
     });
 
     it('does not import without the manage capability', async () => {
