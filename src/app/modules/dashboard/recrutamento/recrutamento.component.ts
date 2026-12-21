@@ -1,6 +1,6 @@
 import { AfterViewChecked, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, forkJoin, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
   RecruitmentDraft, RecruitmentForm, RecruitmentOption, RecruitmentProcess,
@@ -12,6 +12,7 @@ import {
 import { RecruitmentStagePolicyComponent } from './recruitment-stage-policy.component';
 import { RecruitmentExamPolicyComponent } from './recruitment-exam-policy.component';
 
+import { ImportSummary, importStageLabel, parseImportFile } from './recruitment-import';
 import { recruitmentStageTypes, recruitmentStageTypeLabel, recruitmentProcessStatusLabel, recruitmentVisibilityLabel } from './recruitment-labels';
 
 type FormAudience = 'candidate' | 'staff';
@@ -251,6 +252,11 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     if (this.busy || this.loading || this.stageScreenActive || this.hasUnsavedConfiguration || !this.process) return;
     if (key === 'configuration' || key === 'stages' || (this.canManage && (key === 'reviewers' || key === 'deciders' || key === 'decisions'))) this.adminSection = key;
   }
+  importSummary: ImportSummary | null = null;
+  importDocument: Record<string, unknown> | null = null;
+  importError = '';
+  importFileName = '';
+  importing = false;
   renaming = false;
   renameTitle = '';
   renameDescription = '';
@@ -706,6 +712,93 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
           : 'Não foi possível consultar os processos seletivos.';
       }
     });
+  }
+
+  get canImport(): boolean {
+    return this.canManage && !this.busy && !this.importing && !this.stageNavigationLocked
+      && !this.stageScreenActive && !this.hasUnsavedConfiguration;
+  }
+
+  async onImportFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.item(0) ?? null;
+    if (!file) return;
+    this.clearImport();
+    this.importFileName = file.name;
+    try {
+      const result = parseImportFile(await file.text(), file.size);
+      if (result.ok) {
+        this.importDocument = result.document;
+        this.importSummary = result.summary;
+      } else {
+        this.importError = result.error;
+      }
+    } catch {
+      this.importError = 'Não foi possível ler o arquivo.';
+    }
+    if (input) input.value = '';
+  }
+
+  clearImport(): void {
+    this.importDocument = null;
+    this.importSummary = null;
+    this.importError = '';
+    this.importFileName = '';
+  }
+
+  confirmImport(): void {
+    const id = this.communityId;
+    if (id === null || !this.canImport || !this.importDocument) return;
+    this.importing = true;
+    this.error = '';
+    this.notice = '';
+    this.importError = '';
+    const current = this.generation;
+    this.recruitment.importProcess(id, this.importDocument).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: result => {
+        if (current !== this.generation) return;
+        this.importing = false;
+        this.clearImport();
+        this.processes = [result.process, ...this.processes];
+        this.openProcess(result.process.id);
+        this.notice = `Rascunho criado com ${result.stageCount} etapa${result.stageCount === 1 ? '' : 's'}. `
+          + (result.readyToPublish ? 'Revise antes de publicar.'
+            : `Ainda não pode ser publicado: ${result.blockers.join('; ') || 'revise a configuração'}.`);
+      },
+      error: error => {
+        if (current !== this.generation) return;
+        this.importing = false;
+        this.importError = this.lifecycleError(error);
+      }
+    });
+  }
+
+  /** One click, two files: the JSON model and the guide that explains every field. */
+  downloadImportTemplate(): void {
+    const id = this.communityId;
+    if (id === null || !this.canManage) return;
+    this.importError = '';
+    forkJoin({ template: this.recruitment.importTemplate(id), guide: this.recruitment.importGuide(id) })
+      .pipe(takeUntil(this.destroyed$)).subscribe({
+        next: ({ template, guide }) => {
+          this.saveDownload(JSON.stringify(template, null, 2), 'application/json', 'modelo-processo-seletivo.json');
+          this.saveDownload(guide, 'text/markdown', 'guia-importacao-processo-seletivo.md');
+        },
+        error: error => { this.importError = this.lifecycleError(error); }
+      });
+  }
+
+  private saveDownload(content: string, type: string, fileName: string): void {
+    const url = URL.createObjectURL(new Blob([content], { type: `${type};charset=utf-8` }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  importStageLabel(type: string): string {
+    return importStageLabel(type);
   }
 
   createProcess(): void {

@@ -78,7 +78,7 @@ jobs:
           npm test -- --watch=false --browsers=ChromeHeadless
           --include=**/community-access.service.spec.ts
           --include=**/community-context.service.spec.ts
-          --include=**/recrutamento.component.spec.ts
+          --include=**/recrutamento.component.spec.ts --include=**/recruitment-import.spec.ts
           --include=**/recruitment-reviewers.component.spec.ts
           --include=**/recruitment-stage-policy.component.spec.ts
           --include=**/recruitment-decision-desk.component.spec.ts
