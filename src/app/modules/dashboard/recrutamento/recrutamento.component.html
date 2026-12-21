@@ -127,7 +127,7 @@
             · {{ processStatusLabel(selected.process.status) }} · {{ visibilityLabel(selected.process.visibility) }}</p>
           <p *ngIf="selected.process.status === 'DRAFT'" class="mt-2 text-xs text-amber-800">Publicar congela a versão; a abertura de inscrições é separada.</p>
 
-          <details *ngIf="(canManage || canCloseEnrollment) && selected.process.status !== 'ARCHIVED'" class="mt-3 border-t border-gray-100 pt-3">
+          <details *ngIf="((canManage || canCloseEnrollment) && selected.process.status !== 'ARCHIVED') || canPurgeProcess" class="mt-3 border-t border-gray-100 pt-3">
             <summary class="min-h-11 cursor-pointer py-2 text-sm font-bold text-braDark">Gerenciar processo</summary>
             <div class="mt-2 flex flex-wrap gap-2">
               <button *ngIf="canCloseEnrollment" type="button" (click)="askProcessAction('close')" [disabled]="busy"
@@ -139,20 +139,6 @@
               <button *ngIf="canDeleteProcess" type="button" (click)="askProcessAction('delete')" [disabled]="busy"
                 class="min-h-11 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 disabled:opacity-40">Excluir rascunho</button>
             </div>
-          </details>
-          <div *ngIf="pendingAction" role="alertdialog" aria-live="polite" class="mt-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            <ng-container [ngSwitch]="pendingAction">
-              <p *ngSwitchCase="'close'">Encerrar as inscrições agora? Ninguém mais poderá se candidatar. Candidaturas já enviadas continuam e você pode reabrir com um novo prazo.</p>
-              <p *ngSwitchCase="'cancel'">Cancelar este processo? As inscrições são encerradas e não há como reativá-lo. Candidaturas em andamento são preservadas.</p>
-              <p *ngSwitchCase="'archive'">Arquivar este processo? Ele sai da lista principal e deixa de aceitar alterações. Só é possível com as inscrições encerradas e sem candidaturas aguardando decisão.</p>
-              <p *ngSwitchCase="'delete'">Excluir este rascunho definitivamente? Etapas e configurações serão apagadas e não podem ser recuperadas.</p>
-            </ng-container>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" (click)="confirmProcessAction()" [disabled]="busy || !pendingActionAllowed"
-                class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-40">{{ busy ? 'Aguarde…' : 'Confirmar' }}</button>
-              <button type="button" (click)="dismissProcessAction()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold disabled:opacity-40">Voltar</button>
-            </div>
-          </div>
           <div *ngIf="canPurgeProcess" class="mt-3 border-t border-red-100 pt-3">
             <button type="button" (click)="togglePurge()" [disabled]="busy" [attr.aria-expanded]="purgeOpen"
               class="min-h-11 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 disabled:opacity-40">Excluir definitivamente</button>
@@ -172,6 +158,20 @@
                   class="min-h-11 rounded-lg bg-red-700 px-4 text-sm font-bold text-white disabled:opacity-40">{{ busy ? 'Excluindo…' : 'Excluir para sempre' }}</button>
                 <button type="button" (click)="togglePurge()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold disabled:opacity-40">Cancelar</button>
               </div>
+            </div>
+          </div>
+          </details>
+          <div *ngIf="pendingAction" role="alertdialog" aria-live="polite" class="mt-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <ng-container [ngSwitch]="pendingAction">
+              <p *ngSwitchCase="'close'">Encerrar as inscrições agora? Ninguém mais poderá se candidatar. Candidaturas já enviadas continuam e você pode reabrir com um novo prazo.</p>
+              <p *ngSwitchCase="'cancel'">Cancelar este processo? As inscrições são encerradas e não há como reativá-lo. Candidaturas em andamento são preservadas.</p>
+              <p *ngSwitchCase="'archive'">Arquivar este processo? Ele sai da lista principal e deixa de aceitar alterações. Só é possível com as inscrições encerradas e sem candidaturas aguardando decisão.</p>
+              <p *ngSwitchCase="'delete'">Excluir este rascunho definitivamente? Etapas e configurações serão apagadas e não podem ser recuperadas.</p>
+            </ng-container>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" (click)="confirmProcessAction()" [disabled]="busy || !pendingActionAllowed"
+                class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-40">{{ busy ? 'Aguarde…' : 'Confirmar' }}</button>
+              <button type="button" (click)="dismissProcessAction()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold disabled:opacity-40">Voltar</button>
             </div>
           </div>
         </section>
