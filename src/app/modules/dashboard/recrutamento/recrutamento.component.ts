@@ -251,6 +251,11 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     if (this.busy || this.loading || this.stageScreenActive || this.hasUnsavedConfiguration || !this.process) return;
     if (key === 'configuration' || key === 'stages' || (this.canManage && (key === 'reviewers' || key === 'deciders' || key === 'decisions'))) this.adminSection = key;
   }
+  renaming = false;
+  renameTitle = '';
+  renameDescription = '';
+  pendingAction: 'cancel' | 'archive' | 'delete' | 'close' | null = null;
+  showArchived = false;
   newTitle = '';
   newDescription = '';
   newStageInternal = '';
@@ -476,6 +481,9 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       this.termsText = '';
       this.termsDirty = false;
       this.enrollmentClosesLocal = '';
+      this.renaming = false;
+      this.pendingAction = null;
+      this.showArchived = false;
       this.generation++;
       this.process = null;
       this.activeProcessId = null;
@@ -517,6 +525,166 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     return this.audience === 'candidate' && this.isAutomatic
       ? this.questionTypes.filter(t => ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'YES_NO', 'NUMBER', 'SCALE'].includes(t.value))
       : this.questionTypes;
+  }
+
+  /** Archived processes stay out of the way unless asked for; the open one never vanishes. */
+  get visibleProcesses(): RecruitmentProcess[] {
+    return this.showArchived
+      ? this.processes
+      : this.processes.filter(item => item.status !== 'ARCHIVED' || item.id === this.activeProcessId);
+  }
+
+  get archivedCount(): number {
+    return this.processes.filter(item => item.status === 'ARCHIVED').length;
+  }
+
+  get canChangeProcess(): boolean {
+    return this.canManage && !!this.process && this.process.process.status !== 'ARCHIVED'
+      && !this.busy && !this.loading && !this.stageScreenActive && !this.hasUnsavedConfiguration;
+  }
+
+  get canCancelProcess(): boolean {
+    return this.canChangeProcess && ['ACTIVE', 'PAUSED', 'SCHEDULED'].includes(this.process!.process.status);
+  }
+
+  get canCloseEnrollment(): boolean {
+    return this.canPublish && !this.busy && !!this.process && this.process.process.status === 'ACTIVE'
+      && this.process.process.enrollmentStatus === 'OPEN';
+  }
+
+  get canDeleteProcess(): boolean {
+    return this.canChangeProcess && this.process!.process.status === 'DRAFT';
+  }
+
+  startRename(): void {
+    if (!this.canChangeProcess || !this.process) return;
+    this.renameTitle = this.process.process.title;
+    this.renameDescription = this.process.process.description ?? '';
+    this.pendingAction = null;
+    this.renaming = true;
+  }
+
+  cancelRename(): void {
+    this.renaming = false;
+  }
+
+  saveRename(): void {
+    const id = this.communityId;
+    const title = this.renameTitle.trim();
+    if (id === null || !this.canChangeProcess || !this.process || !title) return;
+    const processId = this.process.process.id;
+    const current = this.generation;
+    this.busy = true;
+    this.error = '';
+    this.notice = '';
+    this.recruitment.updateProcess(id, processId, title, this.renameDescription.trim() || null,
+      this.process.process.draftRevision).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: updated => {
+        if (current !== this.generation || !this.process) return;
+        this.busy = false;
+        this.renaming = false;
+        this.process.process = updated;
+        this.processes = this.processes.map(item => item.id === updated.id ? updated : item);
+        this.notice = 'Nome e descrição atualizados.';
+        if (updated.status === 'DRAFT') this.refreshPublicationCheck();
+      },
+      error: error => {
+        if (current !== this.generation) return;
+        this.busy = false;
+        this.error = this.lifecycleError(error);
+      }
+    });
+  }
+
+  askProcessAction(action: 'cancel' | 'archive' | 'delete' | 'close'): void {
+    if (this.busy) return;
+    this.renaming = false;
+    this.pendingAction = action;
+  }
+
+  dismissProcessAction(): void {
+    this.pendingAction = null;
+  }
+
+  get pendingActionAllowed(): boolean {
+    switch (this.pendingAction) {
+      case 'cancel': return this.canCancelProcess;
+      case 'close': return this.canCloseEnrollment;
+      case 'delete': return this.canDeleteProcess;
+      case 'archive': return this.canChangeProcess;
+      default: return false;
+    }
+  }
+
+  confirmProcessAction(): void {
+    const id = this.communityId;
+    const action = this.pendingAction;
+    if (id === null || !action || !this.process || !this.pendingActionAllowed) return;
+    const processId = this.process.process.id;
+    const current = this.generation;
+    this.busy = true;
+    this.error = '';
+    this.notice = '';
+    const onError = (error: { error?: { message?: string }; status?: number }) => {
+      if (current !== this.generation) return;
+      this.busy = false;
+      this.pendingAction = null;
+      this.error = this.lifecycleError(error);
+    };
+    const replace = (updated: RecruitmentProcess, notice: string) => {
+      if (current !== this.generation || !this.process) return;
+      this.busy = false;
+      this.pendingAction = null;
+      this.process.process = updated;
+      this.processes = this.processes.map(item => item.id === updated.id ? updated : item);
+      this.resetPublishedConfiguration();
+      if (updated.status !== 'DRAFT') this.loadPublishedConfiguration();
+      this.notice = notice;
+    };
+    const leave = (notice: string, remove: boolean) => {
+      if (current !== this.generation) return;
+      this.busy = false;
+      this.pendingAction = null;
+      if (remove) this.processes = this.processes.filter(item => item.id !== processId);
+      this.generation++;
+      this.process = null;
+      this.activeProcessId = null;
+      this.resetPublishedConfiguration();
+      this.publicationCheck = null;
+      this.notice = notice;
+    };
+    if (action === 'cancel') {
+      this.recruitment.cancelProcess(id, processId).pipe(takeUntil(this.destroyed$)).subscribe({
+        next: updated => replace(updated, 'Processo cancelado. Candidaturas em andamento foram preservadas.'), error: onError });
+    } else if (action === 'close') {
+      this.recruitment.closeEnrollment(id, processId).pipe(takeUntil(this.destroyed$)).subscribe({
+        next: () => {
+          if (current !== this.generation || !this.process) return;
+          this.process.process = {...this.process.process, enrollmentStatus: 'CLOSED', visibility: 'PRIVATE',
+            draftRevision: this.process.process.draftRevision + 1};
+          this.processes = this.processes.map(item => item.id === processId ? this.process!.process : item);
+          this.busy = false;
+          this.pendingAction = null;
+          this.resetPublishedConfiguration();
+          this.loadPublishedConfiguration();
+          this.notice = 'Inscrições encerradas. Você pode reabri-las com um novo prazo.';
+        }, error: onError });
+    } else if (action === 'archive') {
+      this.recruitment.archiveProcess(id, processId).pipe(takeUntil(this.destroyed$)).subscribe({
+        next: updated => {
+          this.processes = this.processes.map(item => item.id === updated.id ? updated : item);
+          leave('Processo arquivado. Use "Mostrar arquivados" para consultá-lo.', false);
+        }, error: onError });
+    } else {
+      this.recruitment.deleteProcess(id, processId).pipe(takeUntil(this.destroyed$)).subscribe({
+        next: () => leave('Rascunho excluído.', true), error: onError });
+    }
+  }
+
+  private lifecycleError(error: { error?: { message?: string }; status?: number }): string {
+    if (error.status === 403) return 'Você não tem permissão para esta ação.';
+    if (error.status === 404) return 'Processo indisponível nesta Community.';
+    return error.error?.message || 'Não foi possível concluir a ação. Recarregue e tente novamente.';
   }
 
   loadProcesses(): void {
@@ -568,6 +736,8 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     const id = this.communityId;
     if (id === null || this.stageNavigationLocked || this.stageScreenActive || (!discardChanges && this.hasUnsavedConfiguration)) return;
     this.adminSection = 'configuration';
+    this.renaming = false;
+    this.pendingAction = null;
     this.resetStageScreen();
     this.process = null;
     this.activeProcessId = processId;

@@ -24,11 +24,11 @@
           <select [ngModel]="activeProcessId" (ngModelChange)="openProcess($event)" [disabled]="stageNavigationLocked || stageScreenActive || hasUnsavedConfiguration"
             class="mt-1 w-full min-w-0 rounded-lg border bg-white p-3 text-base">
             <option [ngValue]="null" disabled>Selecione um processo</option>
-            <option *ngFor="let item of processes" [ngValue]="item.id">{{ item.title }} · {{ processStatusLabel(item.status) }}</option>
+            <option *ngFor="let item of visibleProcesses" [ngValue]="item.id">{{ item.title }} · {{ processStatusLabel(item.status) }}</option>
           </select>
         </label>
         <div class="hidden xl:block">
-        <button *ngFor="let item of processes" type="button"
+        <button *ngFor="let item of visibleProcesses" type="button"
           (click)="openProcess(item.id)"
           [disabled]="stageNavigationLocked || stageScreenActive || hasUnsavedConfiguration"
           class="mt-2 w-full rounded-xl border p-3 text-left text-sm hover:border-braPurple min-w-0 min-h-[44px]"
@@ -39,6 +39,10 @@
         </div>
         <p *ngIf="loading && activeProcessId === null" role="status" class="mt-3 text-sm text-gray-500">Carregando seleções...</p>
         <p *ngIf="!processes.length && !loading" class="mt-3 text-sm text-gray-500">Nenhum processo cadastrado.</p>
+        <label *ngIf="archivedCount" class="mt-3 flex min-h-[44px] items-center gap-2 text-sm text-gray-600">
+          <input type="checkbox" [(ngModel)]="showArchived" class="h-4 w-4">
+          Mostrar arquivados ({{ archivedCount }})
+        </label>
 
         <details *ngIf="canManage" [class.hidden]="stageScreenActive" class="mt-4 border-t border-gray-200 pt-4">
           <summary class="min-h-[44px] cursor-pointer py-2 font-bold">Novo processo</summary>
@@ -62,12 +66,58 @@
       </div>
       <div class="min-w-0 space-y-2 md:space-y-3" *ngIf="process as selected">
         <section class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
-          <h2 class="break-words font-archivo text-base font-bold text-braDark md:text-lg">{{ selected.process.title }}</h2>
-          <p *ngIf="selected.process.description" class="mt-1 break-words text-sm text-gray-600">{{ selected.process.description }}</p>
+          <div *ngIf="!renaming" class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="break-words font-archivo text-base font-bold text-braDark md:text-lg">{{ selected.process.title }}</h2>
+              <p *ngIf="selected.process.description" class="mt-1 break-words text-sm text-gray-600">{{ selected.process.description }}</p>
+            </div>
+            <button *ngIf="canManage && selected.process.status !== 'ARCHIVED'" type="button" (click)="startRename()" [disabled]="!canChangeProcess"
+              class="min-h-11 shrink-0 rounded-lg border border-gray-200 px-3 text-sm font-semibold text-braDark hover:border-braPurple disabled:opacity-40">Editar</button>
+          </div>
+          <form *ngIf="renaming" (ngSubmit)="saveRename()" class="space-y-2">
+            <label class="block text-sm font-semibold" for="process-rename-title">Nome</label>
+            <input id="process-rename-title" name="renameTitle" [(ngModel)]="renameTitle" maxlength="160" [disabled]="busy"
+              class="w-full min-w-0 rounded-lg border border-gray-300 p-2 text-base">
+            <label class="block text-sm font-semibold" for="process-rename-description">Descrição</label>
+            <textarea id="process-rename-description" name="renameDescription" [(ngModel)]="renameDescription" rows="3" maxlength="10000" [disabled]="busy"
+              class="w-full min-w-0 rounded-lg border border-gray-300 p-2 text-base"></textarea>
+            <p *ngIf="selected.process.status !== 'DRAFT'" class="text-xs text-gray-500">Candidatos passam a ver o novo texto. Etapas e regras publicadas não mudam.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" [disabled]="busy || !renameTitle.trim()" class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-40">{{ busy ? 'Salvando…' : 'Salvar' }}</button>
+              <button type="button" (click)="cancelRename()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold disabled:opacity-40">Cancelar</button>
+            </div>
+          </form>
           <p class="mt-2 text-xs text-gray-500"><ng-container *ngIf="selected.process.status === 'DRAFT'; else publishedVersion">Versão {{ selected.process.draftVersion }} · Revisão {{ selected.process.draftRevision }}</ng-container>
             <ng-template #publishedVersion>Versão publicada{{ publishedConfiguration ? ' ' + publishedConfiguration.versionNumber : '' }}</ng-template>
             · {{ processStatusLabel(selected.process.status) }} · {{ visibilityLabel(selected.process.visibility) }}</p>
           <p *ngIf="selected.process.status === 'DRAFT'" class="mt-2 text-xs text-amber-800">Publicar congela a versão; a abertura de inscrições é separada.</p>
+
+          <details *ngIf="(canManage || canCloseEnrollment) && selected.process.status !== 'ARCHIVED'" class="mt-3 border-t border-gray-100 pt-3">
+            <summary class="min-h-11 cursor-pointer py-2 text-sm font-bold text-braDark">Gerenciar processo</summary>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button *ngIf="canCloseEnrollment" type="button" (click)="askProcessAction('close')" [disabled]="busy"
+                class="min-h-11 rounded-lg border bg-white px-3 text-sm font-semibold disabled:opacity-40">Encerrar inscrições</button>
+              <button *ngIf="canCancelProcess" type="button" (click)="askProcessAction('cancel')" [disabled]="busy"
+                class="min-h-11 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 disabled:opacity-40">Cancelar processo</button>
+              <button *ngIf="canChangeProcess" type="button" (click)="askProcessAction('archive')" [disabled]="busy"
+                class="min-h-11 rounded-lg border bg-white px-3 text-sm font-semibold disabled:opacity-40">Arquivar</button>
+              <button *ngIf="canDeleteProcess" type="button" (click)="askProcessAction('delete')" [disabled]="busy"
+                class="min-h-11 rounded-lg border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 disabled:opacity-40">Excluir rascunho</button>
+            </div>
+          </details>
+          <div *ngIf="pendingAction" role="alertdialog" aria-live="polite" class="mt-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <ng-container [ngSwitch]="pendingAction">
+              <p *ngSwitchCase="'close'">Encerrar as inscrições agora? Ninguém mais poderá se candidatar. Candidaturas já enviadas continuam e você pode reabrir com um novo prazo.</p>
+              <p *ngSwitchCase="'cancel'">Cancelar este processo? As inscrições são encerradas e não há como reativá-lo. Candidaturas em andamento são preservadas.</p>
+              <p *ngSwitchCase="'archive'">Arquivar este processo? Ele sai da lista principal e deixa de aceitar alterações. Só é possível com as inscrições encerradas e sem candidaturas aguardando decisão.</p>
+              <p *ngSwitchCase="'delete'">Excluir este rascunho definitivamente? Etapas e configurações serão apagadas e não podem ser recuperadas.</p>
+            </ng-container>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" (click)="confirmProcessAction()" [disabled]="busy || !pendingActionAllowed"
+                class="min-h-11 rounded-lg bg-braPurple px-4 text-sm font-bold text-white disabled:opacity-40">{{ busy ? 'Aguarde…' : 'Confirmar' }}</button>
+              <button type="button" (click)="dismissProcessAction()" [disabled]="busy" class="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold disabled:opacity-40">Voltar</button>
+            </div>
+          </div>
         </section>
 
         <app-dashboard-navigation mode="sections" [tabs]="adminTabs" [selectedTab]="adminSection"

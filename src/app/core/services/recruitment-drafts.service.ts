@@ -251,6 +251,23 @@ export class RecruitmentDraftsService {
     );
   }
 
+  cancelProcess(communityId: number, processId: number): Observable<RecruitmentProcess> {
+    return this.http.post<RecruitmentProcess>(`${this.processesUrl(communityId)}/${processId}/cancel`, {});
+  }
+
+  archiveProcess(communityId: number, processId: number): Observable<RecruitmentProcess> {
+    return this.http.post<RecruitmentProcess>(`${this.processesUrl(communityId)}/${processId}/archive`, {});
+  }
+
+  /** Hard delete: the API only accepts drafts that were never published. */
+  deleteProcess(communityId: number, processId: number): Observable<void> {
+    return this.http.delete<void>(`${this.processesUrl(communityId)}/${processId}`);
+  }
+
+  closeEnrollment(communityId: number, processId: number): Observable<void> {
+    return this.http.post<void>(`${this.processesUrl(communityId)}/${processId}/intake/close`, {});
+  }
+
   private processesUrl(communityId: number): string {
     return `${environment.apiBaseUrl}/user/me/communities/${communityId}/recruitment/processes`;
   }
