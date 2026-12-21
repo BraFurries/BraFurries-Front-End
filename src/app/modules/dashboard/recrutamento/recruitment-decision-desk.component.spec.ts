@@ -58,7 +58,8 @@ describe('RecruitmentDecisionDeskComponent', () => {
     incidents.candidateRead.and.returnValue(of(void 0));
     incidents.staffRead.and.returnValue(of(void 0));
     service=jasmine.createSpyObj('RecruitmentDecisionDeskService',
-      ['queue','detail','evidence','decide','objectiveGrades','finalizeObjective','publishResult']);
+      ['queue','detail','evidence','decide','objectiveGrades','finalizeObjective','publishResult','waitlist','promoteWaitlisted','moveWaitlisted','archiveApplication']);
+    service.waitlist.and.returnValue(of([]));
     service.queue.and.returnValue(of([applicant]));
     // Fresh fixtures per HTTP response: specs must not mutate shared stage policies.
     service.detail.and.callFake(() =>
@@ -373,7 +374,7 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(service.publishResult).not.toHaveBeenCalled();
     component.publicationConfirmed=true;
     component.publishResult();
-    expect(service.publishResult).toHaveBeenCalledOnceWith(11,70,100);
+    expect(service.publishResult).toHaveBeenCalledOnceWith(11,70,100,null);
     expect(component.notice).toContain('reprovado');
   });
 
@@ -383,5 +384,48 @@ describe('RecruitmentDecisionDeskComponent', () => {
     component.publicationConfirmed=true;
     component.publishResult();
     expect(service.publishResult).not.toHaveBeenCalled();
+  });
+
+  it('publishes an approval as waitlisted when the manager chooses so',()=>{
+    const awaiting:DecisionApplicationDetail={
+      ...detail,application:{...detail.application,internalStatus:'AWAITING_PUBLICATION'},
+      stages:detail.stages.map(x=>({...x,internalStatus:'COMPLETED' as const,decisionOutcome:'APPROVE' as const}))
+    };
+    service.detail.and.returnValue(of(awaiting));
+    service.publishResult.and.returnValue(of({applicationId:100,status:'WAITLISTED'}));
+    component.open(applicant);
+    expect(component.pendingResult).toBe('APPROVED');
+    component.publicationChoice='WAITLISTED';
+    component.publicationConfirmed=true;
+    component.publishResult();
+    expect(service.publishResult).toHaveBeenCalledOnceWith(11,70,100,'WAITLISTED');
+    expect(component.notice).toContain('lista de espera');
+  });
+
+  it('promotes and reorders waitlist entries through the API',()=>{
+    const entry={applicationId:100,candidateUserId:5,candidateName:'A',position:1,waitingSince:null};
+    service.promoteWaitlisted.and.returnValue(of({}));
+    service.moveWaitlisted.and.returnValue(of({}));
+    component.moveWaitlisted(entry,'DOWN');
+    expect(service.moveWaitlisted).toHaveBeenCalledOnceWith(11,70,100,'DOWN');
+    component.promoteWaitlisted(entry);
+    expect(service.promoteWaitlisted).toHaveBeenCalledOnceWith(11,70,100);
+    expect(component.notice).toContain('lista de espera');
+  });
+
+  it('archives only a rejected application and only after confirmation',()=>{
+    service.archiveApplication.and.returnValue(of({}));
+    component.open(applicant);
+    component.archiveConfirmed=true;
+    component.archiveSelected();
+    expect(service.archiveApplication).not.toHaveBeenCalled();
+    service.detail.and.returnValue(of({...detail,application:{...detail.application,internalStatus:'REJECTED'}}));
+    component.open(applicant);
+    component.archiveSelected();
+    expect(service.archiveApplication).not.toHaveBeenCalled();
+    component.archiveConfirmed=true;
+    component.archiveSelected();
+    expect(service.archiveApplication).toHaveBeenCalledOnceWith(11,70,100);
+    expect(component.notice).toContain('arquivada');
   });
 });

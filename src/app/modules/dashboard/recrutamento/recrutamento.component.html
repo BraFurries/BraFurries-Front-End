@@ -222,6 +222,18 @@
                 </dl>
                 <ng-template #missingEligibility><p class="mt-2 text-sm text-gray-500">Requisitos não registrados nesta versão.</p></ng-template>
               </div>
+              <div *ngIf="canManage" class="rounded-lg border border-gray-200 p-3">
+                <h3 class="font-archivo text-sm font-bold text-braDark">Nova candidatura após reprovação</h3>
+                <p class="mt-1 text-xs text-gray-500">Dias, contados da publicação do resultado, até a pessoa poder se inscrever de novo neste processo. Vazio: só após arquivamento manual.</p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  <input type="number" min="1" max="3650" [(ngModel)]="cooldownInput" [disabled]="cooldownBusy" aria-label="Prazo em dias para nova candidatura"
+                    class="min-h-11 w-32 rounded-lg border p-2 text-base" placeholder="Sem prazo">
+                  <button type="button" (click)="saveCooldown()" [disabled]="cooldownBusy || !cooldownValid"
+                    class="min-h-11 rounded-lg border px-4 py-2 text-sm font-semibold text-braPurple disabled:opacity-40">Salvar prazo</button>
+                </div>
+                <p *ngIf="!cooldownValid" role="alert" class="mt-2 text-xs text-red-700">Informe de 1 a 3650 dias, ou deixe vazio.</p>
+                <p *ngIf="cooldownMessage" role="status" class="mt-2 text-xs text-gray-600">{{ cooldownMessage }}</p>
+              </div>
               <div class="rounded-lg border border-gray-200 p-3">
                 <h3 class="font-archivo text-sm font-bold text-braDark">Termos de participação</h3>
                 <p class="mt-2 whitespace-pre-wrap break-words text-sm text-gray-600">{{ config.configuredTermsText || 'Termos não registrados nesta versão.' }}</p>

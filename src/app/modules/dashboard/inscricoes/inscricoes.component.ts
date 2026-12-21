@@ -60,7 +60,10 @@ export class InscricoesComponent implements OnInit, OnDestroy {
 
   /** Candidate-facing list must not offer another signup for an existing application. */
   get availableProcesses(): CandidateOpenProcess[] {
-    const subscribed = new Set(this.ownApplications.map(a => a.processId));
+    const now = Date.now();
+    const subscribed = new Set(this.ownApplications
+      .filter(a => !(a.publicStatus === 'REJECTED' && a.reapplyAvailableAt && Date.parse(a.reapplyAvailableAt) <= now))
+      .map(a => a.processId));
     return this.processes.filter(process => !subscribed.has(process.id));
   }
 

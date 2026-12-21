@@ -73,6 +73,31 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
     this.publishedConfigurationError = '';
   }
 
+  cooldownInput: number | null = null;
+  cooldownBusy = false;
+  cooldownMessage = '';
+
+  get cooldownValid(): boolean {
+    const v = this.cooldownInput;
+    return v === null || (Number.isInteger(v) && v >= 1 && v <= 3650);
+  }
+
+  saveCooldown(): void {
+    const id = this.communityId, process = this.process;
+    if (id === null || !process || !this.canManage || this.cooldownBusy || !this.cooldownValid) return;
+    this.cooldownBusy = true;
+    this.cooldownMessage = '';
+    const days = this.cooldownInput === null || (this.cooldownInput as unknown) === '' ? null : this.cooldownInput;
+    this.recruitment.setReapplyCooldown(id, process.process.id, days).pipe(takeUntil(this.destroyed$)).subscribe({
+      next: () => {
+        this.cooldownBusy = false;
+        this.cooldownMessage = days === null ? 'Prazo removido. Candidaturas reprovadas só liberam nova inscrição se forem arquivadas.' : 'Prazo salvo.';
+        if (this.publishedConfiguration) this.publishedConfiguration = {...this.publishedConfiguration, reapplyCooldownDays: days};
+      },
+      error: () => { this.cooldownBusy = false; this.cooldownMessage = 'Não foi possível salvar o prazo.'; }
+    });
+  }
+
   loadPublishedConfiguration(): void {
     const process = this.process;
     const id = this.communityId;
@@ -84,6 +109,7 @@ export class RecrutamentoComponent implements OnInit, OnDestroy, AfterViewChecke
       next: result => {
         if (current !== this.publishedConfigurationGeneration || this.process !== process || this.communityId !== id) return;
         this.publishedConfiguration = result;
+        this.cooldownInput = result.reapplyCooldownDays ?? null;
         this.publishedConfigurationLoading = false;
       },
       error: () => {

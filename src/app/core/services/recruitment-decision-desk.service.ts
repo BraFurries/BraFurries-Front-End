@@ -93,7 +93,8 @@ export interface ObjectiveFinalization extends DecisionReceipt {
   selectedPercentage: number | null;
 }
 
-export interface RecruitmentPublicationResult { applicationId: number; status: 'APPROVED'|'REJECTED'; }
+export interface RecruitmentPublicationResult { applicationId: number; status: 'APPROVED'|'WAITLISTED'|'REJECTED'; }
+export interface WaitlistEntry { applicationId: number; candidateUserId: number; candidateName: string|null; position: number; waitingSince: string|null; }
 
 @Injectable({providedIn:'root'})
 export class RecruitmentDecisionDeskService {
@@ -133,9 +134,28 @@ export class RecruitmentDecisionDeskService {
   }
 
   /** Makes the already-recorded result visible to the candidate. */
-  publishResult(communityId: number,processId: number,applicationId: number): Observable<RecruitmentPublicationResult> {
+  publishResult(communityId: number,processId: number,applicationId: number,
+                outcome: 'APPROVED'|'WAITLISTED'|null = null): Observable<RecruitmentPublicationResult> {
     return this.http.post<RecruitmentPublicationResult>(
-      `${this.base(communityId,processId)}/applications/${applicationId}/publication`, {});
+      `${this.base(communityId,processId)}/applications/${applicationId}/publication`, outcome ? {outcome} : {});
+  }
+
+  waitlist(communityId: number,processId: number): Observable<WaitlistEntry[]> {
+    return this.http.get<WaitlistEntry[]>(`${this.base(communityId,processId)}/waitlist`);
+  }
+
+  promoteWaitlisted(communityId: number,processId: number,applicationId: number): Observable<unknown> {
+    return this.http.post(`${this.base(communityId,processId)}/applications/${applicationId}/waitlist/promote`, {});
+  }
+
+  moveWaitlisted(communityId: number,processId: number,applicationId: number,direction: 'UP'|'DOWN'): Observable<unknown> {
+    return this.http.post(
+      `${this.base(communityId,processId)}/applications/${applicationId}/waitlist/move?direction=${direction}`, {});
+  }
+
+  /** Only rejected applications can be archived; it frees the candidate to apply again. */
+  archiveApplication(communityId: number,processId: number,applicationId: number): Observable<unknown> {
+    return this.http.post(`${this.base(communityId,processId)}/applications/${applicationId}/archive`, {});
   }
 
   /** `choice` is only accepted for a score in the intermediate band. */
