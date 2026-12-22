@@ -1210,6 +1210,12 @@
             (dirtyChange)="vipDirty = $event"
             (savingChange)="vipSaving = $event"
           ></app-vip-configuration-panel>
+        } @else if (activeSection === 'webhooks') {
+          <app-webhooks-panel
+            [guildId]="selectedServerId"
+            (dirtyChange)="webhooksDirty = $event"
+            (savingChange)="webhooksSaving = $event"
+          ></app-webhooks-panel>
         } @else if (activeSection === 'ai') {
           <app-ai-configuration-panel
             [guildId]="selectedServerId"
@@ -1256,7 +1262,7 @@
         @if (operationModal) {
           <app-operation-modal [state]="operationModal.state" [title]="operationModal.title" [message]="operationModal.message" [details]="operationModal.details" (close)="closeOperationModal()"></app-operation-modal>
         }
-        @if (pendingNavigation) { <section class="navigation-confirmation" role="dialog" aria-modal="true" aria-label="Alterações não salvas"><h3>Você possui alterações não salvas.</h3><p>Escolha continuar editando ou descartar as alterações antes de navegar.</p><div><button type="button" class="secondary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || backupSaving" (click)="continueEditing()">Continuar editando</button><button type="button" class="primary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || backupSaving" (click)="discardAndNavigate()">Descartar alterações</button></div></section> }
+        @if (pendingNavigation) { <section class="navigation-confirmation" role="dialog" aria-modal="true" aria-label="Alterações não salvas"><h3>Você possui alterações não salvas.</h3><p>Escolha continuar editando ou descartar as alterações antes de navegar.</p><div><button type="button" class="secondary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || webhooksSaving || backupSaving" (click)="continueEditing()">Continuar editando</button><button type="button" class="primary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || webhooksSaving || backupSaving" (click)="discardAndNavigate()">Descartar alterações</button></div></section> }
       }
       @if (showUnifiedSaveBar && unifiedSaveError) { <p class="error-message mt-2" role="alert">{{ unifiedSaveError }}</p> }
       @if (showUnifiedSaveBar && activeSection === 'partners' && partnerPanel?.error) { <p class="error-message mt-2" role="alert">{{ partnerPanel?.error }}</p> }

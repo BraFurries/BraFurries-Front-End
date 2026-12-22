@@ -1,0 +1,26 @@
+:host { display: block; }
+.message { display: flex; gap: .85rem; padding: 1rem; border: 1px solid #e5e7eb; border-radius: 1rem; background: #fff; color: #313338; font-size: .925rem; line-height: 1.4; }
+.avatar { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; object-fit: cover; }
+.placeholder { display: grid; place-items: center; color: #fff; background: #8a3594; font-weight: 700; }
+.body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tag { margin: 0 .3rem; padding: .05rem .3rem; border-radius: .25rem; color: #fff; background: #5865f2; font-size: .625rem; font-weight: 700; vertical-align: middle; }
+time { color: #6b7280; font-size: .75rem; }
+.embed { max-width: 32rem; margin-top: .5rem; padding: .75rem 1rem; border: 1px solid #e5e7eb; border-left: 4px solid #d1d5db; border-radius: .3rem; background: #f9fafb; font-size: .875rem; }
+.embed-main { display: flex; gap: 1rem; }
+.embed-text { display: grid; flex: 1; align-content: start; gap: .5rem; min-width: 0; }
+.embed-author, .embed-footer { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+.embed-author img, .embed-footer img { width: 1.5rem; height: 1.5rem; border-radius: 50%; object-fit: cover; }
+.embed-footer { margin-top: .6rem; color: #4b5563; font-size: .75rem; font-weight: 500; }
+.embed-title { font-size: 1rem; font-weight: 700; &.link { color: #0066c5; } }
+.thumbnail { flex: none; width: 5rem; height: 5rem; border-radius: .25rem; object-fit: cover; }
+.image { max-width: 100%; max-height: 20rem; margin-top: .75rem; border-radius: .25rem; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.fields > div { grid-column: 1 / -1; &.inline { grid-column: auto; } }
+.fields dt { font-weight: 700; }
+:host ::ng-deep {
+  h4 { font-size: 1.35rem; font-weight: 700; } h5 { font-size: 1.15rem; font-weight: 700; } h6 { font-size: 1rem; font-weight: 700; }
+  a { color: #0066c5; }
+  code, pre { padding: .1rem .3rem; border-radius: .25rem; background: #e5e7eb; font-family: monospace; font-size: .8rem; }
+  pre { padding: .5rem; white-space: pre-wrap; }
+  blockquote { padding-left: .7rem; border-left: 4px solid #d1d5db; }
+}

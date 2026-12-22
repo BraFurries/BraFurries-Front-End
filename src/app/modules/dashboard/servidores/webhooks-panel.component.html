@@ -1,0 +1,175 @@
+<section class="webhooks-panel">
+  @if (loading) {
+    <section class="card centered" role="status"><p>Carregando webhooks…</p></section>
+  } @else if (!state) {
+    <section class="card centered">
+      <h2>Webhooks indisponíveis</h2>
+      <p class="error-message" role="alert">{{ error }}</p>
+      <button type="button" class="secondary-button" (click)="load()">Tentar novamente</button>
+    </section>
+  } @else {
+    <section class="card">
+      <div class="heading">
+        <div>
+          <p class="eyebrow">Coddy · Webhooks</p>
+          <h2>Webhooks do servidor</h2>
+          <p class="help">Publique mensagens com nome e imagem próprios. Aqui aparecem os webhooks criados pelo Coddy.</p>
+        </div>
+        @if (state.botCanManage && !creating) {
+          <button type="button" class="secondary-button" [disabled]="busy" (click)="creating = true">Novo webhook</button>
+        }
+      </div>
+
+      @if (!state.botCanManage) {
+        <p class="warning">Conceda a permissão <strong>Gerenciar Webhooks</strong> ao cargo do Coddy no Discord e tente novamente.</p>
+        <button type="button" class="secondary-button" (click)="load()">Verificar de novo</button>
+      }
+
+      @if (creating) {
+        <form class="create-form" (ngSubmit)="create()">
+          @if (!state.channels.length) {
+            <p class="warning">Você e o Coddy precisam da permissão Gerenciar Webhooks em pelo menos um canal de texto.</p>
+          }
+          <div class="form-grid">
+            <label><span class="field-label">Nome</span>
+              <input class="field-control" name="webhookName" maxlength="80" placeholder="Avisos da comunidade"
+                [(ngModel)]="newWebhook.name" (ngModelChange)="changed()"></label>
+            <label><span class="field-label">Canal</span>
+              <select class="field-control" name="webhookChannel" [(ngModel)]="newWebhook.channelId" (ngModelChange)="changed()">
+                <option value="" disabled>Selecione um canal</option>
+                @for (channel of state.channels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }
+              </select></label>
+          </div>
+          <div class="avatar-row">
+            @if (newWebhook.avatar) { <img class="avatar" [src]="newWebhook.avatar" alt="Imagem escolhida"> }
+            <label class="secondary-button file-button">{{ newWebhook.avatar ? 'Trocar imagem' : 'Escolher imagem (opcional)' }}
+              <input type="file" accept="image/png,image/jpeg,image/gif" (change)="pickAvatar($event)"></label>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary-button" [disabled]="busy || !newWebhook.name.trim() || !newWebhook.channelId">Criar webhook</button>
+            @if (state.webhooks.length) { <button type="button" class="secondary-button" [disabled]="busy" (click)="cancelCreate()">Cancelar</button> }
+          </div>
+        </form>
+      }
+
+      @if (state.webhooks.length) {
+        <ul class="webhook-list">
+          @for (webhook of state.webhooks; track webhook.id) {
+            <li [class.selected]="webhook.id === selectedId">
+              <button type="button" class="webhook" [attr.aria-pressed]="webhook.id === selectedId" [disabled]="busy" (click)="select(webhook)">
+                @if (webhook.avatarUrl) { <img class="avatar" [src]="webhook.avatarUrl" alt=""> }
+                @else { <span class="avatar placeholder" aria-hidden="true">{{ webhook.name.charAt(0) | uppercase }}</span> }
+                <span class="webhook-text"><strong>{{ webhook.name }}</strong><small># {{ webhook.channelName }}</small></span>
+              </button>
+              @if (deletingId === webhook.id) {
+                <span class="actions">
+                  <button type="button" class="danger-button" [disabled]="busy" (click)="remove(webhook)">Confirmar exclusão</button>
+                  <button type="button" class="text-button" [disabled]="busy" (click)="deletingId = ''">Cancelar</button>
+                </span>
+              } @else {
+                <button type="button" class="text-button" [disabled]="busy" [attr.aria-label]="'Excluir ' + webhook.name" (click)="deletingId = webhook.id">Excluir</button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (selected; as webhook) {
+      <div class="composer">
+        <section class="card">
+          <h3>Mensagem para #{{ webhook.channelName }}</h3>
+          <label class="block"><span class="field-label">Texto</span>
+            <textarea class="field-control" rows="5" [maxlength]="limits.content" [(ngModel)]="message.content" (ngModelChange)="changed()"></textarea></label>
+          <p class="counter">{{ message.content.length }}/{{ limits.content }}</p>
+
+          <label class="toggle-row">
+            <input type="checkbox" [disabled]="!selectedChannel?.canMentionEveryone" [(ngModel)]="message.allowMentions" (ngModelChange)="changed()">
+            <span>Notificar as menções do texto</span>
+          </label>
+          @if (!selectedChannel?.canMentionEveryone) {
+            <p class="help">Para notificar, você precisa poder mencionar todos neste canal do Discord.</p>
+          }
+
+          <details>
+            <summary>Mudar nome e imagem só nesta mensagem</summary>
+            <div class="form-grid">
+              <label><span class="field-label">Nome</span><input class="field-control" maxlength="80" [placeholder]="webhook.name" [(ngModel)]="message.username" (ngModelChange)="changed()"></label>
+              <label><span class="field-label">Link da imagem</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="message.avatarUrl" (ngModelChange)="changed()"></label>
+            </div>
+          </details>
+
+          @for (embed of message.embeds; track embed; let index = $index) {
+            <article class="embed-editor" [style.border-left-color]="hexColor(embed)">
+              <div class="heading">
+                <button type="button" class="embed-toggle" [attr.aria-expanded]="openEmbed === index" (click)="openEmbed = openEmbed === index ? -1 : index">
+                  {{ openEmbed === index ? '▾' : '▸' }} Embed {{ index + 1 }}{{ embed.title.trim() ? ' · ' + embed.title : '' }}
+                </button>
+                <button type="button" class="text-button" [attr.aria-label]="'Remover embed ' + (index + 1)" (click)="removeEmbed(index)">Remover</button>
+              </div>
+              @if (openEmbed === index) {
+                <div class="title-row">
+                  <label><span class="field-label">Título</span><input class="field-control" maxlength="256" [(ngModel)]="embed.title" (ngModelChange)="changed()"></label>
+                  <label><span class="field-label">Cor</span><input class="field-control color" type="color" [ngModel]="hexColor(embed)" (ngModelChange)="setColor(embed, $event)"></label>
+                </div>
+                <label class="block"><span class="field-label">Descrição</span><textarea class="field-control" rows="4" maxlength="4096" [(ngModel)]="embed.description" (ngModelChange)="changed()"></textarea></label>
+
+                <details>
+                  <summary>Imagens e link</summary>
+                  <div class="form-grid">
+                    <label><span class="field-label">Imagem grande</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="embed.imageUrl" (ngModelChange)="changed()"></label>
+                    <label><span class="field-label">Miniatura</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="embed.thumbnailUrl" (ngModelChange)="changed()"></label>
+                    <label><span class="field-label">Link do título</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="embed.url" (ngModelChange)="changed()"></label>
+                  </div>
+                </details>
+                <details>
+                  <summary>Autor e rodapé</summary>
+                  <div class="form-grid">
+                    <label><span class="field-label">Autor</span><input class="field-control" maxlength="256" [(ngModel)]="embed.authorName" (ngModelChange)="changed()"></label>
+                    <label><span class="field-label">Ícone do autor</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="embed.authorIconUrl" (ngModelChange)="changed()"></label>
+                    <label><span class="field-label">Link do autor</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="embed.authorUrl" (ngModelChange)="changed()"></label>
+                    <label><span class="field-label">Rodapé</span><input class="field-control" maxlength="2048" [(ngModel)]="embed.footerText" (ngModelChange)="changed()"></label>
+                    <label><span class="field-label">Ícone do rodapé</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="embed.footerIconUrl" (ngModelChange)="changed()"></label>
+                  </div>
+                  <label class="toggle-row"><input type="checkbox" [ngModel]="!!embed.timestamp" (ngModelChange)="embed.timestamp = $event ? 'now' : null; changed()"><span>Mostrar data e hora do envio</span></label>
+                </details>
+                <details [open]="embed.fields.length > 0">
+                  <summary>Campos ({{ embed.fields.length }}/{{ limits.fields }})</summary>
+                  @for (field of embed.fields; track field; let fieldIndex = $index) {
+                    <div class="field-editor">
+                      <label><span class="field-label">Nome</span><input class="field-control" maxlength="256" [(ngModel)]="field.name" (ngModelChange)="changed()"></label>
+                      <label><span class="field-label">Valor</span><textarea class="field-control" rows="2" maxlength="1024" [(ngModel)]="field.value" (ngModelChange)="changed()"></textarea></label>
+                      <div class="heading">
+                        <label class="toggle-row"><input type="checkbox" [(ngModel)]="field.inline" (ngModelChange)="changed()"><span>Lado a lado</span></label>
+                        <button type="button" class="text-button" [attr.aria-label]="'Remover campo ' + (fieldIndex + 1)" (click)="removeField(embed, fieldIndex)">Remover campo</button>
+                      </div>
+                    </div>
+                  }
+                  <button type="button" class="secondary-button" [disabled]="embed.fields.length >= limits.fields" (click)="addField(embed)">Adicionar campo</button>
+                </details>
+              }
+            </article>
+          }
+          <div class="heading">
+            <button type="button" class="secondary-button" [disabled]="message.embeds.length >= limits.embeds" (click)="addEmbed()">Adicionar embed</button>
+            @if (message.embeds.length) { <span class="counter">Textos dos embeds: {{ embedTextLength }}/{{ limits.embedText }}</span> }
+          </div>
+        </section>
+
+        <aside class="card preview-card">
+          <h3>Prévia</h3>
+          <app-webhook-message-preview [name]="message.username.trim() || webhook.name" [avatarUrl]="message.avatarUrl.trim() || webhook.avatarUrl || ''"
+            [content]="message.content" [embeds]="message.embeds"></app-webhook-message-preview>
+          <button type="button" class="primary-button send" [disabled]="busy || !!blockedReason" (click)="send()">{{ busy ? 'Aguarde…' : 'Enviar em #' + webhook.channelName }}</button>
+          @if (dirty && blockedReason) { <p class="help">{{ blockedReason }}</p> }
+        </aside>
+      </div>
+    }
+
+    @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+    @if (success) {
+      <p class="success" role="status">{{ success }}
+        @if (deliveredUrl) { <a [href]="deliveredUrl" target="_blank" rel="noopener noreferrer">Ver no Discord</a> }</p>
+    }
+  }
+</section>

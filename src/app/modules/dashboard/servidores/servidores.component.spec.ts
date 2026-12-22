@@ -247,7 +247,7 @@ describe('ServidoresComponent', () => {
       'moderation-access', 'portaria', 'logs', 'backups',
       'cargos-automaticos', 'leveling', 'vip', 'economy', 'cargos-temporarios',
       'bump', 'ai', 'partners',
-      'tools', 'themes', 'channels',
+      'tools', 'webhooks', 'themes', 'channels',
       'tickets'
     ];
     create();
