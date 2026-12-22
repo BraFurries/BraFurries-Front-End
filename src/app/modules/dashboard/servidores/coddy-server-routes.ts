@@ -20,3 +20,14 @@ export const CODDY_SERVER_ROUTES = new InjectionToken<CoddyServerRoutes>('CODDY_
   providedIn: 'root',
   factory: () => BRAFURRIES_CODDY_SERVER_ROUTES
 });
+
+/**
+ * How the section navigation is laid out: horizontal tabs (BraFurries dashboard,
+ * which already has its own sidebar) or a sidebar of its own (Coddy site).
+ */
+export type CoddyServerLayout = 'tabs' | 'sidebar';
+
+export const CODDY_SERVER_LAYOUT = new InjectionToken<CoddyServerLayout>('CODDY_SERVER_LAYOUT', {
+  providedIn: 'root',
+  factory: () => 'tabs'
+});

@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { concatMap, firstValueFrom, forkJoin, Observable, of, Subscription, interval, startWith, switchMap, takeWhile } from 'rxjs';
 import { ChannelPermissionCopyPreview, ChannelPermissionCopyResult, AutoJoinRolesState, BumpConfigResponse, BumpMonthlyRankingConfig, BumpWarningRequest, CollaborativeModerationConfig, GuildChannel, GuildOperationRequest, GuildOperationResult, GuildResources, GuildRole, BulkRolePreview, RoleMigrationPreview, RoleToolOperation, RoleRecoveryCandidate, LogConfiguration, LogsState, ManagedServer, ManagedServersService, ModerationAccessState, PermissionChange, PortariaBypass, PortariaBypassCreateRequest, PortariaConfig, PortariaFlow, PortariaPublicationRequest, PortariaRoleIds, PortariaState, PreviewSubjectRef, ServerChannelsConfig, StaffRoles, StructurePreview } from '../../../core/services/managed-servers.service';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
-import { CODDY_SERVER_ROUTES } from './coddy-server-routes';
+import { CODDY_SERVER_LAYOUT, CODDY_SERVER_ROUTES } from './coddy-server-routes';
 import { PartnerDiscordService } from '../../../core/services/partner-discord.service';
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
@@ -11,7 +11,8 @@ import { PortariaClarificationSettingsComponent } from './portaria-clarification
 type ServerSection = 'partners' | 'overview' | 'vip' | 'channels' | 'ai' | 'bump' | 'portaria' | 'moderation-access' | 'backups' | 'themes' | 'cargos-automaticos' | 'cargos-temporarios' | 'tools' | 'logs' | 'leveling' | 'economy' | 'tickets';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 type BumpCard = 'processing' | 'warning' | 'individual' | 'monthly';
-interface ServerSectionLink { id: ServerSection; label: string; icon: string; status?: 'coming-soon'; }
+interface ServerSectionLink { id: ServerSection; label: string; icon: string; status?: 'coming-soon'; group?: string; }
+interface ServerSectionGroup { label: string | null; sections: ServerSectionLink[]; }
 type ToolTab = 'private-area' | 'channel-permissions' | 'bulk-roles' | 'role-migrate' | 'recovery';
 interface ToolTabLink { id: ToolTab; label: string; icon: string; }
 interface LogDraft { enabled: boolean; targetId: string | null; saving: boolean; testing: boolean; error: string; }
@@ -41,28 +42,28 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'overview', label: 'Visão geral', icon: '✨' },
 
     // Operação e proteção da comunidade.
-    { id: 'moderation-access', label: 'Moderação & Acesso', icon: '🛡️' },
-    { id: 'portaria', label: 'Portaria', icon: '🚪' },
-    { id: 'logs', label: 'Logs', icon: '📜' },
-    { id: 'backups', label: 'Backups', icon: '💾' },
+    { id: 'moderation-access', label: 'Moderação & Acesso', icon: '🛡️', group: 'Proteção' },
+    { id: 'portaria', label: 'Portaria', icon: '🚪', group: 'Proteção' },
+    { id: 'logs', label: 'Logs', icon: '📜', group: 'Proteção' },
+    { id: 'backups', label: 'Backups', icon: '💾', group: 'Proteção' },
 
     // Membros, reconhecimento e atividade.
-    { id: 'cargos-automaticos', label: 'Cargos automáticos', icon: '⚙️' },
-    { id: 'leveling', label: 'XP & Leveling', icon: '🏆' },
-    { id: 'vip', label: 'VIP', icon: '💎' },
-    { id: 'cargos-temporarios', label: 'Cargos temporários', icon: '⏳' },
-    { id: 'bump', label: 'Bump', icon: '🚀' },
-    { id: 'ai', label: 'IA', icon: '🤖' },
-    { id: 'partners', label: 'Parceiros', icon: '🤝' },
+    { id: 'cargos-automaticos', label: 'Cargos automáticos', icon: '⚙️', group: 'Membros e engajamento' },
+    { id: 'leveling', label: 'XP & Leveling', icon: '🏆', group: 'Membros e engajamento' },
+    { id: 'vip', label: 'VIP', icon: '💎', group: 'Membros e engajamento' },
+    { id: 'cargos-temporarios', label: 'Cargos temporários', icon: '⏳', group: 'Membros e engajamento' },
+    { id: 'bump', label: 'Bump', icon: '🚀', group: 'Membros e engajamento' },
+    { id: 'ai', label: 'IA', icon: '🤖', group: 'Membros e engajamento' },
+    { id: 'partners', label: 'Parceiros', icon: '🤝', group: 'Membros e engajamento' },
 
     // Ferramentas pontuais e personalização.
-    { id: 'tools', label: 'Ferramentas', icon: '🧰' },
-    { id: 'themes', label: 'Temas', icon: '🎨' },
-    { id: 'channels', label: 'Canais', icon: '#️⃣' },
+    { id: 'tools', label: 'Ferramentas', icon: '🧰', group: 'Ferramentas e personalização' },
+    { id: 'themes', label: 'Temas', icon: '🎨', group: 'Ferramentas e personalização' },
+    { id: 'channels', label: 'Canais', icon: '#️⃣', group: 'Ferramentas e personalização' },
 
     // Recursos planejados permanecem ao final.
-    { id: 'economy', label: 'Economia', icon: '💰', status: 'coming-soon' },
-    { id: 'tickets', label: 'Tickets', icon: '🎫', status: 'coming-soon' }
+    { id: 'economy', label: 'Economia', icon: '💰', status: 'coming-soon', group: 'Em breve' },
+    { id: 'tickets', label: 'Tickets', icon: '🎫', status: 'coming-soon', group: 'Em breve' }
   ];
   readonly toolTabs: ToolTabLink[] = [
     { id: 'private-area', label: 'Área privada', icon: '🔐' },
@@ -195,6 +196,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   private activeCommunityId: number | null = null;
   private officialPartnerGuildId: string | null = null;
   private readonly serverRoutes = inject(CODDY_SERVER_ROUTES);
+  readonly sidebarLayout = inject(CODDY_SERVER_LAYOUT) === 'sidebar';
 
   constructor(
     private readonly managedServersService: ManagedServersService,
@@ -227,6 +229,25 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       section.id !== 'partners' || (this.officialPartnerGuildId !== null
         && this.selectedServerId === this.officialPartnerGuildId)
     );
+  }
+  /** Sections grouped for the sidebar, in the same order as the tabs. */
+  get sectionGroups(): ServerSectionGroup[] {
+    const groups: ServerSectionGroup[] = [];
+    for (const section of this.visibleSections) {
+      const label = section.group ?? null;
+      const last = groups[groups.length - 1];
+      if (last && last.label === label) last.sections.push(section);
+      else groups.push({ label, sections: [section] });
+    }
+    return groups;
+  }
+  get activeSectionLink(): ServerSectionLink | undefined {
+    return this.sections.find(section => section.id === this.activeSection);
+  }
+  /** Leaves this server for the list of every server the person manages. */
+  openServerList(): void {
+    const communityId = this.communityContext.snapshot.activeCommunity?.communityId ?? null;
+    this.router.navigate(this.serverRoutes.serverList(communityId));
   }
   get selectedFlow(): PortariaFlow | undefined { return this.portaria?.selectedFlow; }
   get orderedLogs(): LogConfiguration[] {
