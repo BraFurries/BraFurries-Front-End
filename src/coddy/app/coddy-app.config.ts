@@ -5,7 +5,7 @@ import { ApplicationConfig, LOCALE_ID } from '@angular/core';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
 import { authTokenInterceptor } from '../../app/core/interceptors/auth-token.interceptor';
-import { CODDY_SERVER_ROUTES } from '../../app/modules/dashboard/servidores/coddy-server-routes';
+import { CODDY_SERVER_LAYOUT, CODDY_SERVER_ROUTES } from '../../app/modules/dashboard/servidores/coddy-server-routes';
 import { CODDY_SITE_SERVER_ROUTES, coddyRoutes } from './coddy-routes';
 
 registerLocaleData(localePt);
@@ -22,6 +22,7 @@ export const coddyAppConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authTokenInterceptor])),
     provideAnimations(),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
-    { provide: CODDY_SERVER_ROUTES, useValue: CODDY_SITE_SERVER_ROUTES }
+    { provide: CODDY_SERVER_ROUTES, useValue: CODDY_SITE_SERVER_ROUTES },
+    { provide: CODDY_SERVER_LAYOUT, useValue: 'sidebar' }
   ]
 };

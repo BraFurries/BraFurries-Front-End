@@ -8,6 +8,7 @@ import { AutoJoinRolesState, BumpConfigResponse, GuildResources, LogsState, Mana
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
 import { PartnerDiscordService } from '../../../core/services/partner-discord.service';
 import { RoleSelectionComponent } from './role-selection.component';
+import { CODDY_SERVER_LAYOUT, CoddyServerLayout } from './coddy-server-routes';
 import { ServidoresComponent } from './servidores.component';
 
 @Component({
@@ -80,6 +81,7 @@ class MockThemeManagementPanelComponent {
 }
 
 describe('ServidoresComponent', () => {
+  let layoutUnderTest: CoddyServerLayout = 'tabs';
   let component: ServidoresComponent;
   let fixture: ComponentFixture<ServidoresComponent>;
   let service: jasmine.SpyObj<ManagedServersService>;
@@ -138,6 +140,7 @@ describe('ServidoresComponent', () => {
   const logs: LogsState = { logs: [{ type: 'warn', label: 'Warns', enabled: false, target: null, warnings: [] }], targets: [], legacyTypes: [] };
 
   beforeEach(async () => {
+    layoutUnderTest = 'tabs';
     routeParams = new BehaviorSubject<ParamMap>(convertToParamMap({ guildId: '1480343896461545606', section: 'overview' }));
     route = { paramMap: routeParams.asObservable(), snapshot: { paramMap: routeParams.value } };
     contextState$ = new BehaviorSubject<CommunityContextState>({
@@ -195,11 +198,35 @@ describe('ServidoresComponent', () => {
     service.publishPortariaFlow.and.returnValue(of({ flowId: 1, channelId: '888888888888888888', messageId: '123456789012345678', created: true, reused: false, updated: false }));
     service.listRoleToolOperations.and.returnValue(of([]));
     service.getLogs.and.returnValue(of(logs)); service.updateLog.and.returnValue(of(logs)); service.testLog.and.returnValue(of(void 0));
-    await TestBed.configureTestingModule({ declarations: [ServidoresComponent, RoleSelectionComponent, MockPortariaClarificationSettingsComponent, MockXpLevelingPanelComponent, MockAiConfigurationPanelComponent, MockVipConfigurationPanelComponent, MockBackupManagementPanelComponent, MockThemeManagementPanelComponent], imports: [FormsModule], providers: [provideRouter([]), { provide: ActivatedRoute, useValue: route }, { provide: ManagedServersService, useValue: service }, { provide: CommunityContextService, useValue: communityContext }, { provide: PartnerDiscordService, useValue: { getSettings: () => throwError(() => new Error('not a partner manager')) } }] }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [ServidoresComponent, RoleSelectionComponent, MockPortariaClarificationSettingsComponent, MockXpLevelingPanelComponent, MockAiConfigurationPanelComponent, MockVipConfigurationPanelComponent, MockBackupManagementPanelComponent, MockThemeManagementPanelComponent], imports: [FormsModule], providers: [provideRouter([]), { provide: CODDY_SERVER_LAYOUT, useFactory: () => layoutUnderTest }, { provide: ActivatedRoute, useValue: route }, { provide: ManagedServersService, useValue: service }, { provide: CommunityContextService, useValue: communityContext }, { provide: PartnerDiscordService, useValue: { getSettings: () => throwError(() => new Error('not a partner manager')) } }] }).compileComponents();
     router = TestBed.inject(Router);
   });
   function create(): void { fixture = TestBed.createComponent(ServidoresComponent); component = fixture.componentInstance; fixture.detectChanges(); }
   function setRoute(params: Record<string, string>): void { route.snapshot.paramMap = convertToParamMap(params); routeParams.next(route.snapshot.paramMap); fixture.detectChanges(); }
+
+  it('keeps the horizontal tabs on the BraFurries dashboard', () => {
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'portaria' });
+    expect(component.sidebarLayout).toBeFalse();
+    expect(fixture.nativeElement.querySelector('aside[aria-label="Navegação do servidor"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('nav.section-tabs')).not.toBeNull();
+  });
+
+  it('groups every section into a sidebar on the Coddy site', () => {
+    layoutUnderTest = 'sidebar';
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'logs' });
+
+    const sidebar = fixture.nativeElement.querySelector('aside[aria-label="Navegação do servidor"]') as HTMLElement;
+    expect(sidebar).not.toBeNull();
+    const buttons = Array.from(sidebar.querySelectorAll('nav button')) as HTMLButtonElement[];
+    expect(buttons.map(button => button.textContent?.trim().replace(/\s+/g, ' ')))
+      .toEqual(component.visibleSections.map(section => `${section.icon}${section.label}`));
+    expect(buttons.find(button => button.getAttribute('aria-current') === 'page')?.textContent).toContain('Logs');
+    expect(component.sectionGroups.map(group => group.label))
+      .toEqual([null, 'Proteção', 'Membros e engajamento', 'Ferramentas e personalização', 'Em breve']);
+    expect(fixture.nativeElement.querySelector('header h1.page-title')?.textContent?.trim()).toBe('Logs');
+  });
 
   it('places clarification settings inside the Portaria analysis destinations card', () => {
     create();
