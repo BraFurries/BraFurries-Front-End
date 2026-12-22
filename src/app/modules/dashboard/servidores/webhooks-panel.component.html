@@ -75,14 +75,32 @@
       }
     </section>
 
-    @if (selected; as webhook) {
+    @if (replacement) {
+      <section class="card" role="alertdialog" aria-label="Descartar rascunho">
+        <p><strong>Descartar o que você está escrevendo?</strong></p>
+        <div class="actions">
+          <button type="button" class="danger-button" (click)="acceptReplacement()">Descartar e continuar</button>
+          <button type="button" class="secondary-button" (click)="replacement = undefined">Voltar ao rascunho</button>
+        </div>
+      </section>
+    }
+
+    @if (editingSent || selected) {
       <div class="composer">
         <section class="card">
-          <h3>Mensagem para #{{ webhook.channelName }}</h3>
+          <div class="heading">
+            <h3>{{ editingSent ? 'Editar mensagem em #' + editingSent.channelName : editingSchedule ? 'Editar ' + editingSchedule.name : 'Mensagem para #' + selected?.channelName }}</h3>
+            @if (editingSent || editingSchedule) { <button type="button" class="text-button" [disabled]="busy" (click)="cancelEditing()">Cancelar edição</button> }
+          </div>
+          @if (automation) {
+            <app-message-templates [guildId]="guildId" [templates]="automation.templates" [message]="storable" [busy]="busy"
+              (use)="useTemplate($event)" (run)="runAutomation($event)"></app-message-templates>
+          }
           <label class="block"><span class="field-label">Texto</span>
             <textarea class="field-control" rows="5" [maxlength]="limits.content" [(ngModel)]="message.content" (ngModelChange)="changed()"></textarea></label>
           <p class="counter">{{ message.content.length }}/{{ limits.content }}</p>
 
+          @if (!editingSent) {
           <label class="toggle-row">
             <input type="checkbox" [disabled]="!selectedChannel?.canMentionEveryone" [(ngModel)]="message.allowMentions" (ngModelChange)="changed()">
             <span>Notificar as menções do texto</span>
@@ -94,10 +112,11 @@
           <details>
             <summary>Mudar nome e imagem só nesta mensagem</summary>
             <div class="form-grid">
-              <label><span class="field-label">Nome</span><input class="field-control" maxlength="80" [placeholder]="webhook.name" [(ngModel)]="message.username" (ngModelChange)="changed()"></label>
+              <label><span class="field-label">Nome</span><input class="field-control" maxlength="80" [placeholder]="selected?.name ?? ''" [(ngModel)]="message.username" (ngModelChange)="changed()"></label>
               <label><span class="field-label">Link da imagem</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="message.avatarUrl" (ngModelChange)="changed()"></label>
             </div>
           </details>
+          }
 
           @for (embed of message.embeds; track embed; let index = $index) {
             <article class="embed-editor" [style.border-left-color]="hexColor(embed)">
@@ -131,7 +150,7 @@
                     <label><span class="field-label">Rodapé</span><input class="field-control" maxlength="2048" [(ngModel)]="embed.footerText" (ngModelChange)="changed()"></label>
                     <label><span class="field-label">Ícone do rodapé</span><input class="field-control" type="url" placeholder="https://" [(ngModel)]="embed.footerIconUrl" (ngModelChange)="changed()"></label>
                   </div>
-                  <label class="toggle-row"><input type="checkbox" [ngModel]="!!embed.timestamp" (ngModelChange)="embed.timestamp = $event ? 'now' : null; changed()"><span>Mostrar data e hora do envio</span></label>
+                  <label class="toggle-row"><input type="checkbox" [ngModel]="!!embed.timestamp" (ngModelChange)="embed.timestamp = $event ? 'now' : null; changed()"><span>{{ editingSent ? 'Mostrar data e hora' : 'Mostrar data e hora do envio' }}</span></label>
                 </details>
                 <details [open]="embed.fields.length > 0">
                   <summary>Campos ({{ embed.fields.length }}/{{ limits.fields }})</summary>
@@ -158,9 +177,21 @@
 
         <aside class="card preview-card">
           <h3>Prévia</h3>
-          <app-webhook-message-preview [name]="message.username.trim() || webhook.name" [avatarUrl]="message.avatarUrl.trim() || webhook.avatarUrl || ''"
+          <app-webhook-message-preview [name]="editingSent?.authorName || message.username.trim() || selected?.name || ''" [avatarUrl]="editingSent ? '' : message.avatarUrl.trim() || selected?.avatarUrl || ''"
             [content]="message.content" [embeds]="message.embeds"></app-webhook-message-preview>
-          <button type="button" class="primary-button send" [disabled]="busy || !!blockedReason" (click)="send()">{{ busy ? 'Aguarde…' : 'Enviar em #' + webhook.channelName }}</button>
+          @if (editingSent) {
+            <button type="button" class="primary-button send" [disabled]="busy || !!blockedReason || !dirty" (click)="saveSent()">{{ busy ? 'Aguarde…' : 'Salvar alterações' }}</button>
+          } @else {
+            @if (!editingSchedule) {
+              <button type="button" class="primary-button send" [disabled]="busy || !!blockedReason" (click)="send()">{{ busy ? 'Aguarde…' : 'Enviar em #' + selected?.channelName }}</button>
+            }
+            @if (scheduling) {
+              <app-message-schedule-form [value]="editingSchedule ?? null" [busy]="busy" [blocked]="!!blockedReason"
+                (save)="saveSchedule($event)" (cancel)="editingSchedule ? cancelEditing() : scheduling = false"></app-message-schedule-form>
+            } @else if (automation) {
+              <button type="button" class="secondary-button" [disabled]="busy" (click)="scheduling = true">Agendar</button>
+            }
+          }
           @if (dirty && blockedReason) { <p class="help">{{ blockedReason }}</p> }
         </aside>
       </div>
@@ -171,5 +202,10 @@
       <p class="success" role="status">{{ success }}
         @if (deliveredUrl) { <a [href]="deliveredUrl" target="_blank" rel="noopener noreferrer">Ver no Discord</a> }</p>
     }
+    @if (automationError) {
+      <p class="warning">{{ automationError }} <button type="button" class="text-button" (click)="loadAutomation()">Tentar novamente</button></p>
+    }
+    <app-message-automation-list [guildId]="guildId" [automation]="automation" [busy]="busy"
+      (edit)="editSchedule($event)" (openSent)="openSent($event)" (run)="runAutomation($event)"></app-message-automation-list>
   }
 </section>

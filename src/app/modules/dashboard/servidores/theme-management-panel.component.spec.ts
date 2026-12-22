@@ -1,3 +1,4 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { Subject, of, throwError } from 'rxjs';
@@ -86,6 +87,7 @@ describe('ThemeManagementPanelComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [ThemeManagementPanelComponent],
       imports: [FormsModule],
+      schemas: [NO_ERRORS_SCHEMA],
       providers: [{ provide: ManagedServerThemesService, useValue: service }]
     }).compileComponents();
 

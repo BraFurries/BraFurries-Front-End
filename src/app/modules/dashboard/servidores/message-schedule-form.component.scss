@@ -1,0 +1,5 @@
+:host { display: block; }
+.schedule-form { display: grid; gap: 1rem; padding: 1rem; border-radius: 1rem; background: #f9fafb; }
+h4 { font-weight: 700; }
+.weekdays { display: flex; flex-wrap: wrap; gap: .4rem; }
+.weekdays button { min-width: 3rem; padding: .5rem .6rem; border: 1px solid #d1d5db; border-radius: .7rem; background: #fff; font-size: .85rem; font-weight: 700; &.on { color: #fff; border-color: #8a3594; background: #8a3594; } }

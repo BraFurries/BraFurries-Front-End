@@ -1,0 +1,29 @@
+@if (templates.length) {
+  <div class="actions">
+    <label><span class="field-label">Modelos</span>
+      <select class="field-control" [(ngModel)]="selectedId" (ngModelChange)="pick()">
+        <option [ngValue]="null">Escolha um modelo</option>
+        @for (template of templates; track template.id) { <option [ngValue]="template.id">{{ template.name }}</option> }
+      </select></label>
+    @if (selected; as template) {
+      <button type="button" class="secondary-button" [disabled]="busy" (click)="use.emit(template)">Usar</button>
+      <button type="button" class="text-button" [disabled]="busy || !message" (click)="update()">Atualizar com esta mensagem</button>
+      @if (deleting) {
+        <button type="button" class="danger-button" [disabled]="busy" (click)="remove()">Confirmar exclusão</button>
+        <button type="button" class="text-button" (click)="deleting = false">Cancelar</button>
+      } @else {
+        <button type="button" class="text-button" [disabled]="busy" (click)="deleting = true">Excluir modelo</button>
+      }
+    }
+  </div>
+}
+@if (naming) {
+  <form class="actions" (ngSubmit)="saveNew()">
+    <label><span class="field-label">Nome do modelo</span>
+      <input class="field-control" name="templateName" maxlength="80" [(ngModel)]="name"></label>
+    <button type="submit" class="secondary-button" [disabled]="busy || !message || !name.trim()">Salvar modelo</button>
+    <button type="button" class="text-button" (click)="naming = false">Cancelar</button>
+  </form>
+} @else if (message) {
+  <button type="button" class="text-button" [disabled]="busy" (click)="naming = true">Salvar como modelo</button>
+}

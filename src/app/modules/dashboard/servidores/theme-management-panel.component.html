@@ -122,6 +122,8 @@
     @if (mutationMessage) { <p class="success-message global-message">{{ mutationMessage }}</p> }
     @if (mutationError) { <p class="error-message global-message">{{ mutationError }}</p> }
 
+    <app-theme-schedule-card [guildId]="guildId" [themes]="themes" [activeThemeId]="activeThemeId"></app-theme-schedule-card>
+
     <section class="workspace">
       <aside class="card catalog-card">
         <div class="card-heading">

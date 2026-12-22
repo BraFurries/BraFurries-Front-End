@@ -1,0 +1,67 @@
+@if (automation; as data) {
+  <section class="card">
+    <h3>Mensagens agendadas</h3>
+    @if (data.schedules.length) {
+      <ul class="item-list">
+        @for (schedule of data.schedules; track schedule.id) {
+          <li>
+            <div class="item-text">
+              <strong>{{ schedule.name }}</strong>
+              <small># {{ schedule.channelName }} · {{ when(schedule) }}</small>
+              @if (schedule.nextRunAt) { <small>Próximo envio: {{ format(schedule.nextRunAt) }}</small> }
+              @if (schedule.ownerName) { <small>Em nome de {{ schedule.ownerName }}</small> }
+              @if (schedule.problem) { <small class="problem">{{ schedule.problem }}</small> }
+            </div>
+            <span class="tag" [class.ok]="schedule.status === 'ACTIVE'" [class.attention]="schedule.status === 'PAUSED'">{{ scheduleStatus(schedule) }}</span>
+            <div class="actions">
+              @if (confirming?.id === schedule.id) {
+                <button type="button" [class]="confirming?.action === 'delete' ? 'danger-button' : 'primary-button'" [disabled]="busy" (click)="confirm(schedule)">
+                  {{ confirming?.action === 'delete' ? 'Confirmar exclusão' : 'Confirmar envio' }}</button>
+                <button type="button" class="text-button" (click)="confirming = null">Cancelar</button>
+              } @else {
+                @if (schedule.status !== 'COMPLETED') {
+                  <button type="button" class="text-button" [disabled]="busy" (click)="toggle(schedule)">{{ schedule.status === 'ACTIVE' ? 'Pausar' : 'Retomar' }}</button>
+                  <button type="button" class="text-button" [disabled]="busy" (click)="confirming = { id: schedule.id, action: 'send' }">Enviar agora</button>
+                }
+                <button type="button" class="text-button" [disabled]="busy" (click)="edit.emit(schedule)">{{ schedule.status === 'COMPLETED' ? 'Reagendar' : 'Editar' }}</button>
+                <button type="button" class="text-button" [disabled]="busy" (click)="confirming = { id: schedule.id, action: 'delete' }">Excluir</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="help">Nenhuma mensagem agendada. Escreva uma mensagem e use Agendar.</p>
+    }
+  </section>
+
+  <section class="card">
+    <h3>Mensagens enviadas</h3>
+    <form class="actions" (ngSubmit)="openLink()">
+      <label class="link-field"><span class="field-label">Editar pelo link da mensagem</span>
+        <input class="field-control" name="messageLink" placeholder="https://discord.com/channels/…" [(ngModel)]="link"></label>
+      <button type="submit" class="secondary-button" [disabled]="busy || !link.trim()">Abrir</button>
+    </form>
+    @if (linkError) { <p class="error-message" role="alert">{{ linkError }}</p> }
+    @if (data.deliveries.length) {
+      <ul class="item-list">
+        @for (delivery of data.deliveries; track delivery.id) {
+          <li>
+            <div class="item-text">
+              <strong>{{ delivery.label || 'Mensagem avulsa' }}</strong>
+              <small>{{ format(delivery.createdAt) }}{{ delivery.actorName ? ' · ' + delivery.actorName : '' }}{{ delivery.scheduled ? ' · agendada' : '' }}</small>
+              @if (delivery.problem) { <small class="problem">{{ delivery.problem }}</small> }
+            </div>
+            <span class="tag" [class.ok]="delivery.status === 'SENT'" [class.attention]="delivery.status !== 'SENT' && delivery.status !== 'SENDING'">{{ deliveryStatus(delivery) }}</span>
+            @if (delivery.channelId && delivery.messageId) {
+              <div class="actions">
+                <a class="text-button" [href]="url(delivery)" target="_blank" rel="noopener noreferrer">Ver no Discord</a>
+                <button type="button" class="text-button" [disabled]="busy" (click)="openSent.emit({ channelId: delivery.channelId, messageId: delivery.messageId })">Editar</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

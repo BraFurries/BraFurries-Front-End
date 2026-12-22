@@ -3,8 +3,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { of, Subject, throwError } from 'rxjs';
 
+import { GuildMessagesService, MessageAutomation, MessageSchedule } from '../../../core/services/guild-messages.service';
 import { GuildWebhooksService, GuildWebhooksState, WebhookDelivery } from '../../../core/services/guild-webhooks.service';
 import { renderDiscordMarkdown } from './discord-markdown';
+import { MessageAutomationListComponent } from './message-automation-list.component';
+import { MessageScheduleFormComponent } from './message-schedule-form.component';
+import { MessageTemplatesComponent } from './message-templates.component';
 import { WebhookMessagePreviewComponent } from './webhook-message-preview.component';
 import { WebhooksPanelComponent } from './webhooks-panel.component';
 
@@ -12,6 +16,28 @@ describe('WebhooksPanelComponent', () => {
   let fixture: ComponentFixture<WebhooksPanelComponent>;
   let component: WebhooksPanelComponent;
   let service: jasmine.SpyObj<GuildWebhooksService>;
+  let messages: jasmine.SpyObj<GuildMessagesService>;
+
+  const stored = {
+    content: 'Bom dia', username: null, avatarUrl: null, allowMentions: false,
+    embeds: [{
+      title: 'Evento', description: null, url: null, color: 1, timestamp: '2020-01-01T00:00:00Z', authorName: null,
+      authorUrl: null, authorIconUrl: null, footerText: null, footerIconUrl: null, thumbnailUrl: null, imageUrl: null, fields: []
+    }]
+  } as any;
+  const schedule: MessageSchedule = {
+    id: 5, name: 'Semanal', webhookId: '901', channelName: 'geral', message: stored, recurrence: 'WEEKLY', localDate: null,
+    localTime: '10:00', weekdays: [1], dayOfMonth: null, status: 'ACTIVE', nextRunAt: '2026-12-28T13:00:00Z',
+    problem: null, ownerName: 'Ana'
+  };
+  const automation: MessageAutomation = {
+    templates: [{ id: 3, name: 'Aviso', message: stored, updatedAt: '2026-12-22T00:00:00Z' }],
+    schedules: [schedule],
+    deliveries: [{
+      id: 9, label: null, scheduled: false, channelId: '777', messageId: '888', status: 'SENT', problem: null,
+      createdAt: '2026-12-22T13:00:00Z', actorName: 'Ana'
+    }]
+  };
 
   const state: GuildWebhooksState = {
     guildId: '123',
@@ -29,10 +55,16 @@ describe('WebhooksPanelComponent', () => {
   beforeEach(async () => {
     service = jasmine.createSpyObj<GuildWebhooksService>('GuildWebhooksService', ['list', 'create', 'delete', 'send']);
     service.list.and.callFake(() => of(structuredClone(state)));
+    messages = jasmine.createSpyObj<GuildMessagesService>('GuildMessagesService',
+      ['overview', 'saveTemplate', 'deleteTemplate', 'saveSchedule', 'changeSchedule', 'deleteSchedule', 'readSent', 'editSent']);
+    messages.overview.and.callFake(() => of(structuredClone(automation)));
     await TestBed.configureTestingModule({
-      declarations: [WebhooksPanelComponent, WebhookMessagePreviewComponent],
+      declarations: [
+        WebhooksPanelComponent, WebhookMessagePreviewComponent, MessageTemplatesComponent,
+        MessageScheduleFormComponent, MessageAutomationListComponent
+      ],
       imports: [CommonModule, FormsModule],
-      providers: [{ provide: GuildWebhooksService, useValue: service }]
+      providers: [{ provide: GuildWebhooksService, useValue: service }, { provide: GuildMessagesService, useValue: messages }]
     }).compileComponents();
     fixture = TestBed.createComponent(WebhooksPanelComponent);
     component = fixture.componentInstance;
@@ -133,6 +165,68 @@ describe('WebhooksPanelComponent', () => {
     expect(preview.querySelector('.text img')).toBeNull();
     expect(preview.querySelector('.embed-title')?.textContent).toBe('Título');
     expect(preview.querySelectorAll('.fields > div').length).toBe(1);
+  });
+
+  it('fills the draft from a template and sends the current time instead of the stored one', () => {
+    service.send.and.returnValue(of({ webhookId: '900', channelId: '777', messageId: '1' }));
+    open();
+    component.useTemplate(component.automation!.templates[0]);
+    expect(component.dirty).toBeTrue();
+    expect(component.message.embeds[0].description).toBe('');
+    component.send();
+    const sent = service.send.calls.mostRecent().args[2];
+    expect(sent.content).toBe('Bom dia');
+    expect(Date.parse(sent.embeds[0].timestamp!)).toBeGreaterThan(Date.parse('2026-01-01T00:00:00Z'));
+    expect(messages.overview).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks before replacing what is being written', () => {
+    const root = open();
+    component.message.content = 'Rascunho';
+    component.useTemplate(component.automation!.templates[0]);
+    expect(component.message.content).toBe('Rascunho');
+    fixture.detectChanges();
+    (root.querySelector('[role=alertdialog] .danger-button') as HTMLButtonElement).click();
+    expect(component.message.content).toBe('Bom dia');
+  });
+
+  it('edits a schedule with its own webhook and saves message and timing together', () => {
+    messages.saveSchedule.and.returnValue(of(schedule));
+    open();
+    component.editSchedule(component.automation!.schedules[0]);
+    fixture.detectChanges();
+    expect(component.selectedId).toBe('901');
+    expect(component.dirty).toBeFalse();
+    fixture.nativeElement.querySelector('.schedule-form button[type=submit]').click();
+    const [guildId, id, request] = messages.saveSchedule.calls.mostRecent().args;
+    expect([guildId, id, request.webhookId, request.recurrence, request.message.content]).toEqual(['123', 5, '901', 'WEEKLY', 'Bom dia']);
+    expect(component.success).toContain('28/12/2026, 10:00');
+    expect(component.editingSchedule).toBeUndefined();
+  });
+
+  it('edits a published message keeping its date and never sending a new one', () => {
+    const sent = { webhookId: '900', channelId: '777', channelName: 'anuncios', messageId: '888', authorName: 'Raposa', content: 'Oi', embeds: stored.embeds };
+    messages.readSent.and.returnValue(of(sent));
+    messages.editSent.and.returnValue(of(sent));
+    const root = open();
+    component.openSent({ channelId: '777', messageId: '888' });
+    fixture.detectChanges();
+    expect(root.querySelector('.composer')?.textContent).toContain('Editar mensagem em #anuncios');
+    expect((root.querySelector('.send') as HTMLButtonElement).disabled).toBeTrue();
+    component.message.content = 'Olá';
+    component.saveSent();
+    const request = messages.editSent.calls.mostRecent().args[3];
+    expect(request.content).toBe('Olá');
+    expect(request.embeds[0].timestamp).toBe('2020-01-01T00:00:00Z');
+    expect(service.send).not.toHaveBeenCalled();
+  });
+
+  it('keeps webhooks usable when templates and schedules cannot be loaded', () => {
+    messages.overview.and.returnValue(throwError(() => ({ status: 404 })));
+    const root = open();
+    expect(root.querySelector('.send')).not.toBeNull();
+    expect(root.textContent).toContain('Não foi possível carregar modelos e agendamentos.');
+    expect(root.querySelector('app-message-templates')).toBeNull();
   });
 
   it('keeps code literal and only links http addresses', () => {
