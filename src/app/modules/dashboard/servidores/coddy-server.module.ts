@@ -16,6 +16,7 @@ import { OperationModalComponent } from './operation-modal.component';
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PartnerPostingComponent } from './partner-posting.component';
 import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
+import { RafflesPanelComponent } from './raffles-panel.component';
 import { RoleSelectionComponent } from './role-selection.component';
 import { ServidoresComponent } from './servidores.component';
 import { TemporaryRolesPanelComponent } from './temporary-roles-panel.component';
@@ -50,6 +51,7 @@ const COMPONENTS = [
   MessageAutomationListComponent,
   ThemeScheduleCardComponent,
   OperationModalComponent,
+  RafflesPanelComponent,
   EconomyPanelComponent,
   EconomyStoreComponent,
   EconomyBalancesComponent,

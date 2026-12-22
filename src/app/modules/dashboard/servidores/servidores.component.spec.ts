@@ -245,7 +245,7 @@ describe('ServidoresComponent', () => {
     const priorityOrder: Array<(typeof component.sections)[number]['id']> = [
       'overview',
       'moderation-access', 'portaria', 'logs', 'incidents', 'backups',
-      'cargos-automaticos', 'leveling', 'vip', 'economy', 'cargos-temporarios',
+      'cargos-automaticos', 'leveling', 'vip', 'economy', 'raffles', 'cargos-temporarios',
       'bump', 'ai', 'partners',
       'tools', 'webhooks', 'themes', 'channels',
       'tickets'
