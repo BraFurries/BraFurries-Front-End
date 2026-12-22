@@ -149,6 +149,10 @@ export interface AdminCanonicalMetrics {
     commandCoverageComplete: boolean;
     previousCommandsExecuted: number | null;
     commandsGrowthPercent: number | null;
+    /** Unexpected command failures (incidents); null before tracking started. */
+    commandsFailed?: number | null;
+    failureCoverageComplete?: boolean;
+    failurePercent?: number | null;
   };
   dailySnapshots: {
     date: string;
@@ -158,8 +162,16 @@ export interface AdminCanonicalMetrics {
     activeServers: number | null;
     sampledAt: string | null;
   }[];
-  commandUsage: { date: string; executions: number | null }[];
+  commandUsage: { date: string; executions: number | null; failures?: number | null }[];
   topCommands: { command: string; executions: number }[];
+  failureTrackingSince?: string | null;
+  topFailures?: {
+    command: string;
+    failures: number;
+    affectedMembers: number;
+    executions: number | null;
+    failurePercent: number | null;
+  }[];
 }
 
 export interface AdminMetrics {

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AdminService } from '../../../../../core/services/admin.service';
@@ -43,7 +44,7 @@ describe('AdminMetricsComponent: canonical analytics', () => {
     };
     service.getMetrics.and.returnValue(of(report));
     await TestBed.configureTestingModule({
-      imports:[CommonModule,FormsModule],
+      imports:[CommonModule,FormsModule,RouterModule.forRoot([])],
       declarations:[AdminMetricsComponent,AdminMetricLineChartComponent],
       providers:[{provide:AdminService,useValue:service}]
     }).compileComponents();
@@ -158,5 +159,38 @@ describe('AdminMetricsComponent: canonical analytics', () => {
     expect(text).toContain('Sem base histórica comparável');
     expect(fixture.componentInstance.charts.members.count).toBe(0);
     fixture.destroy();
+  });
+  it('shows failures only where tracked, the failure rate and the commands that fail the most', () => {
+    report.summary.commandsFailed=3;
+    report.summary.failureCoverageComplete=false;
+    report.summary.failurePercent=20;
+    report.failureTrackingSince='2026-11-02';
+    report.commandUsage=[
+      {date:'2026-11-01',executions:5,failures:null},
+      {date:'2026-11-02',executions:0,failures:1},
+      {date:'2026-11-03',executions:7,failures:2}
+    ];
+    report.topFailures=[{command:'eventos',failures:3,affectedMembers:2,executions:7,failurePercent:30}];
+    const fixture=TestBed.createComponent(AdminMetricsComponent);
+    fixture.detectChanges();
+    const text=fixture.nativeElement.textContent as string;
+    expect(fixture.componentInstance.charts.failures.count).toBe(2);
+    expect(text).toContain('Falhas de comandos por dia');
+    expect(text).toContain('20% das execuções');
+    expect(text).toContain('Falhas registradas a partir de 02/11/2026');
+    expect(text).toContain('/eventos');
+    expect(text).toContain('3 falhas');
+    expect(text).toContain('2 membros · 30% de falha');
+    const link=fixture.nativeElement.querySelector('a[href="/painel/admin/bot-coddy/incidentes"]');
+    expect(link).not.toBeNull();
+  });
+
+  it('reads older API responses without failure fields', () => {
+    const fixture=TestBed.createComponent(AdminMetricsComponent);
+    fixture.detectChanges();
+    const text=fixture.nativeElement.textContent as string;
+    expect(fixture.componentInstance.charts.failures.count).toBe(0);
+    expect(text).toContain('O registro de falhas ainda não cobre este período.');
+    expect(text).toContain('Nenhuma falha inesperada registrada neste período.');
   });
 });
