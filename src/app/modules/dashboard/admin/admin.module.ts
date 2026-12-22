@@ -23,6 +23,7 @@ import { AdminUserProfileComponent } from './pages/usuarios/perfil/perfil-usuari
 import { AdminUserCommunityContextComponent } from './pages/usuarios/perfil/perfil-usuario-contexto.component';
 import { AdminOverviewComponent } from './pages/visao-geral/visao-geral.component';
 import { AdminCoddyPresenceComponent } from './pages/presenca-coddy/coddy-presence.component';
+import { AdminCoddyIncidentsComponent } from './pages/incidentes-coddy/coddy-incidents.component';
 
 @NgModule({
   declarations: [
@@ -33,6 +34,7 @@ import { AdminCoddyPresenceComponent } from './pages/presenca-coddy/coddy-presen
     AdminStorageComponent,
     AdminOverviewComponent,
     AdminCoddyPresenceComponent,
+    AdminCoddyIncidentsComponent,
     AdminUsersComponent,
     AdminUserProfileComponent,
     AdminUserCommunityContextComponent,

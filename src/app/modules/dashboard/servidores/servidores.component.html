@@ -1237,6 +1237,8 @@
             (dirtyChange)="economyDirty = $event"
             (savingChange)="economySaving = $event"
           ></app-economy-panel>
+        } @else if (activeSection === 'incidents') {
+          <app-guild-incidents-panel [guildId]="selectedServerId"></app-guild-incidents-panel>
         } @else if (activeSection === 'tickets') {
           <section class="state-card compact">
             <div class="text-4xl">{{ activeSectionDetails?.icon }}</div>

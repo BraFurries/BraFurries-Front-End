@@ -8,7 +8,7 @@ import { PartnerDiscordService } from '../../../core/services/partner-discord.se
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
 
-type ServerSection = 'partners' | 'overview' | 'vip' | 'channels' | 'ai' | 'bump' | 'portaria' | 'moderation-access' | 'backups' | 'themes' | 'cargos-automaticos' | 'cargos-temporarios' | 'tools' | 'logs' | 'leveling' | 'economy' | 'tickets' | 'webhooks';
+type ServerSection = 'partners' | 'overview' | 'vip' | 'channels' | 'ai' | 'bump' | 'portaria' | 'moderation-access' | 'backups' | 'themes' | 'cargos-automaticos' | 'cargos-temporarios' | 'tools' | 'logs' | 'leveling' | 'economy' | 'tickets' | 'webhooks' | 'incidents';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 type BumpCard = 'processing' | 'warning' | 'individual' | 'monthly';
 interface ServerSectionLink { id: ServerSection; label: string; icon: string; status?: 'coming-soon'; group?: string; }
@@ -45,6 +45,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'moderation-access', label: 'Moderação & Acesso', icon: '🛡️', group: 'Proteção' },
     { id: 'portaria', label: 'Portaria', icon: '🚪', group: 'Proteção' },
     { id: 'logs', label: 'Logs', icon: '📜', group: 'Proteção' },
+    { id: 'incidents', label: 'Erros do Coddy', icon: '🚨', group: 'Proteção' },
     { id: 'backups', label: 'Backups', icon: '💾', group: 'Proteção' },
 
     // Membros, reconhecimento e atividade.

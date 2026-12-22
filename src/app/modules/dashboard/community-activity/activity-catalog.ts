@@ -142,7 +142,11 @@ export const ACTIVITY_TEXTS: Record<string, ActivityText> = {
   ECONOMY_STORE_ITEM_CREATED: ({ actor, target }) => `${actor} adicionou ${on(target, 'um item')} à loja`,
   ECONOMY_STORE_ITEM_UPDATED: ({ actor, target }) => `${actor} editou ${on(target, 'um item')} da loja`,
   ECONOMY_STORE_ITEM_ARCHIVED: ({ actor, target }) => `${actor} removeu ${on(target, 'um item')} da loja`,
-  ECONOMY_BALANCE_ADJUSTED: ({ actor, target }) => `${actor} ajustou o saldo de ${on(target, 'um membro')}`
+  ECONOMY_BALANCE_ADJUSTED: ({ actor, target }) => `${actor} ajustou o saldo de ${on(target, 'um membro')}`,
+
+  // Incidentes do Coddy (tratados pela equipe da BraFurries)
+  COMMAND_INCIDENTS_STATUS_CHANGED: ({ actor, target }) => `${actor} atualizou a situação d${on(target, 'e um erro do Coddy')}`,
+  COMMAND_INCIDENT_NOTIFICATION_REQUESTED: ({ actor, target }) => `${actor} pediu ao Coddy para avisar quem foi afetado pel${on(target, 'o erro')}`
 };
 
 function capitalize(text: string): string {
