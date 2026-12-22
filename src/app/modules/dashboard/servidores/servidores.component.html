@@ -1279,6 +1279,13 @@
             (dirtyChange)="formsDirty = $event"
             (savingChange)="formsSaving = $event"
           ></app-guild-forms-panel>
+        } @else if (activeSection === 'automations') {
+          <app-automations-panel
+            [guildId]="selectedServerId"
+            [resources]="resources"
+            (dirtyChange)="automationsDirty = $event"
+            (savingChange)="automationsSaving = $event"
+          ></app-automations-panel>
         } @else if (activeSection === 'incidents') {
           <app-guild-incidents-panel [guildId]="selectedServerId"></app-guild-incidents-panel>
         } @else if (activeSection === 'tickets') {

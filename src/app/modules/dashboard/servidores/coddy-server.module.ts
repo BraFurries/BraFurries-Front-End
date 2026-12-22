@@ -8,6 +8,7 @@ import { BackupManagementPanelComponent } from './backup-management-panel.compon
 import { EconomyBalancesComponent } from './economy/economy-balances.component';
 import { EconomyPanelComponent } from './economy/economy-panel.component';
 import { EconomyStoreComponent } from './economy/economy-store.component';
+import { AutomationsPanelComponent } from './automations/automations-panel.component';
 import { GuildIncidentsPanelComponent } from './incidents/guild-incidents-panel.component';
 import { GuildFormEditorComponent } from './guild-form-editor.component';
 import { GuildFormResponsesComponent } from './guild-form-responses.component';
@@ -61,7 +62,8 @@ const COMPONENTS = [
   EconomyPanelComponent,
   EconomyStoreComponent,
   EconomyBalancesComponent,
-  GuildIncidentsPanelComponent
+  GuildIncidentsPanelComponent,
+  AutomationsPanelComponent
 ];
 
 @NgModule({

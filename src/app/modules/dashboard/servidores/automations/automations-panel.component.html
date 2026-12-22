@@ -1,0 +1,113 @@
+<section class="mt-5 grid gap-5">
+  @if (loading) {
+    <div class="state" role="status"><p>Carregando as automações…</p></div>
+  } @else if (!draft) {
+    <div class="state">
+      <div class="text-4xl" aria-hidden="true">🧵</div>
+      <p>{{ error || 'Não foi possível carregar as automações.' }}</p>
+      <button type="button" class="secondary-button" (click)="load()">Tentar novamente</button>
+    </div>
+  } @else {
+    <div class="card">
+      <label class="flex items-start gap-3">
+        <input type="checkbox" class="mt-1 h-5 w-5 accent-braPurple" [(ngModel)]="draft.threads.hashtagMentions.enabled" (ngModelChange)="changed()" />
+        <span>
+          <span class="field-label">Mencionar cargos por palavra em tópicos</span>
+          <span class="help block">Quando o autor de um tópico escreve uma palavra da lista (como <code>#arte</code>), o Coddy menciona o cargo ligado a ela.</span>
+        </span>
+      </label>
+
+      @if (draft.threads.hashtagMentions.enabled) {
+        <div class="mt-5 grid gap-5 lg:grid-cols-2">
+          <fieldset>
+            <legend class="field-label">Em quais canais ou fóruns</legend>
+            <div class="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-gray-200 p-2">
+              @for (channel of threadChannels; track channel.id) {
+                <label class="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-gray-50">
+                  <input type="checkbox" class="accent-braPurple" [checked]="draft.threads.hashtagMentions.channelIds.includes(channel.id)"
+                    (change)="toggleChannel(draft.threads.hashtagMentions.channelIds, channel.id)" />
+                  {{ channel.type === 'forum' ? '💬' : '#' }} {{ channel.name }}
+                </label>
+              } @empty { <p class="help">Nenhum canal com tópicos encontrado.</p> }
+            </div>
+          </fieldset>
+          <div class="grid content-start gap-4">
+            <label><span class="field-label">Só para autores com o cargo (opcional)</span>
+              <select class="field-control" [(ngModel)]="draft.threads.hashtagMentions.authorRoleId" (ngModelChange)="changed()">
+                <option [ngValue]="null">Qualquer autor</option>
+                @for (role of roles; track role.id) { <option [ngValue]="role.id">&#64;{{ role.name }}</option> }
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <p class="field-label">Palavras e cargos</p>
+          <ul class="mt-2 space-y-2">
+            @for (mapping of draft.threads.hashtagMentions.mappings; track mapping.hashtag; let i = $index) {
+              <li class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-3 py-2 text-sm">
+                <span><code class="font-bold">{{ mapping.hashtag }}</code> → &#64;{{ roleName(mapping.roleId) }}</span>
+                <button type="button" class="text-sm font-bold text-red-700" (click)="removeMapping(i)" [attr.aria-label]="'Remover ' + mapping.hashtag">Remover</button>
+              </li>
+            } @empty { <li class="help">Nenhuma palavra ainda.</li> }
+          </ul>
+          <div class="mt-3 flex flex-wrap items-end gap-2">
+            <label class="min-w-40 flex-1"><span class="field-label">Palavra</span>
+              <input class="field-control" maxlength="50" placeholder="#arte" [(ngModel)]="newWord" (keydown.enter)="addMapping()" /></label>
+            <label class="min-w-40 flex-1"><span class="field-label">Cargo mencionado</span>
+              <select class="field-control" [(ngModel)]="newRoleId">
+                <option value="">Escolha…</option>
+                @for (role of roles; track role.id) { <option [value]="role.id">&#64;{{ role.name }}</option> }
+              </select></label>
+            <button type="button" class="secondary-button" [disabled]="!newWord.trim() || !newRoleId" (click)="addMapping()">Adicionar</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <label class="flex items-start gap-3">
+        <input type="checkbox" class="mt-1 h-5 w-5 accent-braPurple" [(ngModel)]="draft.threads.threadOwnerOnly.enabled" (ngModelChange)="changed()" />
+        <span>
+          <span class="field-label">Só o autor posta no próprio tópico</span>
+          <span class="help block">Nos fóruns escolhidos, o Coddy apaga mensagens de quem não criou o tópico e avisa a pessoa por mensagem direta. Bom para galerias e portfólios.</span>
+        </span>
+      </label>
+      @if (draft.threads.threadOwnerOnly.enabled) {
+        <div class="mt-4 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-gray-200 p-2">
+          @for (channel of threadChannels; track channel.id) {
+            <label class="flex items-center gap-2 rounded-lg px-2 py-1 text-sm hover:bg-gray-50">
+              <input type="checkbox" class="accent-braPurple" [checked]="draft.threads.threadOwnerOnly.forumChannelIds.includes(channel.id)"
+                (change)="toggleChannel(draft.threads.threadOwnerOnly.forumChannelIds, channel.id)" />
+              {{ channel.type === 'forum' ? '💬' : '#' }} {{ channel.name }}
+            </label>
+          } @empty { <p class="help">Nenhum fórum encontrado.</p> }
+        </div>
+      }
+    </div>
+
+    <div class="card">
+      <label><span class="field-label">Mensagem de aniversário</span>
+        <textarea class="field-control" rows="3" maxlength="1000" [placeholder]="defaultBirthday"
+          [(ngModel)]="draft.birthday" (ngModelChange)="changed()"></textarea></label>
+      <p class="help">Use <code>{{ '{' }}users{{ '}' }}</code> onde os nomes devem aparecer. Em branco, o Coddy usa a mensagem padrão. O canal fica em <strong>Canais</strong>.</p>
+      <p class="mt-3 rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-700"><span class="font-bold">Prévia:</span> {{ birthdayPreview }}</p>
+    </div>
+
+    @if (dirty || saveMessage || error) {
+      <div class="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white/95 p-4 shadow-lg backdrop-blur">
+        <div>
+          @if (error || validationError) { <p class="error-message" role="alert">{{ error || validationError }}</p> }
+          @else if (saveMessage) { <p class="success-message" role="status">{{ saveMessage }}</p> }
+          @else { <p class="help">Alterações não salvas.</p> }
+        </div>
+        @if (dirty) {
+          <div class="flex gap-2">
+            <button type="button" class="secondary-button" [disabled]="saving" (click)="reset()">Descartar</button>
+            <button type="button" class="primary-button" [disabled]="!canSave" (click)="save()">{{ saving ? 'Salvando…' : 'Salvar' }}</button>
+          </div>
+        }
+      </div>
+    }
+  }
+</section>
