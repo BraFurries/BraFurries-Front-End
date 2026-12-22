@@ -1224,11 +1224,18 @@
             (dirtyChange)="xpDirty = $event"
             (savingChange)="xpSaving = $event"
           ></app-xp-leveling-panel>
-        } @else if (activeSection === 'economy' || activeSection === 'tickets') {
+        } @else if (activeSection === 'economy') {
+          <app-economy-panel
+            [guildId]="selectedServerId"
+            [resources]="resources"
+            (dirtyChange)="economyDirty = $event"
+            (savingChange)="economySaving = $event"
+          ></app-economy-panel>
+        } @else if (activeSection === 'tickets') {
           <section class="state-card compact">
             <div class="text-4xl">{{ activeSectionDetails?.icon }}</div>
             <span class="coming-soon">Em breve</span><h3>{{ activeSectionDetails?.label }}</h3>
-            <p>{{ activeSection === 'economy' ? 'Configurações de moeda, ganhos, recompensas e recursos econômicos serão gerenciadas aqui.' : 'Configurações de atendimento, categorias e fluxos de tickets serão gerenciadas aqui.' }}</p>
+            <p>Configurações de atendimento, categorias e fluxos de tickets serão gerenciadas aqui.</p>
           </section>
         }
         @if (saveState === "saving") {

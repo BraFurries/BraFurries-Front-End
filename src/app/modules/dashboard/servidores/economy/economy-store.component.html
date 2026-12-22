@@ -1,0 +1,131 @@
+<div class="grid gap-5">
+  <div class="card flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="eyebrow">Loja da comunidade</p>
+      <h3>{{ items.length }} {{ items.length === 1 ? 'item' : 'itens' }}</h3>
+      <p class="help">Membros compram com <code>/eco comprar</code> e usam serviços pelo <code>/eco inventario</code>.</p>
+    </div>
+    <button type="button" class="primary-button" (click)="newItem()" [disabled]="saving">+ Novo item</button>
+  </div>
+
+  @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+  @if (message) { <p class="success-message" role="status">{{ message }}</p> }
+
+  @if (form) {
+    <form class="card grid gap-4" (ngSubmit)="save()" aria-label="Item da loja">
+      <h3>{{ form.id == null ? 'Novo item' : 'Editar item' }}</h3>
+
+      @if (form.id == null) {
+        <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Tipo do item">
+          <label class="flex cursor-pointer gap-3 rounded-2xl border p-4" [class.border-braPurple]="form.kind === 'ITEM'">
+            <input type="radio" name="kind" value="ITEM" class="mt-1 accent-braPurple" [(ngModel)]="form.kind" (ngModelChange)="formChanged()" />
+            <span><span class="field-label">Item</span><span class="help block !mt-0">Colecionável ou recompensa entregue pela equipe.</span></span>
+          </label>
+          <label class="flex cursor-pointer gap-3 rounded-2xl border p-4" [class.border-braPurple]="form.kind === 'TEMPORARY_ROLE'">
+            <input type="radio" name="kind" value="TEMPORARY_ROLE" class="mt-1 accent-braPurple" [(ngModel)]="form.kind" (ngModelChange)="formChanged()" />
+            <span><span class="field-label">Cargo temporário</span><span class="help block !mt-0">O Coddy dá o cargo ao usar e remove no fim do prazo.</span></span>
+          </label>
+        </div>
+      } @else if (form.kind === 'LEGACY_SERVICE') {
+        <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Serviço antigo com comportamento próprio no Coddy: aqui dá para mudar só nome, preço, descrição, imagem e se está à venda.</p>
+      }
+
+      <div class="grid gap-4 sm:grid-cols-[1fr_12rem]">
+        <label><span class="field-label">Nome</span>
+          <input class="field-control" name="name" maxlength="50" required [(ngModel)]="form.name" (ngModelChange)="formChanged()" /></label>
+        <label><span class="field-label">Preço</span>
+          <input class="field-control" name="price" type="number" min="1" required [(ngModel)]="form.price" (ngModelChange)="formChanged()" /></label>
+      </div>
+      <label><span class="field-label">Descrição <span class="font-normal text-gray-400">(opcional)</span></span>
+        <textarea class="field-control" name="description" rows="2" maxlength="200" [(ngModel)]="form.description" (ngModelChange)="formChanged()"></textarea></label>
+      <label><span class="field-label">Imagem <span class="font-normal text-gray-400">(link https, opcional)</span></span>
+        <input class="field-control" name="imageUrl" type="url" maxlength="256" placeholder="https://" [(ngModel)]="form.imageUrl" (ngModelChange)="formChanged()" /></label>
+
+      @if (form.kind === 'ITEM') {
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="flex items-center gap-2 text-sm font-bold">
+              <input type="checkbox" name="limitedStock" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.limitedStock" (ngModelChange)="formChanged()" />
+              Estoque limitado
+            </label>
+            @if (form.limitedStock) {
+              <input class="field-control" name="stockTotal" type="number" min="1" aria-label="Quantidade total" [(ngModel)]="form.stockTotal" (ngModelChange)="formChanged()" />
+            }
+          </div>
+          <label class="flex items-center gap-2 self-start text-sm font-bold">
+            <input type="checkbox" name="allowMultiple" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.allowMultiple" (ngModelChange)="formChanged()" />
+            Cada membro pode comprar mais de um
+          </label>
+        </div>
+      } @else if (form.kind === 'TEMPORARY_ROLE') {
+        @if (!canManageRoles) {
+          <p class="error-message">O Coddy precisa da permissão Gerenciar Cargos para vender cargos.</p>
+        }
+        <div class="grid gap-4 sm:grid-cols-[1fr_7rem_9rem]">
+          <label><span class="field-label">Cargo</span>
+            <select class="field-control" name="roleId" [(ngModel)]="form.roleId" (ngModelChange)="formChanged()">
+              <option value="">Escolha um cargo</option>
+              @for (role of sellableRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }
+            </select></label>
+          <label><span class="field-label">Duração</span>
+            <input class="field-control" name="durationValue" type="number" min="1" [(ngModel)]="form.durationValue" (ngModelChange)="formChanged()" /></label>
+          <label><span class="field-label">&nbsp;</span>
+            <select class="field-control" name="durationUnit" aria-label="Unidade da duração" [(ngModel)]="form.durationUnit" (ngModelChange)="formChanged()">
+              <option value="minutes">minutos</option><option value="hours">horas</option><option value="days">dias</option>
+            </select></label>
+        </div>
+        <p class="help !mt-0">Só aparecem cargos que o Coddy consegue dar, sem permissões administrativas e abaixo do seu cargo mais alto. Comprar de novo soma o prazo.</p>
+      }
+
+      <label class="flex items-center gap-2 text-sm font-bold">
+        <input type="checkbox" name="active" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.active" (ngModelChange)="formChanged()" />
+        À venda
+      </label>
+
+      @if (formError) { <p class="error-message" role="alert">{{ formError }}</p> }
+      <div class="flex justify-end gap-2">
+        <button type="button" class="secondary-button" [disabled]="saving" (click)="cancel()">Cancelar</button>
+        <button type="submit" class="primary-button" [disabled]="saving">{{ saving ? 'Salvando…' : (form.id == null ? 'Adicionar à loja' : 'Salvar item') }}</button>
+      </div>
+    </form>
+  }
+
+  @if (loading) {
+    <div class="state" role="status"><p>Carregando a loja…</p></div>
+  } @else if (!items.length && !form) {
+    <div class="state">
+      <div class="text-4xl" aria-hidden="true">🛍️</div>
+      <p>A loja está vazia. Crie o primeiro item para os membros gastarem as {{ config?.currencyName || 'moedas' }}.</p>
+    </div>
+  } @else {
+    <ul class="grid gap-3 md:grid-cols-2">
+      @for (item of items; track item.id) {
+        <li class="card flex gap-4 !p-4" [class.opacity-60]="!item.active">
+          @if (item.imageUrl) {
+            <img [src]="item.imageUrl" alt="" class="h-16 w-16 flex-none rounded-xl object-cover" loading="lazy" />
+          } @else {
+            <span class="flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-braPurple/10 text-2xl" aria-hidden="true">{{ item.kind === 'ITEM' ? '🎁' : '⏳' }}</span>
+          }
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <strong class="truncate">{{ item.name }}</strong>
+              @if (!item.active) { <span class="badge bg-gray-200 text-gray-600">Pausado</span> }
+              @if (item.kind === 'TEMPORARY_ROLE') { <span class="badge bg-braCyan/15 text-braDark">Cargo · {{ duration(item.durationSeconds) }}</span> }
+              @if (item.kind === 'LEGACY_SERVICE') { <span class="badge bg-amber-100 text-amber-800">Serviço</span> }
+            </div>
+            <p class="mt-1 font-bold text-braPurple">{{ coins(item.price) }}</p>
+            <p class="help !mt-0 truncate">
+              @if (item.kind === 'TEMPORARY_ROLE') { {{ roleName(item.roleId) }} · }
+              {{ stock(item) }}@if (item.kind === 'ITEM') { · }{{ item.ownersCount }} {{ item.ownersCount === 1 ? 'membro tem' : 'membros têm' }}
+            </p>
+            <div class="mt-2 flex flex-wrap gap-2 text-xs">
+              <button type="button" class="secondary-button !px-3 !py-1.5 !text-xs" [disabled]="busyItemId === item.id" (click)="edit(item)">Editar</button>
+              <button type="button" class="secondary-button !px-3 !py-1.5 !text-xs" [disabled]="busyItemId === item.id" (click)="toggleActive(item)">{{ item.active ? 'Pausar' : 'Retomar' }}</button>
+              <button type="button" class="danger-button !px-3 !py-1.5 !text-xs" [disabled]="busyItemId === item.id" (click)="archive(item)">Remover</button>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>

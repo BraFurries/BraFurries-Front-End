@@ -5,6 +5,9 @@ import { RouterModule } from '@angular/router';
 
 import { AiConfigurationPanelComponent } from './ai-configuration-panel.component';
 import { BackupManagementPanelComponent } from './backup-management-panel.component';
+import { EconomyBalancesComponent } from './economy/economy-balances.component';
+import { EconomyPanelComponent } from './economy/economy-panel.component';
+import { EconomyStoreComponent } from './economy/economy-store.component';
 import { OperationModalComponent } from './operation-modal.component';
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PartnerPostingComponent } from './partner-posting.component';
@@ -33,7 +36,10 @@ const COMPONENTS = [
   PartnerDiscordPanelComponent,
   PartnerPostingComponent,
   RoleSelectionComponent,
-  OperationModalComponent
+  OperationModalComponent,
+  EconomyPanelComponent,
+  EconomyStoreComponent,
+  EconomyBalancesComponent
 ];
 
 @NgModule({
