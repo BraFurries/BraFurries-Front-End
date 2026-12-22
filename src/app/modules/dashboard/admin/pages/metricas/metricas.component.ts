@@ -20,10 +20,11 @@ export class AdminMetricsComponent implements OnInit, OnDestroy {
   private loadSequence = 0;
   private readonly destroy$ = new Subject<void>();
 
-  charts: Record<'members' | 'reach' | 'commands', MetricChart> = {
+  charts: Record<'members' | 'reach' | 'commands' | 'failures', MetricChart> = {
     members: this.emptyChart(),
     reach: this.emptyChart(),
-    commands: this.emptyChart()
+    commands: this.emptyChart(),
+    failures: this.emptyChart()
   };
 
   constructor(private readonly adminService: AdminService) {}
@@ -54,6 +55,9 @@ export class AdminMetricsComponent implements OnInit, OnDestroy {
           }))),
           commands: this.chart(report.commandUsage.map(p => ({
             date:p.date, value:p.executions
+          }))),
+          failures: this.chart(report.commandUsage.map(p => ({
+            date:p.date, value:p.failures ?? null
           })))
         };
         this.loading = false;
