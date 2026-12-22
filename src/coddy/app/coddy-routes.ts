@@ -13,6 +13,13 @@ export const coddyRoutes: Routes = [
   { path: 'docs', data: { layout: 'bare' },
     loadChildren: () => import('../../app/modules/home/pages/documentacao/documentacao-page.module')
       .then(m => m.DocumentacaoPageModule) },
+  { path: 'privacidade', data: { layout: 'app', doc: 'privacy' },
+    loadComponent: () => import('./pages/legal.component').then(m => m.CoddyLegalComponent) },
+  { path: 'termos', data: { layout: 'app', doc: 'terms' },
+    loadComponent: () => import('./pages/legal.component').then(m => m.CoddyLegalComponent) },
+  // Common English paths, as used in the Discord application settings.
+  { path: 'privacy', redirectTo: 'privacidade' },
+  { path: 'terms', redirectTo: 'termos' },
   { path: 'entrar', data: { layout: 'app' },
     loadComponent: () => import('./pages/login.component').then(m => m.CoddyLoginComponent) },
   { path: 'auth/retorno', data: { layout: 'app' },

@@ -29,6 +29,7 @@ const MESSAGES: Record<string, string> = {
         Usar minha conta BraFurries
       </button>
       <p class="mt-6 text-xs text-gray-500">O Coddy usa a mesma conta da BraFurries. Se você já entrou por lá, a segunda opção não pede login de novo.</p>
+      <p class="mt-3 text-xs text-gray-500">Ao entrar, você concorda com os <a href="/termos" class="font-bold text-braPurple">Termos de Uso</a> e a <a href="/privacidade" class="font-bold text-braPurple">Política de Privacidade</a>.</p>
     </section>
   `
 })
