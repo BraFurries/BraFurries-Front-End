@@ -1,0 +1,70 @@
+<section class="card">
+  <div class="heading">
+    <div>
+      <p class="eyebrow">Membros e engajamento</p>
+      <h2>Formulários</h2>
+      <p class="help">As pessoas respondem no Discord e a equipe lê e analisa aqui. A ficha de entrada continua na Portaria.</p>
+    </div>
+    @if (forms && !editing && !reading && !choosing) { <button type="button" class="primary-button" [disabled]="busy" (click)="choosing = true">Novo formulário</button> }
+  </div>
+  @if (loading) { <p class="help" role="status">Carregando formulários…</p> }
+  @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+  @if (success) { <p class="success" role="status">{{ success }}</p> }
+  @if (error && !forms) { <div><button type="button" class="secondary-button" (click)="load()">Tentar novamente</button></div> }
+  @if (choosing) {
+    <p class="field-label">Por onde começar?</p>
+    <div class="actions">
+      @for (template of templates; track template.id) {
+        <button type="button" class="secondary-button" (click)="edit(null, template)">{{ template.icon }} {{ template.label }}</button>
+      }
+      <button type="button" class="text-button" (click)="choosing = false">Cancelar</button>
+    </div>
+  }
+</section>
+
+@if (editing; as target) {
+  <app-guild-form-editor [guildId]="guildId" [resources]="resources" [form]="target.form" [template]="target.template" [busy]="busy"
+    (edited)="edited()" (save)="save($event)" (discard)="closeEditor()"></app-guild-form-editor>
+} @else if (reading) {
+  <app-guild-form-responses [guildId]="guildId" [form]="reading" (back)="closeResponses()"
+    (savingChange)="savingChange.emit($event)"></app-guild-form-responses>
+} @else if (forms) {
+  <section class="card">
+    <div class="heading">
+      <h3>Seus formulários</h3>
+      @if (forms.length) { <button type="button" class="text-button" [disabled]="busy || loading" (click)="load()">Atualizar</button> }
+    </div>
+    @if (forms.length) {
+      <ul class="item-list">
+        @for (form of forms; track form.id) {
+          <li>
+            <div class="item-text">
+              <strong>{{ form.title }}</strong>
+              <small># {{ form.channelName }} · {{ rules(form) }}</small>
+              <small>{{ form.responseCount }} {{ form.responseCount === 1 ? 'resposta' : 'respostas' }}{{ form.pendingCount ? ', ' + form.pendingCount + ' aguardando análise' : '' }}</small>
+              @if (form.problem) { <small class="problem">{{ form.problem }}</small> }
+            </div>
+            <span class="tag" [class.ok]="form.status === 'OPEN'">{{ status(form) }}</span>
+            <div class="actions">
+              @if (confirming?.id === form.id) {
+                <button type="button" class="danger-button" [disabled]="busy" (click)="confirm(form)">{{ confirming?.action === 'close' ? 'Encerrar formulário' : 'Excluir formulário e respostas da lista' }}</button>
+                <button type="button" class="text-button" (click)="confirming = null">Voltar</button>
+              } @else {
+                @if (form.responseCount) { <button type="button" class="secondary-button" [disabled]="busy" (click)="reading = form; success = ''">Ver respostas</button> }
+                @if (form.status !== 'OPEN' || form.problem) {
+                  <button type="button" class="text-button" [disabled]="busy || form.status === 'PUBLISHING'" (click)="publish(form)">{{ form.status === 'CLOSED' ? 'Reabrir' : form.status === 'OPEN' ? 'Publicar de novo' : 'Publicar' }}</button>
+                }
+                <button type="button" class="text-button" [disabled]="busy" (click)="edit(form)">Editar</button>
+                @if (form.status === 'OPEN') { <button type="button" class="text-button" [disabled]="busy" (click)="confirming = { id: form.id, action: 'close' }">Encerrar</button> }
+                <button type="button" class="text-button" [disabled]="busy" (click)="confirming = { id: form.id, action: 'delete' }">Excluir</button>
+                @if (form.messageId) { <a class="text-button" [href]="url(form)" target="_blank" rel="noopener noreferrer">Ver no Discord</a> }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="help">Nenhum formulário ainda.</p>
+    }
+  </section>
+}

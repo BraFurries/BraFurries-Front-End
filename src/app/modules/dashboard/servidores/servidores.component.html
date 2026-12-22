@@ -1244,6 +1244,13 @@
             (dirtyChange)="rafflesDirty = $event"
             (savingChange)="rafflesSaving = $event"
           ></app-raffles-panel>
+        } @else if (activeSection === 'forms') {
+          <app-guild-forms-panel class="mt-5"
+            [guildId]="selectedServerId"
+            [resources]="resources"
+            (dirtyChange)="formsDirty = $event"
+            (savingChange)="formsSaving = $event"
+          ></app-guild-forms-panel>
         } @else if (activeSection === 'incidents') {
           <app-guild-incidents-panel [guildId]="selectedServerId"></app-guild-incidents-panel>
         } @else if (activeSection === 'tickets') {
@@ -1271,7 +1278,7 @@
         @if (operationModal) {
           <app-operation-modal [state]="operationModal.state" [title]="operationModal.title" [message]="operationModal.message" [details]="operationModal.details" (close)="closeOperationModal()"></app-operation-modal>
         }
-        @if (pendingNavigation) { <section class="navigation-confirmation" role="dialog" aria-modal="true" aria-label="Alterações não salvas"><h3>Você possui alterações não salvas.</h3><p>Escolha continuar editando ou descartar as alterações antes de navegar.</p><div><button type="button" class="secondary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || rafflesSaving || webhooksSaving || backupSaving" (click)="continueEditing()">Continuar editando</button><button type="button" class="primary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || rafflesSaving || webhooksSaving || backupSaving" (click)="discardAndNavigate()">Descartar alterações</button></div></section> }
+        @if (pendingNavigation) { <section class="navigation-confirmation" role="dialog" aria-modal="true" aria-label="Alterações não salvas"><h3>Você possui alterações não salvas.</h3><p>Escolha continuar editando ou descartar as alterações antes de navegar.</p><div><button type="button" class="secondary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || rafflesSaving || formsSaving || webhooksSaving || backupSaving" (click)="continueEditing()">Continuar editando</button><button type="button" class="primary-button" [disabled]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || rafflesSaving || formsSaving || webhooksSaving || backupSaving" (click)="discardAndNavigate()">Descartar alterações</button></div></section> }
       }
       @if (showUnifiedSaveBar && unifiedSaveError) { <p class="error-message mt-2" role="alert">{{ unifiedSaveError }}</p> }
       @if (showUnifiedSaveBar && activeSection === 'partners' && partnerPanel?.error) { <p class="error-message mt-2" role="alert">{{ partnerPanel?.error }}</p> }

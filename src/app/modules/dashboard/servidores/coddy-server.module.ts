@@ -9,6 +9,9 @@ import { EconomyBalancesComponent } from './economy/economy-balances.component';
 import { EconomyPanelComponent } from './economy/economy-panel.component';
 import { EconomyStoreComponent } from './economy/economy-store.component';
 import { GuildIncidentsPanelComponent } from './incidents/guild-incidents-panel.component';
+import { GuildFormEditorComponent } from './guild-form-editor.component';
+import { GuildFormResponsesComponent } from './guild-form-responses.component';
+import { GuildFormsPanelComponent } from './guild-forms-panel.component';
 import { MessageAutomationListComponent } from './message-automation-list.component';
 import { MessageScheduleFormComponent } from './message-schedule-form.component';
 import { MessageTemplatesComponent } from './message-templates.component';
@@ -52,6 +55,9 @@ const COMPONENTS = [
   ThemeScheduleCardComponent,
   OperationModalComponent,
   RafflesPanelComponent,
+  GuildFormsPanelComponent,
+  GuildFormEditorComponent,
+  GuildFormResponsesComponent,
   EconomyPanelComponent,
   EconomyStoreComponent,
   EconomyBalancesComponent,

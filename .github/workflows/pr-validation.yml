@@ -110,6 +110,7 @@ jobs:
           --include=**/message-automation-list.component.spec.ts
           --include=**/theme-schedule-card.component.spec.ts
           --include=**/raffles-panel.component.spec.ts
+          --include=**/guild-form*.component.spec.ts
           --include=**/xp-leveling-panel.component.spec.ts
           --include=**/managed-servers-xp.service.spec.ts
           --include=**/ai-configuration-panel.component.spec.ts
