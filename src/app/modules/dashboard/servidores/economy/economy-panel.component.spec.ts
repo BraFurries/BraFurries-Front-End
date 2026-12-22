@@ -110,6 +110,22 @@ describe('Coddy economy panel', () => {
       expect(panel.messagesPerDay).toBe(10);
     });
 
+    it('hides the daily reward until the API supports it, then validates it and shows the best day', () => {
+      expect(fixture.nativeElement.textContent).not.toContain('Recompensa diária');
+      economy.getConfig.and.returnValue(of({ ...config(), dailyReward: { coins: 0, streakBonus: 0, streakMaxDays: 7 } }));
+      panel.load();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Recompensa diária');
+      panel.toggleDailyReward(true);
+      expect(panel.draft!.dailyReward).toEqual({ coins: 50, streakBonus: 10, streakMaxDays: 7 });
+      expect(panel.dailyBest).toBe(110);
+      expect(panel.settingsDirty).toBeTrue();
+      panel.draft!.dailyReward!.streakMaxDays = 0;
+      expect(panel.validationError).toContain('sequência máxima');
+      panel.toggleDailyReward(false);
+      expect(panel.validationError).toBeNull();
+    });
+
     it('turns message rewards on with sensible defaults', () => {
       panel.toggleMessageRewards(true);
       expect(panel.draft!.messageRewards).toEqual({ coinsPerMessage: 1, dailyCap: 100, cooldownSeconds: 60 });

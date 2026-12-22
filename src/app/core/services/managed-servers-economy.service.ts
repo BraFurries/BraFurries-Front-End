@@ -16,7 +16,11 @@ export interface EconomyConfig {
   transferTaxPercent: number;
   betOdds: EconomyBetOdds;
   messageRewards: EconomyMessageRewards;
+  /** /eco diario (coins = 0 is off). Optional while the API rolls out. */
+  dailyReward?: EconomyDailyReward;
 }
+
+export interface EconomyDailyReward { coins: number; streakBonus: number; streakMaxDays: number; }
 
 export type StoreItemKind = 'ITEM' | 'TEMPORARY_ROLE' | 'LEGACY_SERVICE';
 

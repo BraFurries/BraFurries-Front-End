@@ -79,6 +79,12 @@ export class EconomyPanelComponent implements OnChanges, OnDestroy {
     if (m.coinsPerMessage > 0 && !this.inRange(m.dailyCap, m.coinsPerMessage, 1_000_000)) {
       return 'O limite diário precisa cobrir ao menos uma mensagem.';
     }
+    const daily = d.dailyReward;
+    if (daily && daily.coins > 0) {
+      if (!this.inRange(daily.coins, 1, 1_000_000)) return 'A recompensa diária deve ficar entre 1 e 1.000.000.';
+      if (!this.inRange(daily.streakBonus, 0, 100_000)) return 'O bônus por dia seguido deve ficar entre 0 e 100.000.';
+      if (!this.inRange(daily.streakMaxDays, 1, 365)) return 'A sequência máxima deve ficar entre 1 e 365 dias.';
+    }
     return null;
   }
 
@@ -103,6 +109,21 @@ export class EconomyPanelComponent implements OnChanges, OnDestroy {
     this.storeDirty = false;
     this.tab = tab;
     this.emitDirty();
+  }
+
+  /** Best reward a member reaches by claiming every day. */
+  get dailyBest(): number {
+    const daily = this.draft?.dailyReward;
+    return daily ? Number(daily.coins) + Number(daily.streakBonus) * (Math.max(1, Number(daily.streakMaxDays)) - 1) : 0;
+  }
+
+  toggleDailyReward(enabled: boolean): void {
+    const daily = this.draft?.dailyReward;
+    if (!daily) return;
+    this.draft!.dailyReward = enabled
+      ? { coins: daily.coins || 50, streakBonus: daily.streakBonus || 10, streakMaxDays: daily.streakMaxDays || 7 }
+      : { ...daily, coins: 0 };
+    this.changed();
   }
 
   toggleMessageRewards(enabled: boolean): void {
@@ -197,7 +218,12 @@ export class EconomyPanelComponent implements OnChanges, OnDestroy {
         coinsPerMessage: Number(config.messageRewards.coinsPerMessage),
         dailyCap: Number(config.messageRewards.dailyCap),
         cooldownSeconds: Number(config.messageRewards.cooldownSeconds)
-      }
+      },
+      ...(config.dailyReward ? { dailyReward: {
+        coins: Number(config.dailyReward.coins),
+        streakBonus: Number(config.dailyReward.streakBonus),
+        streakMaxDays: Number(config.dailyReward.streakMaxDays)
+      } } : {})
     };
   }
 
