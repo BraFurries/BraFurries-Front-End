@@ -984,6 +984,26 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       }
     );
   }
+  get approvalWelcomeInvalid(): boolean {
+    const config = this.portaria?.config;
+    if (!config?.boasVindasAprovacaoAtiva) return false;
+    const message = (config.boasVindasAprovacaoMensagem ?? '').trim();
+    return !config.boasVindasAprovacaoCanalId || !message || message.length > 1500;
+  }
+  approvalWelcomePreview(): string {
+    const config = this.portaria?.config;
+    const template = (config?.boasVindasAprovacaoMensagem ?? '').trim();
+    if (!template) return '';
+    const text = template.replaceAll('{membro}', '@NovoMembro').replaceAll('{nome}', 'Novo Membro').replaceAll('{servidor}', this.selectedServer?.name ?? 'seu servidor');
+    return template.includes('{membro}') ? text : `@NovoMembro ${text}`;
+  }
+  private approvalWelcomeSnapshot(config: PortariaConfig): string {
+    return JSON.stringify([!!config.boasVindasAprovacaoAtiva, config.boasVindasAprovacaoCanalId || null, (config.boasVindasAprovacaoMensagem ?? '').trim() || null]);
+  }
+  get portariaApprovalWelcomeDirty(): boolean {
+    return !!this.portaria && !!this.portariaBaseline && this.portaria.config.boasVindasAprovacaoAtiva !== undefined
+      && this.approvalWelcomeSnapshot(this.portaria.config) !== this.approvalWelcomeSnapshot(this.portariaBaseline.config);
+  }
   saveEntry(): void { if (this.portaria) this.save(() => this.managedServersService.updatePortariaEntry(this.selectedServerId, this.portaria!.config, this.selectedFlow?.id), value => this.applyPersistedPortariaState(value)); }
   saveForm(): void { if (this.portaria && this.selectedFlow) this.save(() => this.managedServersService.updatePortariaForm(this.selectedServerId, this.selectedFlow!.id, this.portaria!.config.formularioPortariaAtivo, this.portaria!.questions), value => this.applyPersistedPortariaState(value)); }
   saveResult(): void { if (this.selectedFlow) this.save(() => this.managedServersService.updatePortariaResult(this.selectedServerId, this.selectedFlow!.id, this.selectedFlow!), value => this.applyPersistedPortariaState(value)); }
@@ -1188,7 +1208,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       case 'bump': return BUMP_CARDS.some(card => this.isBumpCardDirty(card));
       case 'portaria':
         return this.portariaRolesDirty || this.portariaEnabledDirty || this.portariaEntryDirty
-          || this.portariaFormDirty || this.portariaResultDirty || !!this.clarificationPanel?.dirty;
+          || this.portariaApprovalWelcomeDirty || this.portariaFormDirty || this.portariaResultDirty || !!this.clarificationPanel?.dirty;
       case 'moderation-access': return this.staffRolesDirty || this.collaborativeDirty;
       case 'partners': return this.partnerPanel?.dirty ?? this.partnerDiscordDirty;
       case 'logs': return this.orderedLogs.some(log => this.isLogDirty(log));
@@ -1441,6 +1461,23 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       ));
       if (guild !== this.selectedServerId || !this.portaria || !this.portariaBaseline) return;
       const saved = Object.fromEntries(PORTARIA_ENTRY_FIELDS.map(field => [field, response.config[field]]));
+      Object.assign(this.portaria.config, saved);
+      Object.assign(this.portariaBaseline.config, saved);
+    });
+    if (this.portariaApprovalWelcomeDirty) actions.push(async () => {
+      const config = draft.config;
+      if (this.approvalWelcomeInvalid) throw new Error('Boas-vindas ao ser aprovado: escolha um canal e escreva a mensagem (até 1500 caracteres).');
+      const response = await firstValueFrom(this.managedServersService.updatePortariaApprovalWelcome(guild, {
+        enabled: !!config.boasVindasAprovacaoAtiva,
+        channelId: config.boasVindasAprovacaoCanalId || null,
+        message: (config.boasVindasAprovacaoMensagem ?? '').trim() || null
+      }, draft.selectedFlow?.id));
+      if (guild !== this.selectedServerId || !this.portaria || !this.portariaBaseline) return;
+      const saved = {
+        boasVindasAprovacaoAtiva: response.config.boasVindasAprovacaoAtiva,
+        boasVindasAprovacaoCanalId: response.config.boasVindasAprovacaoCanalId ?? null,
+        boasVindasAprovacaoMensagem: response.config.boasVindasAprovacaoMensagem ?? null
+      };
       Object.assign(this.portaria.config, saved);
       Object.assign(this.portariaBaseline.config, saved);
     });
