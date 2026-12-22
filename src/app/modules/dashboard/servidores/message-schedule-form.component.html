@@ -1,0 +1,35 @@
+<form class="schedule-form" (ngSubmit)="submit()">
+  <h4>{{ value ? 'Editar agendamento' : 'Agendar mensagem' }}</h4>
+  <label><span class="field-label">Nome do agendamento</span>
+    <input class="field-control" name="scheduleName" maxlength="80" placeholder="Aviso semanal" [(ngModel)]="timing.name"></label>
+  <div class="form-grid">
+    <label><span class="field-label">Repetição</span>
+      <select class="field-control" name="scheduleRecurrence" [(ngModel)]="timing.recurrence">
+        @for (option of recurrences; track option.id) { <option [value]="option.id">{{ option.label }}</option> }
+      </select></label>
+    @if (timing.recurrence === 'ONCE') {
+      <label><span class="field-label">Data</span>
+        <input class="field-control" name="scheduleDate" type="date" [min]="today" [(ngModel)]="timing.localDate"></label>
+    }
+    @if (timing.recurrence === 'MONTHLY') {
+      <label><span class="field-label">Dia do mês</span>
+        <input class="field-control" name="scheduleDay" type="number" min="1" max="31" [(ngModel)]="timing.dayOfMonth"></label>
+    }
+    <label><span class="field-label">Horário de Brasília</span>
+      <input class="field-control" name="scheduleTime" type="time" [(ngModel)]="timing.localTime"></label>
+  </div>
+  @if (timing.recurrence === 'WEEKLY') {
+    <div class="weekdays" role="group" aria-label="Dias da semana">
+      @for (label of weekdays; track label; let index = $index) {
+        <button type="button" [class.on]="timing.weekdays.includes(index + 1)" [attr.aria-pressed]="timing.weekdays.includes(index + 1)" (click)="toggleDay(index + 1)">{{ label }}</button>
+      }
+    </div>
+  }
+  @if (timing.recurrence === 'MONTHLY' && +(timing.dayOfMonth ?? 0) > 28) {
+    <p class="help">Nos meses mais curtos, o envio é no último dia.</p>
+  }
+  <div class="actions">
+    <button type="submit" class="primary-button" [disabled]="busy || blocked || !valid">{{ value ? 'Salvar agendamento' : 'Agendar' }}</button>
+    <button type="button" class="secondary-button" [disabled]="busy" (click)="cancel.emit()">Cancelar</button>
+  </div>
+</form>

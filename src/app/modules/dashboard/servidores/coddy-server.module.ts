@@ -8,6 +8,9 @@ import { BackupManagementPanelComponent } from './backup-management-panel.compon
 import { EconomyBalancesComponent } from './economy/economy-balances.component';
 import { EconomyPanelComponent } from './economy/economy-panel.component';
 import { EconomyStoreComponent } from './economy/economy-store.component';
+import { MessageAutomationListComponent } from './message-automation-list.component';
+import { MessageScheduleFormComponent } from './message-schedule-form.component';
+import { MessageTemplatesComponent } from './message-templates.component';
 import { OperationModalComponent } from './operation-modal.component';
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PartnerPostingComponent } from './partner-posting.component';
@@ -16,6 +19,7 @@ import { RoleSelectionComponent } from './role-selection.component';
 import { ServidoresComponent } from './servidores.component';
 import { TemporaryRolesPanelComponent } from './temporary-roles-panel.component';
 import { ThemeManagementPanelComponent } from './theme-management-panel.component';
+import { ThemeScheduleCardComponent } from './theme-schedule-card.component';
 import { VipConfigurationPanelComponent } from './vip-configuration-panel.component';
 import { WebhookMessagePreviewComponent } from './webhook-message-preview.component';
 import { WebhooksPanelComponent } from './webhooks-panel.component';
@@ -40,6 +44,10 @@ const COMPONENTS = [
   RoleSelectionComponent,
   WebhooksPanelComponent,
   WebhookMessagePreviewComponent,
+  MessageTemplatesComponent,
+  MessageScheduleFormComponent,
+  MessageAutomationListComponent,
+  ThemeScheduleCardComponent,
   OperationModalComponent,
   EconomyPanelComponent,
   EconomyStoreComponent,

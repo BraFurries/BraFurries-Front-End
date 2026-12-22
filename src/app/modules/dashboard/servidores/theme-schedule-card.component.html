@@ -1,0 +1,65 @@
+<section class="card">
+  <div class="heading">
+    <div>
+      <h3>Programação</h3>
+      <p class="help">Escolha quando um tema entra e quando o visual anterior volta. Horário de Brasília.</p>
+    </div>
+    @if (schedules && themes.length && !adding) {
+      <button type="button" class="secondary-button" [disabled]="busy" (click)="open()">Programar tema</button>
+    }
+  </div>
+
+  @if (adding) {
+    <form class="form-grid" (ngSubmit)="create()">
+      <label><span class="field-label">Tema</span>
+        <select class="field-control" name="scheduledTheme" [(ngModel)]="themeId">
+          <option [ngValue]="null" disabled>Selecione um tema</option>
+          @for (theme of themes; track theme.id) { <option [ngValue]="theme.id">{{ theme.name }}{{ theme.id === activeThemeId ? ' (aplicado agora)' : '' }}</option> }
+        </select></label>
+      @if (!returnOnly) {
+        <label><span class="field-label">Aplicar em</span>
+          <input class="field-control" name="applyAt" type="datetime-local" [min]="minimum" [(ngModel)]="applyAt"></label>
+      }
+      <label><span class="field-label">Voltar ao visual anterior em{{ returnOnly ? '' : ' (opcional)' }}</span>
+        <input class="field-control" name="restoreAt" type="datetime-local" [min]="applyAt || minimum" [(ngModel)]="restoreAt"></label>
+      <div class="actions">
+        <button type="submit" class="primary-button" [disabled]="busy || !valid">Programar</button>
+        <button type="button" class="secondary-button" [disabled]="busy" (click)="close()">Cancelar</button>
+      </div>
+    </form>
+    <p class="help">O tema é aplicado como estiver salvo na hora. Quem programa precisa continuar podendo gerenciar o servidor.</p>
+  }
+
+  @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+  @if (success) { <p class="success" role="status">{{ success }}</p> }
+
+  @if (schedules?.length) {
+    <ul class="item-list">
+      @for (schedule of schedules; track schedule.id) {
+        <li>
+          <div class="item-text">
+            <strong>{{ schedule.themeName }}</strong>
+            @if (schedule.applyAt) { <small>Aplicar: {{ format(schedule.applyAt) }}</small> }
+            <small>{{ schedule.restoreAt ? 'Voltar: ' + format(schedule.restoreAt) : 'Sem volta automática' }}</small>
+            @if (schedule.ownerName) { <small>Em nome de {{ schedule.ownerName }}</small> }
+            @if (schedule.problem) { <small class="problem">{{ schedule.problem }}</small> }
+          </div>
+          <span class="tag" [class.ok]="schedule.status === 'APPLIED' || schedule.status === 'SCHEDULED'" [class.attention]="schedule.status === 'PAUSED' || schedule.status === 'FAILED'">{{ statusLabel(schedule) }}</span>
+          @if (isOpen(schedule)) {
+            <div class="actions">
+              @if (cancellingId === schedule.id) {
+                <button type="button" class="danger-button" [disabled]="busy" (click)="cancel(schedule)">Confirmar cancelamento</button>
+                <button type="button" class="text-button" (click)="cancellingId = null">Manter</button>
+              } @else {
+                @if (schedule.status === 'PAUSED') { <button type="button" class="text-button" [disabled]="busy" (click)="resume(schedule)">Retomar</button> }
+                <button type="button" class="text-button" [disabled]="busy" (click)="cancellingId = schedule.id">{{ schedule.status === 'APPLIED' ? 'Cancelar volta' : 'Cancelar' }}</button>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  } @else if (schedules && !adding) {
+    <p class="help">{{ themes.length ? 'Nenhum tema programado.' : 'Crie um tema para poder programá-lo.' }}</p>
+  }
+</section>

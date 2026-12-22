@@ -144,6 +144,20 @@ export interface ThemesResponse {
   activeApplication: ThemeApplication | null;
 }
 
+export interface ThemeSchedule {
+  id: number;
+  themeId: number;
+  themeName: string;
+  applyAt: string | null;
+  restoreAt: string | null;
+  status: 'SCHEDULED' | 'APPLIED' | 'PAUSED' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+  problem: string | null;
+  ownerName: string | null;
+}
+
+/** Local America/Sao_Paulo date-times, such as "2026-12-24T18:00". */
+export interface ThemeScheduleRequest { themeId: number; applyAt: string | null; restoreAt: string | null; }
+
 export interface ThemeApplicationsResponse {
   applications: ThemeApplication[];
 }
@@ -228,6 +242,22 @@ export class ManagedServerThemesService {
       { confirmed: true, force },
       { headers: { 'Idempotency-Key': idempotencyKey } }
     );
+  }
+
+  listSchedules(guildId: string): Observable<ThemeSchedule[]> {
+    return this.http.get<ThemeSchedule[]>(this.baseUrl(guildId) + '/schedules');
+  }
+
+  createSchedule(guildId: string, request: ThemeScheduleRequest): Observable<ThemeSchedule> {
+    return this.http.post<ThemeSchedule>(this.baseUrl(guildId) + '/schedules', request);
+  }
+
+  resumeSchedule(guildId: string, id: number): Observable<ThemeSchedule> {
+    return this.http.post<ThemeSchedule>(this.baseUrl(guildId) + '/schedules/' + id + '/resume', {});
+  }
+
+  cancelSchedule(guildId: string, id: number): Observable<void> {
+    return this.http.delete<void>(this.baseUrl(guildId) + '/schedules/' + id);
   }
 
   private baseUrl(guildId: string): string {
