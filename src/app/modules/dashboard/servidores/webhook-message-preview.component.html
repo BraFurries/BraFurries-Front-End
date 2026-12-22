@@ -1,0 +1,49 @@
+<div class="message">
+  @if (image(avatarUrl); as src) {
+    <img class="avatar" [src]="src" alt="" referrerpolicy="no-referrer">
+  } @else {
+    <span class="avatar placeholder" aria-hidden="true">{{ (name || 'W').charAt(0) | uppercase }}</span>
+  }
+  <div class="body">
+    <p class="author"><strong>{{ name || 'Webhook' }}</strong> <span class="tag">APP</span> <time>{{ now | date:'HH:mm' }}</time></p>
+    @if (content.trim()) { <div class="text" [innerHTML]="render(content)"></div> }
+    @for (embed of embeds; track $index) {
+      @if (!isEmpty(embed)) {
+        <article class="embed" [style.border-left-color]="color(embed)">
+          <div class="embed-main">
+            <div class="embed-text">
+              @if (embed.authorName.trim()) {
+                <p class="embed-author">
+                  @if (image(embed.authorIconUrl); as src) { <img [src]="src" alt="" referrerpolicy="no-referrer"> }
+                  {{ embed.authorName }}
+                </p>
+              }
+              @if (embed.title.trim()) {
+                <p class="embed-title" [class.link]="embed.url.trim()" [innerHTML]="render(embed.title, false)"></p>
+              }
+              @if (embed.description.trim()) { <div class="text" [innerHTML]="render(embed.description)"></div> }
+              @if (embed.fields.length) {
+                <dl class="fields">
+                  @for (field of embed.fields; track $index) {
+                    <div [class.inline]="field.inline">
+                      <dt [innerHTML]="render(field.name || 'Nome do campo', false)"></dt>
+                      <dd [innerHTML]="render(field.value || 'Valor do campo')"></dd>
+                    </div>
+                  }
+                </dl>
+              }
+            </div>
+            @if (image(embed.thumbnailUrl); as src) { <img class="thumbnail" [src]="src" alt="" referrerpolicy="no-referrer"> }
+          </div>
+          @if (image(embed.imageUrl); as src) { <img class="image" [src]="src" alt="" referrerpolicy="no-referrer"> }
+          @if (embed.footerText.trim() || embed.timestamp) {
+            <p class="embed-footer">
+              @if (image(embed.footerIconUrl); as src) { <img [src]="src" alt="" referrerpolicy="no-referrer"> }
+              {{ embed.footerText }}{{ embed.footerText.trim() && embed.timestamp ? ' • ' : '' }}{{ embed.timestamp ? (now | date:'dd/MM/yyyy HH:mm') : '' }}
+            </p>
+          }
+        </article>
+      }
+    }
+  </div>
+</div>

@@ -14,6 +14,8 @@ import { ServidoresComponent } from './servidores.component';
 import { TemporaryRolesPanelComponent } from './temporary-roles-panel.component';
 import { ThemeManagementPanelComponent } from './theme-management-panel.component';
 import { VipConfigurationPanelComponent } from './vip-configuration-panel.component';
+import { WebhookMessagePreviewComponent } from './webhook-message-preview.component';
+import { WebhooksPanelComponent } from './webhooks-panel.component';
 import { XpLevelingPanelComponent } from './xp-leveling-panel.component';
 
 /**
@@ -33,6 +35,8 @@ const COMPONENTS = [
   PartnerDiscordPanelComponent,
   PartnerPostingComponent,
   RoleSelectionComponent,
+  WebhooksPanelComponent,
+  WebhookMessagePreviewComponent,
   OperationModalComponent
 ];
 
