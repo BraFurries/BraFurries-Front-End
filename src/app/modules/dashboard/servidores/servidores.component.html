@@ -170,6 +170,34 @@
         </section>
       } @else if (resources && portaria && staff) {
         @if (activeSection === "overview") {
+          @if (showFirstSteps) {
+            <section class="mb-6 rounded-3xl border border-braCyan/30 bg-braCyan/5 p-5" aria-labelledby="first-steps-title">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-widest text-braCyan">Primeiros passos</p>
+                  <h3 id="first-steps-title" class="font-amaranth text-xl font-bold text-gray-800">Deixe o Coddy pronto · {{ firstStepsDone }} de {{ firstSteps.length }}</h3>
+                </div>
+                <button type="button" class="text-sm font-bold text-gray-500 hover:text-gray-700" (click)="hideFirstSteps()">Esconder</button>
+              </div>
+              <ol class="mt-4 grid gap-2 sm:grid-cols-2">
+                @for (step of firstSteps; track step.id) {
+                  <li>
+                    <button type="button" class="flex w-full items-center gap-3 rounded-2xl border bg-white p-3 text-left hover:border-braPurple"
+                            [class.border-emerald-200]="step.done" [class.border-gray-200]="!step.done"
+                            [disabled]="step.section === 'overview'" (click)="requestOverviewSection(step.section)">
+                      <span class="flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-bold"
+                            [class.bg-emerald-500]="step.done" [class.text-white]="step.done"
+                            [class.bg-gray-100]="!step.done" [class.text-gray-500]="!step.done" aria-hidden="true">{{ step.done ? '✓' : $index + 1 }}</span>
+                      <span class="min-w-0">
+                        <strong class="block text-sm text-gray-800">{{ step.label }}<span class="sr-only">{{ step.done ? ' (concluído)' : ' (pendente)' }}</span></strong>
+                        <span class="block text-xs text-gray-500">{{ step.done ? 'Pronto' : step.hint }}</span>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ol>
+            </section>
+          }
           <section class="content-grid overview-grid">
             <article class="card protection-card lg:col-span-2">
               <p class="eyebrow">Proteção do servidor</p>

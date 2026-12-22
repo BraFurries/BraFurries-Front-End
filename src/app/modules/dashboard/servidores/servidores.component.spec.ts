@@ -1369,6 +1369,25 @@ describe('ServidoresComponent', () => {
     expect(component.portariaPreview.affectedExistingResources.map(resource => resource.type)).toEqual(['category', 'category', 'voice', 'text', 'news', 'stage_voice', 'forum', 'media']);
     expect(component.privateAreaPreview.type).toBe('private-area');
   });
+  it('guides a new server through the first steps and hides the card when asked or when done', () => {
+    localStorage.removeItem('coddy-first-steps-hidden:' + servers[0].guildId);
+    create(); component.loadLogs(); fixture.detectChanges();
+    const steps = component.firstSteps;
+    expect(steps.map(step => step.id)).toEqual(['permissions', 'staff', 'logs', 'portaria']);
+    expect(component.firstStepsDone).toBeLessThan(steps.length);
+    expect(component.showFirstSteps).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Primeiros passos');
+    component.hideFirstSteps(); fixture.detectChanges();
+    expect(component.showFirstSteps).toBeFalse();
+    expect(fixture.nativeElement.textContent).not.toContain('Primeiros passos');
+    localStorage.removeItem('coddy-first-steps-hidden:' + servers[0].guildId);
+    component.resources = { ...resources, botCapabilities: { ...resources.botCapabilities, hasAdministrator: true, roleHierarchyOk: true, protectionReady: true, rolesAboveBot: [] } };
+    component.staff = { roleIds: ['1'], roles: [resources.roles[0]] } as never;
+    component.logs = { ...component.logs!, logs: component.logs!.logs.map(log => ({ ...log, enabled: true })) };
+    component.portaria = { ...component.portaria!, configured: true };
+    expect(component.firstStepsDone).toBe(4);
+    expect(component.showFirstSteps).toBeFalse();
+  });
   it('loads logs independently and keeps configuration available when logs fail', () => {
     service.getLogs.and.returnValue(throwError(() => ({ error: { message: 'Logs offline' } }))); create(); component.loadLogs();
     expect(component.resources).toEqual(resources); expect(component.logsError).toBe('Logs offline');
