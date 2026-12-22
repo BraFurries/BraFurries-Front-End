@@ -40,6 +40,10 @@ type Layout = 'full' | 'app' | 'bare';
     @if (layout === 'full') {
       <footer class="bg-braDark py-8 text-center text-sm text-white/60">
         Coddy é um projeto da <a href="https://brafurries.com.br" target="_blank" rel="noopener noreferrer" class="font-bold text-braCyan">BraFurries</a>.
+        <nav class="mt-3 flex justify-center gap-4" aria-label="Documentos legais">
+          <a routerLink="/privacidade" class="text-white/70 hover:text-braCyan">Privacidade</a>
+          <a routerLink="/termos" class="text-white/70 hover:text-braCyan">Termos de Uso</a>
+        </nav>
       </footer>
     }
   `

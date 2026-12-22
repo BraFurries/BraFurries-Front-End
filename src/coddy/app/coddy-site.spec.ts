@@ -7,6 +7,9 @@ import { coddySessionGuard } from './coddy-guards';
 import { CoddySessionHandoffService } from './coddy-session-handoff.service';
 import { CoddyHandoffReturnComponent } from './pages/handoff-return.component';
 import { CoddyServersComponent } from './pages/servers.component';
+import { CoddyLegalComponent } from './pages/legal.component';
+import { coddyRoutes } from './coddy-routes';
+import { ActivatedRoute } from '@angular/router';
 
 describe('Coddy site', () => {
   let users: jasmine.SpyObj<UserService>;
@@ -152,6 +155,42 @@ describe('Coddy site', () => {
     it('shows an error when managed servers could not be loaded', () => {
       const { fixture } = render([], false);
       expect(fixture.nativeElement.textContent).toContain('Não foi possível carregar seus servidores');
+    });
+  });
+
+  describe('legal pages', () => {
+    const render = (doc: string) => {
+      TestBed.configureTestingModule({
+        imports: [CoddyLegalComponent],
+        providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { data: { doc } } } }]
+      });
+      const fixture = TestBed.createComponent(CoddyLegalComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement.textContent as string;
+    };
+
+    it('privacy policy states what is stored, what is not and how to ask for deletion', () => {
+      const text = render('privacy');
+      expect(text).toContain('Política de Privacidade do Coddy');
+      expect(text).toContain('não guarda o texto das suas mensagens');
+      expect(text).toContain('OpenAI');
+      expect(text).toContain('até 90 dias');
+      expect(text).toContain('privacidade@brafurries.com.br');
+    });
+
+    it('terms of use cover age, virtual coins and the Discord rules', () => {
+      const text = render('terms');
+      expect(text).toContain('Termos de Uso do Coddy');
+      expect(text).toContain('idade mínima exigida pelo Discord');
+      expect(text).toContain('Não têm valor em dinheiro');
+    });
+
+    it('has public routes, including the English aliases used in the Discord settings', () => {
+      const paths = coddyRoutes.map(route => route.path);
+      expect(paths).toContain('privacidade');
+      expect(paths).toContain('termos');
+      expect(coddyRoutes.find(route => route.path === 'privacy')?.redirectTo).toBe('privacidade');
+      expect(coddyRoutes.find(route => route.path === 'termos')?.canActivate).toBeUndefined();
     });
   });
 });
