@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "brafurries"
+  },
+  "targets": {
+    "brafurries": {
+      "hosting": {
+        "brafurries": [
+          "brafurries"
+        ],
+        "coddy": [
+          "brafurries-coddy"
+        ]
+      }
+    }
   }
 }

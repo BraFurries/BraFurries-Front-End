@@ -35,6 +35,7 @@ jobs:
         run: |
           npm ci
           npm run build
+          npm run build:coddy
       - name: Install Firebase CLI
         run: |
           npm install -g firebase-tools@15.30.2
