@@ -45,7 +45,6 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'moderation-access', label: 'Moderação & Acesso', icon: '🛡️', group: 'Proteção' },
     { id: 'portaria', label: 'Portaria', icon: '🚪', group: 'Proteção' },
     { id: 'logs', label: 'Logs', icon: '📜', group: 'Proteção' },
-    { id: 'incidents', label: 'Erros do Coddy', icon: '🚨', group: 'Proteção' },
     { id: 'backups', label: 'Backups', icon: '💾', group: 'Proteção' },
 
     // Membros, reconhecimento e atividade.
@@ -66,7 +65,10 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'channels', label: 'Canais', icon: '#️⃣', group: 'Ferramentas e personalização' },
 
     // Recursos planejados permanecem ao final.
-    { id: 'tickets', label: 'Tickets', icon: '🎫', status: 'coming-soon', group: 'Em breve' }
+    { id: 'tickets', label: 'Tickets', icon: '🎫', status: 'coming-soon', group: 'Em breve' },
+
+    // Diagnóstico fica por último: consulta eventual, não configuração.
+    { id: 'incidents', label: 'Erros do Coddy', icon: '🚨', group: 'Diagnóstico' }
   ];
   readonly toolTabs: ToolTabLink[] = [
     { id: 'private-area', label: 'Área privada', icon: '🔐' },

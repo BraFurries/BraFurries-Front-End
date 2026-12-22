@@ -224,7 +224,7 @@ describe('ServidoresComponent', () => {
       .toEqual(component.visibleSections.map(section => `${section.icon}${section.label}`));
     expect(buttons.find(button => button.getAttribute('aria-current') === 'page')?.textContent).toContain('Logs');
     expect(component.sectionGroups.map(group => group.label))
-      .toEqual([null, 'Proteção', 'Membros e engajamento', 'Ferramentas e personalização', 'Em breve']);
+      .toEqual([null, 'Proteção', 'Membros e engajamento', 'Ferramentas e personalização', 'Em breve', 'Diagnóstico']);
     expect(fixture.nativeElement.querySelector('header h1.page-title')?.textContent?.trim()).toBe('Logs');
   });
 
@@ -244,11 +244,12 @@ describe('ServidoresComponent', () => {
   it('orders Coddy sections by importance while keeping identifiers and routes unchanged', () => {
     const priorityOrder: Array<(typeof component.sections)[number]['id']> = [
       'overview',
-      'moderation-access', 'portaria', 'logs', 'incidents', 'backups',
+      'moderation-access', 'portaria', 'logs', 'backups',
       'cargos-automaticos', 'leveling', 'vip', 'economy', 'raffles', 'cargos-temporarios',
       'bump', 'ai', 'partners',
       'tools', 'webhooks', 'themes', 'channels',
-      'tickets'
+      'tickets',
+      'incidents'
     ];
     create();
     expect(component.sections.map(section => section.id)).toEqual(priorityOrder);
