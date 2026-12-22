@@ -47,7 +47,10 @@ import {
 export interface AdminRecordGame { id: number; name: string; }
 export interface AdminRecordBlacklist { games: AdminRecordGame[]; }
 
+export type AdminCoddyPresenceSort = 'name' | 'members' | 'status' | 'joined' | 'left';
 export interface AdminCoddyPresenceFilters {
+  sort?: AdminCoddyPresenceSort;
+  direction?: 'asc' | 'desc';
   page?: number;
   pageSize?: number;
   search?: string;

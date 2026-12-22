@@ -62,17 +62,20 @@
       </form>
     </div>
     <p *ngIf="errorMessage" role="alert" class="px-5 pt-4 text-sm font-bold text-red-600">{{ errorMessage }}</p>
-    <p *ngIf="loading" aria-live="polite" class="px-5 py-3 text-sm text-gray-500">Atualizando servidores...</p>
+    <p *ngIf="loading && !presence" aria-live="polite" class="px-5 py-3 text-sm text-gray-500">Atualizando servidores...</p>
 
-    <div *ngIf="!loading && presence as data" class="overflow-x-auto">
+    <div *ngIf="presence as data" class="overflow-x-auto" [attr.aria-busy]="loading" [class.opacity-60]="loading">
       <table class="w-full min-w-[900px] text-left text-sm">
         <thead class="border-b border-gray-100 bg-gray-50 text-xs uppercase text-gray-500">
           <tr>
-            <th scope="col" class="px-5 py-4">Servidor / comunidade</th>
-            <th scope="col" class="px-5 py-4">Membros observados (Discord)</th>
-            <th scope="col" class="px-5 py-4">Presença</th>
-            <th scope="col" class="px-5 py-4">Última entrada</th>
-            <th scope="col" class="px-5 py-4">Última saída</th>
+            <th *ngFor="let column of columns" scope="col" class="p-0" [attr.aria-sort]="ariaSort(column.sort)">
+              <button type="button" (click)="sortBy(column.sort)"
+                      class="flex w-full items-center gap-1.5 px-5 py-4 text-left font-bold uppercase hover:text-braPurple"
+                      [class.text-braPurple]="column.sort === sort">
+                {{ column.label }}
+                <span aria-hidden="true" [class.opacity-30]="column.sort !== sort">{{ column.sort !== sort ? '↕' : direction === 'asc' ? '↑' : '↓' }}</span>
+              </button>
+            </th>
           </tr>
         </thead>
         <tbody>

@@ -57,8 +57,26 @@ describe('AdminCoddyPresenceComponent', () => {
     fixture.componentInstance.applyFilters();
     expect(api.getCoddyPresence).toHaveBeenCalledWith({
       page: 1, pageSize: 20, search: '123456789012345678',
-      status: 'active', communityId: 7
+      status: 'active', communityId: 7, sort: 'joined', direction: 'desc'
     });
+    fixture.destroy();
+  });
+
+  it('orders by the clicked column from the first page, starting with the latest entries', () => {
+    const fixture = TestBed.createComponent(AdminCoddyPresenceComponent);
+    fixture.detectChanges();
+    const headers = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('th'));
+    const last = () => api.getCoddyPresence.calls.mostRecent().args[0];
+    expect(last()).toEqual(jasmine.objectContaining({ sort: 'joined', direction: 'desc' }));
+    expect(headers().map(item => item.getAttribute('aria-sort'))).toEqual(['none', 'none', 'none', 'descending', 'none']);
+    const click = (index: number) => { headers()[index].querySelector('button')!.click(); fixture.detectChanges(); };
+    click(3);
+    expect(last()).toEqual(jasmine.objectContaining({ page: 1, sort: 'joined', direction: 'asc' }));
+    click(0);
+    expect(last()).toEqual(jasmine.objectContaining({ sort: 'name', direction: 'asc' }));
+    click(1);
+    expect(last()).toEqual(jasmine.objectContaining({ sort: 'members', direction: 'desc' }));
+    expect(headers()[1].getAttribute('aria-sort')).toBe('descending');
     fixture.destroy();
   });
 

@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
-import { AdminService } from '../../../../../core/services/admin.service';
+import { AdminCoddyPresenceSort, AdminService } from '../../../../../core/services/admin.service';
 import { AdminCoddyPresenceResponse, AdminCoddyPresenceServer } from '../../../../../shared/models/api/admin/admin';
 
 @Component({
@@ -16,6 +16,15 @@ export class AdminCoddyPresenceComponent implements OnInit, OnDestroy {
   search = '';
   status: '' | 'active' | 'inactive' = '';
   communityIdInput: number | null = null;
+  sort: AdminCoddyPresenceSort = 'joined';
+  direction: 'asc' | 'desc' = 'desc';
+  readonly columns: readonly { sort: AdminCoddyPresenceSort; label: string }[] = [
+    { sort: 'name', label: 'Servidor / comunidade' },
+    { sort: 'members', label: 'Membros observados (Discord)' },
+    { sort: 'status', label: 'Presença' },
+    { sort: 'joined', label: 'Última entrada' },
+    { sort: 'left', label: 'Última saída' }
+  ];
   private readonly destroyed$ = new Subject<void>();
   private requestSequence = 0;
 
@@ -40,7 +49,7 @@ export class AdminCoddyPresenceComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.admin.getCoddyPresence({
       page, pageSize: 20, search: this.search.trim(), status: this.status,
-      communityId: communityId ?? undefined
+      communityId: communityId ?? undefined, sort: this.sort, direction: this.direction
     }).pipe(takeUntil(this.destroyed$)).subscribe({
       next: data => {
         if (sequence !== this.requestSequence) return;
@@ -56,6 +65,18 @@ export class AdminCoddyPresenceComponent implements OnInit, OnDestroy {
   }
 
   applyFilters(): void { this.load(1); }
+
+  /** Names start from A; numbers, states and dates start from the highest. The same column inverts. */
+  sortBy(sort: AdminCoddyPresenceSort): void {
+    this.direction = sort === this.sort ? (this.direction === 'asc' ? 'desc' : 'asc') : (sort === 'name' ? 'asc' : 'desc');
+    this.sort = sort;
+    this.load(1);
+  }
+
+  ariaSort(sort: AdminCoddyPresenceSort): 'ascending' | 'descending' | 'none' {
+    if (sort !== this.sort) return 'none';
+    return this.direction === 'asc' ? 'ascending' : 'descending';
+  }
 
   previousPage(): void {
     const page = this.presence?.pagination.page ?? 1;
