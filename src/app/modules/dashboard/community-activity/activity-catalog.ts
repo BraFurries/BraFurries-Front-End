@@ -122,7 +122,12 @@ export const ACTIVITY_TEXTS: Record<string, ActivityText> = {
   VIP_CONFIG_UPDATED: ({ actor }) => `${actor} alterou as configurações de VIP`,
   AI_CONFIG_UPDATED: ({ actor }) => `${actor} alterou as configurações de IA do Coddy`,
   AI_TOKEN_ROTATED: ({ actor }) => `${actor} trocou a chave de IA do Coddy`,
-  AI_TOKEN_REMOVED: ({ actor }) => `${actor} removeu a chave de IA do Coddy`
+  AI_TOKEN_REMOVED: ({ actor }) => `${actor} removeu a chave de IA do Coddy`,
+  ECONOMY_CONFIG_UPDATED: ({ actor }) => `${actor} alterou as configurações da economia`,
+  ECONOMY_STORE_ITEM_CREATED: ({ actor, target }) => `${actor} adicionou ${on(target, 'um item')} à loja`,
+  ECONOMY_STORE_ITEM_UPDATED: ({ actor, target }) => `${actor} editou ${on(target, 'um item')} da loja`,
+  ECONOMY_STORE_ITEM_ARCHIVED: ({ actor, target }) => `${actor} removeu ${on(target, 'um item')} da loja`,
+  ECONOMY_BALANCE_ADJUSTED: ({ actor, target }) => `${actor} ajustou o saldo de ${on(target, 'um membro')}`
 };
 
 function capitalize(text: string): string {
