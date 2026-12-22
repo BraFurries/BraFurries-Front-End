@@ -6,20 +6,9 @@ import { MatMenuModule } from '@angular/material/menu';
 
 import { BaseLayoutDashboardComponent } from '../../core/components/dashboard/base-layout-dashboard/base-layout-dashboard.component';
 import { DashboardRoutingModule } from './dashboard-routing.module';
+import { CoddyServerModule } from './servidores/coddy-server.module';
 import { InicioComponent } from './inicio/inicio.component';
 import { PerfilComponent } from './perfil/perfil.component';
-import { ServidoresComponent } from './servidores/servidores.component';
-import { PortariaClarificationSettingsComponent } from './servidores/portaria-clarification-settings.component';
-import { TemporaryRolesPanelComponent } from './servidores/temporary-roles-panel.component';
-import { XpLevelingPanelComponent } from './servidores/xp-leveling-panel.component';
-import { AiConfigurationPanelComponent } from './servidores/ai-configuration-panel.component';
-import { VipConfigurationPanelComponent } from './servidores/vip-configuration-panel.component';
-import { BackupManagementPanelComponent } from './servidores/backup-management-panel.component';
-import { ThemeManagementPanelComponent } from './servidores/theme-management-panel.component';
-import { PartnerDiscordPanelComponent } from './servidores/partner-discord-panel.component';
-import { PartnerPostingComponent } from './servidores/partner-posting.component';
-import { RoleSelectionComponent } from './servidores/role-selection.component';
-import { OperationModalComponent } from './servidores/operation-modal.component';
 import { EquipesComponent } from './equipes/equipes.component';
 import { TeamOrgChartComponent } from './equipes/team-org-chart/team-org-chart.component';
 import { MemberAccessComponent } from './membros/member-access/member-access.component';
@@ -60,18 +49,6 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     BaseLayoutDashboardComponent,
     InicioComponent,
     PerfilComponent,
-    ServidoresComponent,
-    PortariaClarificationSettingsComponent,
-    TemporaryRolesPanelComponent,
-    XpLevelingPanelComponent,
-    AiConfigurationPanelComponent,
-    VipConfigurationPanelComponent,
-    BackupManagementPanelComponent,
-    ThemeManagementPanelComponent,
-    PartnerDiscordPanelComponent,
-    PartnerPostingComponent,
-    RoleSelectionComponent,
-    OperationModalComponent,
     EquipesComponent,
     TeamOrgChartComponent,
     TeamRoleDetailComponent,
@@ -112,6 +89,7 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     MatMenuModule,
     DragDropModule,
     CreatorCalendarComponent,
+    CoddyServerModule,
     DashboardRoutingModule
   ]
 })

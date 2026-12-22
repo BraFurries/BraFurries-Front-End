@@ -148,6 +148,9 @@ jobs:
           --include=**/login-status-overlay.component.spec.ts
           --include=**/social-register.component.spec.ts
           --include=**/sobre-nos.component.spec.ts
+          --include=**/session-handoff.spec.ts
+          --include=**/coddy-handoff.component.spec.ts
+          --include=**/coddy-site.spec.ts
 
       - name: Partner Markdown editor regression tests
         run: >
@@ -180,3 +183,6 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Build Coddy site
+        run: npm run build:coddy

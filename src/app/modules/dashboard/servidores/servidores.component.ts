@@ -1,8 +1,9 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { concatMap, firstValueFrom, forkJoin, Observable, of, Subscription, interval, startWith, switchMap, takeWhile } from 'rxjs';
 import { ChannelPermissionCopyPreview, ChannelPermissionCopyResult, AutoJoinRolesState, BumpConfigResponse, BumpMonthlyRankingConfig, BumpWarningRequest, CollaborativeModerationConfig, GuildChannel, GuildOperationRequest, GuildOperationResult, GuildResources, GuildRole, BulkRolePreview, RoleMigrationPreview, RoleToolOperation, RoleRecoveryCandidate, LogConfiguration, LogsState, ManagedServer, ManagedServersService, ModerationAccessState, PermissionChange, PortariaBypass, PortariaBypassCreateRequest, PortariaConfig, PortariaFlow, PortariaPublicationRequest, PortariaRoleIds, PortariaState, PreviewSubjectRef, ServerChannelsConfig, StaffRoles, StructurePreview } from '../../../core/services/managed-servers.service';
 import { CommunityContextService, CommunityContextState } from '../../../core/services/community-context.service';
+import { CODDY_SERVER_ROUTES } from './coddy-server-routes';
 import { PartnerDiscordService } from '../../../core/services/partner-discord.service';
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
@@ -193,6 +194,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   private contextSubscription?: Subscription;
   private activeCommunityId: number | null = null;
   private officialPartnerGuildId: string | null = null;
+  private readonly serverRoutes = inject(CODDY_SERVER_ROUTES);
 
   constructor(
     private readonly managedServersService: ManagedServersService,
@@ -1617,8 +1619,8 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   backToServers(): void {
     this.invalidGuild = false;
     if (this.servers.length) { this.navigateTo(this.servers[0].guildId, 'overview'); return; }
-    const communityId = this.communityContext.snapshot.activeCommunity?.communityId;
-    this.router.navigate(communityId == null ? ['/painel'] : ['/painel/comunidades', communityId, 'coddy']);
+    const communityId = this.communityContext.snapshot.activeCommunity?.communityId ?? null;
+    this.router.navigate(this.serverRoutes.serverList(communityId));
   }
   private requestNavigation(guildId: string, section: ServerSection): void {
     if (this.unifiedSaving || this.partnerDiscordSaving || this.mutationInFlight || this.channelCopyApplying || this.bumpMutationInFlight || this.xpSaving || this.aiSaving || this.vipSaving || this.backupSaving || this.themeSaving || (guildId === this.selectedServerId && section === this.activeSection)) return;
@@ -1697,9 +1699,6 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   private navigateTo(guildId: string, section: ServerSection, replaceUrl = false): void {
     const communityId = this.communityContext.snapshot.activeCommunity?.communityId;
     if (communityId == null) return;
-    this.router.navigate(
-      ['/painel/comunidades', communityId, 'coddy', guildId, section],
-      { replaceUrl }
-    );
+    this.router.navigate(this.serverRoutes.section(communityId, guildId, section), { replaceUrl });
   }
 }

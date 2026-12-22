@@ -52,7 +52,7 @@
         ]
       },
       {
-        "source": "/{login,register,painel,painel/**,social-**,forgot-**,reset-**,confirm-**}",
+        "source": "/{login,register,painel,painel/**,auth/**,social-**,forgot-**,reset-**,confirm-**}",
         "headers": [
           {
             "key": "X-Robots-Tag",

@@ -1,0 +1,14 @@
+/* Coddy site (coddy.brafurries.com.br): browser-only app that reuses src/app. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/coddy",
+    "types": []
+  },
+  "files": [
+    "src/coddy/main.ts"
+  ],
+  "include": [
+    "src/**/*.d.ts"
+  ]
+}
