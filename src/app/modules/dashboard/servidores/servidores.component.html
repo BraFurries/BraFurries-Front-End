@@ -1238,7 +1238,7 @@
             (savingChange)="economySaving = $event"
           ></app-economy-panel>
         } @else if (activeSection === 'raffles') {
-          <app-raffles-panel
+          <app-raffles-panel class="mt-5"
             [guildId]="selectedServerId"
             [resources]="resources"
             (dirtyChange)="rafflesDirty = $event"
