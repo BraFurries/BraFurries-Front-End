@@ -244,7 +244,7 @@ describe('ServidoresComponent', () => {
   it('orders Coddy sections by importance while keeping identifiers and routes unchanged', () => {
     const priorityOrder: Array<(typeof component.sections)[number]['id']> = [
       'overview',
-      'moderation-access', 'portaria', 'logs', 'backups',
+      'moderation-access', 'portaria', 'logs', 'incidents', 'backups',
       'cargos-automaticos', 'leveling', 'vip', 'economy', 'raffles', 'cargos-temporarios',
       'bump', 'ai', 'partners',
       'tools', 'webhooks', 'themes', 'channels',

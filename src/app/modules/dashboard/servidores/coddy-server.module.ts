@@ -8,6 +8,7 @@ import { BackupManagementPanelComponent } from './backup-management-panel.compon
 import { EconomyBalancesComponent } from './economy/economy-balances.component';
 import { EconomyPanelComponent } from './economy/economy-panel.component';
 import { EconomyStoreComponent } from './economy/economy-store.component';
+import { GuildIncidentsPanelComponent } from './incidents/guild-incidents-panel.component';
 import { MessageAutomationListComponent } from './message-automation-list.component';
 import { MessageScheduleFormComponent } from './message-schedule-form.component';
 import { MessageTemplatesComponent } from './message-templates.component';
@@ -53,7 +54,8 @@ const COMPONENTS = [
   RafflesPanelComponent,
   EconomyPanelComponent,
   EconomyStoreComponent,
-  EconomyBalancesComponent
+  EconomyBalancesComponent,
+  GuildIncidentsPanelComponent
 ];
 
 @NgModule({

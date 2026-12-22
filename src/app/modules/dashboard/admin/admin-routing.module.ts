@@ -18,6 +18,7 @@ import { AdminUsersComponent } from './pages/usuarios/usuarios.component';
 import { AdminUserProfileComponent } from './pages/usuarios/perfil/perfil-usuario.component';
 import { AdminOverviewComponent } from './pages/visao-geral/visao-geral.component';
 import { AdminCoddyPresenceComponent } from './pages/presenca-coddy/coddy-presence.component';
+import { AdminCoddyIncidentsComponent } from './pages/incidentes-coddy/coddy-incidents.component';
 
 const storageHub: AdminTabHubData = {
   title: 'Armazenamento',
@@ -31,11 +32,12 @@ const storageHub: AdminTabHubData = {
 
 const coddyHub: AdminTabHubData = {
   title: 'Coddy Bot',
-  subtitle: 'O Coddy conecta quem está fora da BraFurries à comunidade: status do bot e presença nos servidores.',
+  subtitle: 'O Coddy conecta quem está fora da BraFurries à comunidade: status do bot, presença nos servidores e incidentes.',
   navLabel: 'Seções do Coddy',
   tabs: [
     { path: 'status', label: 'Status', icon: '🤖' },
-    { path: 'presenca', label: 'Presença', icon: '🌐' }
+    { path: 'presenca', label: 'Presença', icon: '🌐' },
+    { path: 'incidentes', label: 'Incidentes', icon: '🚨' }
   ]
 };
 
@@ -75,7 +77,8 @@ const routes: Routes = [
         children: [
           { path: '', redirectTo: 'status', pathMatch: 'full' },
           { path: 'status', component: AdminBotComponent },
-          { path: 'presenca', component: AdminCoddyPresenceComponent }
+          { path: 'presenca', component: AdminCoddyPresenceComponent },
+          { path: 'incidentes', component: AdminCoddyIncidentsComponent }
         ]
       },
       // Compatibilidade com links antigos da aba separada.

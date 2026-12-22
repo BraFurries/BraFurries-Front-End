@@ -1,0 +1,107 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="max-w-2xl text-xs text-gray-500">Falhas inesperadas de comandos em todos os servidores, agrupadas pela causa. Marque como corrigido depois da correção e, se quiser, avise por DM quem foi afetado. Nenhum aviso é enviado sozinho.</p>
+    <div class="flex gap-1 rounded-2xl bg-gray-100 p-1" role="tablist" aria-label="Situação">
+      <button *ngFor="let item of filters" type="button" role="tab" [attr.aria-selected]="filter === item.id"
+              class="rounded-xl px-3 py-1.5 text-sm font-bold"
+              [ngClass]="filter === item.id ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600 hover:text-braPurple'"
+              (click)="setFilter(item.id)">{{ item.label }}</button>
+    </div>
+  </div>
+
+  <p *ngIf="message" class="text-sm font-bold text-emerald-700" role="status">{{ message }}</p>
+  <p *ngIf="errorMessage" class="text-sm font-bold text-red-700" role="alert">{{ errorMessage }}</p>
+
+  <div *ngIf="loading && !groups.length" class="rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500" role="status">Carregando incidentes...</div>
+  <div *ngIf="!loading && !groups.length && !errorMessage" class="rounded-3xl border border-gray-100 bg-white p-10 text-center shadow-sm">
+    <div class="text-4xl" aria-hidden="true">✅</div>
+    <p class="mt-3 font-bold text-gray-700">{{ filter === 'OPEN' ? 'Nenhuma falha aberta. O Coddy está tranquilo.' : 'Nada por aqui.' }}</p>
+  </div>
+
+  <ul class="space-y-3">
+    <li *ngFor="let group of groups" class="overflow-hidden rounded-3xl border bg-white shadow-sm"
+        [ngClass]="group.status === 'OPEN' ? 'border-red-100' : 'border-gray-100'">
+      <button type="button" class="flex w-full flex-wrap items-start gap-4 p-5 text-left hover:bg-gray-50"
+              [attr.aria-expanded]="selected?.group?.fingerprint === group.fingerprint" (click)="open(group)">
+        <span class="mt-1 h-3 w-3 flex-none rounded-full" aria-hidden="true"
+              [ngClass]="group.status === 'OPEN' ? 'bg-red-500' : group.status === 'RESOLVED' ? 'bg-emerald-500' : 'bg-gray-300'"></span>
+        <span class="min-w-0 flex-1">
+          <span class="flex flex-wrap items-center gap-2">
+            <strong class="font-amaranth text-lg text-gray-800">/{{ group.commandName }}</strong>
+            <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-bold text-gray-600">{{ group.errorType }}</span>
+            <span class="rounded-full px-2 py-0.5 text-xs font-bold"
+                  [ngClass]="group.status === 'OPEN' ? 'bg-red-100 text-red-700' : group.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'">{{ statusLabels[group.status] }}</span>
+          </span>
+          <span class="mt-1 block truncate text-sm text-gray-600">{{ group.latestSummary || 'Sem descrição' }}</span>
+          <span class="mt-2 block text-xs text-gray-500">
+            {{ group.occurrences }} {{ group.occurrences === 1 ? 'ocorrência' : 'ocorrências' }} ·
+            {{ group.affectedMembers }} {{ group.affectedMembers === 1 ? 'membro' : 'membros' }} ·
+            {{ group.communities }} {{ group.communities === 1 ? 'servidor' : 'servidores' }} ·
+            última em {{ format(group.lastAt) }}
+            <ng-container *ngIf="group.notificationSent"> · {{ group.notificationSent }} avisados</ng-container>
+            <ng-container *ngIf="group.notificationPending"> · {{ group.notificationPending }} na fila</ng-container>
+            <ng-container *ngIf="group.notificationFailed"> · {{ group.notificationFailed }} sem entrega</ng-container>
+          </span>
+        </span>
+      </button>
+
+      <div *ngIf="selected?.group?.fingerprint === group.fingerprint" class="space-y-5 border-t border-gray-100 p-5">
+        <div class="grid gap-4 lg:grid-cols-2">
+          <div class="space-y-2 rounded-2xl bg-gray-50 p-4">
+            <p class="text-sm font-bold text-gray-700">Situação</p>
+            <input type="text" maxlength="500" [(ngModel)]="note" placeholder="Observação (ex.: corrigido no deploy de hoje)"
+                   aria-label="Observação" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" />
+            <div class="flex flex-wrap gap-2">
+              <button *ngIf="selected!.group.openCount" type="button" [disabled]="acting" (click)="setStatus('RESOLVED')"
+                      class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Marcar como corrigido</button>
+              <button *ngIf="selected!.group.openCount" type="button" [disabled]="acting" (click)="setStatus('IGNORED')"
+                      class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 disabled:opacity-50">Ignorar</button>
+              <button *ngIf="!selected!.group.openCount" type="button" [disabled]="acting" (click)="setStatus('OPEN')"
+                      class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-bold text-gray-700 disabled:opacity-50">Reabrir</button>
+            </div>
+            <p *ngIf="selected!.group.openCount && selected!.group.status !== 'OPEN'" class="text-xs text-gray-500">Há ocorrências novas depois da última correção.</p>
+          </div>
+
+          <div class="space-y-2 rounded-2xl bg-gray-50 p-4">
+            <p class="text-sm font-bold text-gray-700">Avisar quem foi afetado</p>
+            <ng-container *ngIf="selected!.group.notifiableMembers; else nothingToNotify">
+              <textarea rows="3" maxlength="1000" [(ngModel)]="notifyText" aria-label="Mensagem do aviso"
+                        class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"></textarea>
+              <button type="button" [disabled]="acting || notifyText.trim().length < 10" (click)="notify()"
+                      class="rounded-xl bg-braPurple px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                Avisar {{ selected!.group.notifiableMembers }} {{ selected!.group.notifiableMembers === 1 ? 'membro' : 'membros' }} por DM
+              </button>
+            </ng-container>
+            <ng-template #nothingToNotify>
+              <p class="text-xs text-gray-500">{{ selected!.group.status === 'RESOLVED' || !selected!.group.openCount ? 'Todos os afetados já foram avisados ou não têm conta identificada.' : 'Marque como corrigido para poder avisar os membros.' }}</p>
+            </ng-template>
+          </div>
+        </div>
+
+        <p *ngIf="actionError" class="text-sm font-bold text-red-700" role="alert">{{ actionError }}</p>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="text-xs uppercase tracking-wider text-gray-500">
+              <tr><th class="py-2 pr-4">Código</th><th class="py-2 pr-4">Quando</th><th class="py-2 pr-4">Servidor</th><th class="py-2 pr-4">Membro</th><th class="py-2 pr-4">Situação</th><th class="py-2">Aviso</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let incident of selected!.incidents" class="border-t border-gray-100">
+                <td class="py-2 pr-4 font-mono text-xs">{{ incident.reference }}</td>
+                <td class="py-2 pr-4 whitespace-nowrap">{{ format(incident.occurredAt) }}</td>
+                <td class="py-2 pr-4">{{ incident.communityName || 'Sem comunidade' }}</td>
+                <td class="py-2 pr-4">
+                  <span class="block font-bold">{{ memberLabel(incident) }}</span>
+                  <span *ngIf="incident.memberUsername" class="text-xs text-gray-500">&#64;{{ incident.memberUsername }}</span>
+                </td>
+                <td class="py-2 pr-4">{{ statusLabels[incident.status] }}</td>
+                <td class="py-2">{{ notificationLabel(incident) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p *ngIf="detailLoading && selected?.group?.fingerprint !== group.fingerprint" class="sr-only" role="status">Carregando…</p>
+    </li>
+  </ul>
+</div>
