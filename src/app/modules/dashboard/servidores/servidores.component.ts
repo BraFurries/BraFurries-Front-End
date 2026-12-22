@@ -1485,6 +1485,24 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     return capabilities.hasAdministrator && capabilities.roleHierarchyOk ? 'complete' : capabilities.hasAdministrator ? 'partial' : 'limited';
   }
   requestOverviewSection(section: ServerSection): void { this.requestNavigation(this.selectedServerId, section); }
+
+  /** "Primeiros passos" on the overview: computed from what is already loaded; same steps as the welcome DM. */
+  get firstSteps(): { id: string; label: string; hint: string; done: boolean; section: ServerSection }[] {
+    return [
+      { id: 'permissions', label: 'Permissões do Coddy', hint: 'Administrador e cargo acima dos outros', done: this.protectionStatus === 'complete', section: 'overview' },
+      { id: 'staff', label: 'Cargos da equipe', hint: 'Quem modera o servidor', done: (this.staff?.roleIds?.length ?? 0) > 0, section: 'moderation-access' },
+      { id: 'logs', label: 'Logs do servidor', hint: 'Registro de entradas, saídas e mensagens', done: this.activeLogsCount > 0, section: 'logs' },
+      { id: 'portaria', label: 'Portaria', hint: 'Opcional: aprovar novos membros', done: !!this.portaria?.configured, section: 'portaria' }
+    ];
+  }
+  get firstStepsDone(): number { return this.firstSteps.filter(step => step.done).length; }
+  get showFirstSteps(): boolean {
+    if (!this.selectedServerId || !this.logs || this.firstStepsDone === this.firstSteps.length) return false;
+    try { return localStorage.getItem('coddy-first-steps-hidden:' + this.selectedServerId) !== '1'; } catch { return true; }
+  }
+  hideFirstSteps(): void {
+    try { localStorage.setItem('coddy-first-steps-hidden:' + this.selectedServerId, '1'); } catch { /* storage unavailable */ }
+  }
   continueEditing(): void { this.pendingNavigation = undefined; }
   discardAndNavigate(): void {
     if (this.unifiedSaving || this.mutationInFlight || this.channelCopyApplying || this.bumpMutationInFlight || this.xpSaving || this.aiSaving || this.vipSaving || this.economySaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving || this.themeSaving || this.partnerDiscordSaving) return;
