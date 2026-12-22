@@ -26,7 +26,8 @@ const PORTARIA_ENTRY_FIELDS = [
   'aprovacaoAcessoProvisorioAtivo', 'aprovacaoAcessoProvisorioDuracaoDias',
   'idadeMinimaContaFichaAtiva', 'idadeMinimaContaFichaDias',
   'idadeMinimaContaAcessoProvisorioAtiva', 'idadeMinimaContaAcessoProvisorioDias',
-  'idadeMinimaEntradaServidorAtiva', 'idadeMinimaEntradaServidorAnos'
+  'idadeMinimaEntradaServidorAtiva', 'idadeMinimaEntradaServidorAnos',
+  'cooldownReprovacaoAtivo', 'cooldownReprovacaoHoras'
 ] as const;
 
 @Component({ selector: 'app-servidores', standalone: false, templateUrl: './servidores.component.html', styleUrl: './servidores.component.scss' })

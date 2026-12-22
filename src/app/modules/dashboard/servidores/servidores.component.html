@@ -598,6 +598,14 @@
                       [(ngModel)]="
                         portaria.config.idadeMinimaContaFichaDias
                        " [disabled]="!portaria.config.idadeMinimaContaFichaAtiva" /></label>
+                  @if (portaria.config.cooldownReprovacaoHoras !== undefined) {
+                    <label class="toggle-row"><input type="checkbox" [(ngModel)]="portaria.config.cooldownReprovacaoAtivo" />
+                      Esperar antes de aceitar nova ficha de quem foi reprovado</label>
+                    <label><span class="field-label">Tempo de espera (horas, até 720)</span>
+                      <input type="number" min="1" max="720" class="field-control"
+                        [(ngModel)]="portaria.config.cooldownReprovacaoHoras" [disabled]="!portaria.config.cooldownReprovacaoAtivo" /></label>
+                    <p class="help sm:col-span-2">Conta a partir da reprovação feita pela equipe. Recusas automáticas, liberações de conta e convites com bypass não entram.</p>
+                  }
                 </div></section>
                 <section class="rounded-xl border border-gray-200 p-4 mb-4"><h4 class="font-bold">Carteirinha provisória</h4><p class="help mb-3">Configura o acesso temporário concedido durante o processo da Portaria.</p><div class="form-grid"><label class="toggle-row"
                     ><input

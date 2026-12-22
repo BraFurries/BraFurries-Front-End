@@ -228,6 +228,23 @@ describe('ServidoresComponent', () => {
     expect(fixture.nativeElement.querySelector('header h1.page-title')?.textContent?.trim()).toBe('Logs');
   });
 
+  it('shows the rejection wait only when the API sends it and tracks it as an unsaved change', () => {
+    service.getPortaria.and.returnValue(of({ ...portaria, config: { ...portaria.config, cooldownReprovacaoAtivo: false, cooldownReprovacaoHoras: 24 } }));
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'portaria' });
+    expect(fixture.nativeElement.textContent).toContain('Esperar antes de aceitar nova ficha');
+    expect(component.portariaDirty).toBeFalse();
+    component.portaria!.config.cooldownReprovacaoAtivo = true;
+    component.portaria!.config.cooldownReprovacaoHoras = 48;
+    expect(component.portariaDirty).toBeTrue();
+  });
+
+  it('hides the rejection wait while the API does not support it yet', () => {
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'portaria' });
+    expect(fixture.nativeElement.textContent).not.toContain('Esperar antes de aceitar nova ficha');
+  });
+
   it('places clarification settings inside the Portaria analysis destinations card', () => {
     create();
     setRoute({ guildId: '1480343896461545606', section: 'portaria' });
