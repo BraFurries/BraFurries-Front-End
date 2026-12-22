@@ -1,0 +1,163 @@
+<section class="card">
+  <div class="heading">
+    <div>
+      <p class="eyebrow">Membros e engajamento</p>
+      <h2>Sorteios</h2>
+      <p class="help">O Coddy publica no canal, registra quem participa e sorteia na hora marcada.</p>
+    </div>
+    @if (raffles && !form) { <button type="button" class="primary-button" [disabled]="busy" (click)="open()">Novo sorteio</button> }
+  </div>
+  @if (loading) { <p class="help" role="status">Carregando sorteios…</p> }
+  @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+  @if (success) { <p class="success" role="status">{{ success }}</p> }
+  @if (error && !raffles) { <div><button type="button" class="secondary-button" (click)="load()">Tentar novamente</button></div> }
+</section>
+
+@if (form; as f) {
+  <form class="card" (ngSubmit)="create()" (input)="changed()" (change)="changed()">
+    <h3>Novo sorteio</h3>
+    <div class="form-grid">
+      <label><span class="field-label">Título</span>
+        <input class="field-control" name="title" maxlength="100" [(ngModel)]="f.title"></label>
+      <label><span class="field-label">Prêmio</span>
+        <input class="field-control" name="prize" maxlength="200" placeholder="Ex.: um desenho da sua fursona" [(ngModel)]="f.prize"></label>
+      <label><span class="field-label">Canal</span>
+        <select class="field-control" name="channelId" [(ngModel)]="f.channelId">
+          <option value="" disabled>Escolha um canal</option>
+          @for (channel of channels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }
+        </select></label>
+      <label><span class="field-label">Sorteio em (horário de Brasília)</span>
+        <input class="field-control" type="datetime-local" name="endsAt" [(ngModel)]="f.endsAt"></label>
+      <label><span class="field-label">Vencedores</span>
+        <input class="field-control" type="number" name="winnerCount" min="1" max="20" [(ngModel)]="f.winnerCount"></label>
+      @if (economy?.enabled) {
+        <label><span class="field-label">Entrada em {{ economy?.currencyName }}</span>
+          <input class="field-control" type="number" name="entryPrice" min="0" max="1000000" [(ngModel)]="f.entryPrice">
+          <span class="help">{{ f.entryPrice ? 'O valor sai de circulação. Cancelar devolve a todos.' : '0 deixa a entrada grátis.' }}</span></label>
+      }
+    </div>
+    <label><span class="field-label">Descrição (opcional)</span>
+      <textarea class="field-control" name="description" rows="3" maxlength="1500" [(ngModel)]="f.description"></textarea></label>
+
+    @if (economy?.enabled || prizeRoles.length) {
+      <details>
+        <summary>Prêmios entregues pelo Coddy</summary>
+        <div class="form-grid">
+          @if (economy?.enabled) {
+            <label><span class="field-label">{{ economy?.currencyName }} para cada vencedor</span>
+              <input class="field-control" type="number" name="prizeCoins" min="0" max="1000000" [(ngModel)]="f.prizeCoins"></label>
+          }
+          @if (prizeRoles.length) {
+            <label><span class="field-label">Cargo temporário</span>
+              <select class="field-control" name="prizeRoleId" [(ngModel)]="f.prizeRoleId">
+                <option [ngValue]="null">Nenhum</option>
+                @for (role of prizeRoles; track role.id) { <option [ngValue]="role.id">{{ role.name }}</option> }
+              </select></label>
+          }
+          @if (f.prizeRoleId) {
+            <label><span class="field-label">Duração do cargo</span>
+              <input class="field-control" type="number" name="roleAmount" min="1" [(ngModel)]="roleDuration.amount"></label>
+            <label><span class="field-label">Unidade</span>
+              <select class="field-control" name="roleUnit" [(ngModel)]="roleDuration.unit">
+                <option [ngValue]="24">Dias</option>
+                <option [ngValue]="1">Horas</option>
+              </select></label>
+          }
+        </div>
+      </details>
+    }
+
+    <details>
+      <summary>Quem pode participar</summary>
+      <div class="form-grid">
+        <label><span class="field-label">Precisa ter o cargo</span>
+          <select class="field-control" name="requiredRoleId" [(ngModel)]="f.requiredRoleId">
+            <option [ngValue]="null">Qualquer pessoa</option>
+            @for (role of roles; track role.id) { <option [ngValue]="role.id">{{ role.name }}</option> }
+          </select></label>
+        <label><span class="field-label">Nível mínimo</span>
+          <input class="field-control" type="number" name="minLevel" min="1" max="1000" placeholder="Sem mínimo" [(ngModel)]="f.minLevel"></label>
+        <label><span class="field-label">Dias no servidor</span>
+          <input class="field-control" type="number" name="minMemberDays" min="1" max="3650" placeholder="Sem mínimo" [(ngModel)]="f.minMemberDays"></label>
+      </div>
+    </details>
+
+    @if (validationError) { <p class="help">{{ validationError }}</p> }
+    <div class="actions">
+      <button type="submit" class="primary-button" [disabled]="busy || !!validationError">{{ busy ? 'Publicando…' : 'Publicar sorteio' }}</button>
+      <button type="button" class="text-button" [disabled]="busy" (click)="close()">Descartar</button>
+    </div>
+  </form>
+}
+
+@if (raffles) {
+  <section class="card">
+    <div class="heading">
+      <h3>Seus sorteios</h3>
+      @if (raffles.length) { <button type="button" class="text-button" [disabled]="busy || loading" (click)="load()">Atualizar</button> }
+    </div>
+    @if (raffles.length) {
+      <ul class="item-list">
+        @for (raffle of raffles; track raffle.id) {
+          <li>
+            <div class="item-text">
+              <strong>{{ raffle.title }}</strong>
+              <small>{{ prizes(raffle) }}</small>
+              <small># {{ raffle.channelName }} · {{ format(raffle.endsAt) }} · {{ raffle.entryCount }} {{ raffle.entryCount === 1 ? 'participante' : 'participantes' }}</small>
+              @if (raffle.status === 'OPEN') { <small>{{ rules(raffle) }} · {{ raffle.winnerCount }} {{ raffle.winnerCount === 1 ? 'vencedor' : 'vencedores' }}</small> }
+              @if (raffle.createdByName) { <small>Criado por {{ raffle.createdByName }}</small> }
+              @if (raffle.problem) { <small class="problem">{{ raffle.problem }}</small> }
+            </div>
+            <span class="tag" [class.ok]="raffle.status === 'DRAWN'" [class.attention]="raffle.status === 'OPEN' && isClosed(raffle)">{{ status(raffle) }}</span>
+            <div class="actions">
+              @if (confirming?.id === raffle.id) {
+                <button type="button" [class]="confirming?.action === 'cancel' ? 'danger-button' : 'primary-button'" [disabled]="busy" (click)="confirm(raffle)">
+                  {{ confirming?.action === 'draw' ? 'Encerrar e sortear' : raffle.entryPrice ? 'Cancelar e devolver entradas' : 'Cancelar sorteio' }}</button>
+                <button type="button" class="text-button" (click)="confirming = null">Voltar</button>
+              } @else {
+                @if (raffle.status === 'OPEN') {
+                  @if (!isClosed(raffle)) {
+                    <button type="button" class="text-button" [disabled]="busy" (click)="confirming = { id: raffle.id, action: 'draw' }">Sortear agora</button>
+                  }
+                  <button type="button" class="text-button" [disabled]="busy" (click)="confirming = { id: raffle.id, action: 'cancel' }">Cancelar</button>
+                }
+                @if (raffle.messageId) { <a class="text-button" [href]="url(raffle)" target="_blank" rel="noopener noreferrer">Ver no Discord</a> }
+              }
+            </div>
+            @if (raffle.status === 'DRAWN') {
+              <ul class="winners">
+                @for (winner of raffle.winners; track winner.id) {
+                  <li>
+                    <div class="item-text">
+                      <span [class.replaced]="winner.replaced">🏆 {{ nameOf(winner) }}@if (winner.username) { <small> {{ '@' + winner.username }}</small> }</span>
+                      @if (winner.replaced) {
+                        <small>Trocado{{ winner.replacedByName ? ' por ' + winner.replacedByName : '' }}: {{ winner.replaceReason }}</small>
+                      }
+                    </div>
+                    @if (!winner.replaced) {
+                      @if (redrawing; as target) {
+                        @if (target.winnerId === winner.id) {
+                          <form class="actions" (ngSubmit)="redraw()">
+                            <label class="link-field"><span class="field-label">Por que trocar?</span>
+                              <input class="field-control" name="reason" maxlength="200" placeholder="Ex.: não respondeu" [(ngModel)]="target.reason"></label>
+                            <button type="submit" class="primary-button" [disabled]="busy || target.reason.trim().length < 3">Sortear outra pessoa</button>
+                            <button type="button" class="text-button" (click)="redrawing = null">Voltar</button>
+                            @if (raffle.prizeCoins || raffle.prizeRoleName) { <small class="help">O que o Coddy entregou a esta pessoa é retirado; moedas já gastas não voltam.</small> }
+                          </form>
+                        }
+                      } @else {
+                        <button type="button" class="text-button" [disabled]="busy" (click)="redrawing = { raffleId: raffle.id, winnerId: winner.id, reason: '' }">Sortear de novo</button>
+                      }
+                    }
+                  </li>
+                } @empty { <li class="help">Ninguém pôde ser sorteado.</li> }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="help">Nenhum sorteio ainda.</p>
+    }
+  </section>
+}
