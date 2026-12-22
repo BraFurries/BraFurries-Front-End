@@ -11,6 +11,7 @@ import {
   CommunityActivityEvent,
   CommunityActivityService
 } from '../../../core/services/community-activity.service';
+import { ACTIVITY_TEXTS } from './activity-catalog';
 
 interface ActivityGroup {
   label: string;
@@ -61,8 +62,22 @@ export class CommunityActivityComponent implements OnInit, OnDestroy {
     'MEMBER_NOTE_ARCHIVED',
     'COMMUNITY_OWNER_SYNCHRONIZED',
     'COMMUNITY_OWNER_UNRESOLVED',
-    'XP_CONFIG_UPDATED'
+    'XP_CONFIG_UPDATED',
+    ...Object.keys(ACTIVITY_TEXTS)
   ]);
+
+  /** Filter options, in the order shown. */
+  readonly categories: { value: CommunityActivityCategory; label: string }[] = [
+    { value: 'TEAM', label: 'Equipe' },
+    { value: 'ACCESS', label: 'Acessos' },
+    { value: 'NOTES', label: 'Notas' },
+    { value: 'RECRUITMENT', label: 'Recrutamento' },
+    { value: 'MODERATION', label: 'Moderação e portaria' },
+    { value: 'SERVER', label: 'Servidor' },
+    { value: 'COMMUNITY', label: 'Configurações e sistema' },
+    { value: 'VIEWS', label: 'Consultas' },
+    { value: 'OTHER', label: 'Outros' }
+  ];
 
   private activityGeneration = 0;
   private actorGeneration = 0;
@@ -184,20 +199,15 @@ export class CommunityActivityComponent implements OnInit, OnDestroy {
         return `${actor} arquivou uma nota interna sobre ${details.memberDisplayName || 'um membro'}`;
       case 'XP_CONFIG_UPDATED':
         return `${actor} atualizou a configuração de XP & Leveling de ${target}`;
-      default:
-        return 'Foi registrada uma atividade administrativa';
+      default: {
+        const text = ACTIVITY_TEXTS[event.action];
+        return text ? text({ actor, target: event.target?.displayName || '', event }) : 'Foi registrada uma atividade administrativa';
+      }
     }
   }
 
   categoryLabel(category: CommunityActivityCategory): string {
-    const labels: Record<CommunityActivityCategory, string> = {
-      TEAM: 'Equipe',
-      ACCESS: 'Acessos',
-      NOTES: 'Notas',
-      COMMUNITY: 'Community / Sistema',
-      OTHER: 'Outros'
-    };
-    return labels[category];
+    return this.categories.find(item => item.value === category)?.label ?? 'Outros';
   }
 
   categoryBadgeClass(category: CommunityActivityCategory): string {
@@ -205,10 +215,14 @@ export class CommunityActivityComponent implements OnInit, OnDestroy {
       TEAM: 'bg-cyan-50 text-cyan-700',
       ACCESS: 'bg-purple-50 text-purple-700',
       NOTES: 'bg-amber-50 text-amber-700',
+      RECRUITMENT: 'bg-emerald-50 text-emerald-700',
+      MODERATION: 'bg-rose-50 text-rose-700',
+      SERVER: 'bg-indigo-50 text-indigo-700',
       COMMUNITY: 'bg-gray-100 text-gray-700',
+      VIEWS: 'bg-slate-50 text-slate-500',
       OTHER: 'bg-gray-100 text-gray-600'
     };
-    return classes[category];
+    return classes[category] ?? classes.OTHER;
   }
 
   capabilityLabel(code: string | null): string {
@@ -289,8 +303,9 @@ export class CommunityActivityComponent implements OnInit, OnDestroy {
       category: this.category,
       actorUserId: this.actorUserId === 'SYSTEM' ? null : this.actorUserId,
       ...(this.actorUserId === 'SYSTEM' ? { systemOnly: true } : {}),
-      from: this.fromDate ? `${this.fromDate}T00:00:00` : undefined,
-      to: this.toDate ? `${this.toDate}T23:59:59.999999` : undefined,
+      // Local day boundaries sent as instants: audit times are stored in UTC.
+      from: this.fromDate ? new Date(`${this.fromDate}T00:00:00`).toISOString() : undefined,
+      to: this.toDate ? new Date(`${this.toDate}T23:59:59.999`).toISOString() : undefined,
       cursor: reset ? null : this.nextCursor,
       limit: 30
     }).subscribe({

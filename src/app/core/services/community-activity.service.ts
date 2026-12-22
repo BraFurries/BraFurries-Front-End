@@ -4,7 +4,8 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 
-export type CommunityActivityCategory = 'TEAM' | 'ACCESS' | 'NOTES' | 'COMMUNITY' | 'OTHER';
+export type CommunityActivityCategory =
+  | 'TEAM' | 'ACCESS' | 'NOTES' | 'RECRUITMENT' | 'MODERATION' | 'SERVER' | 'COMMUNITY' | 'VIEWS' | 'OTHER';
 
 export interface CommunityActivityActor {
   userId: number | null;

@@ -143,8 +143,8 @@ describe('CommunityActivityComponent', () => {
     expect(activityService.list).toHaveBeenCalledWith(1, {
       category: 'ACCESS',
       actorUserId: 4,
-      from: '2026-10-01T00:00:00',
-      to: '2026-10-04T23:59:59.999999',
+      from: new Date('2026-10-01T00:00:00').toISOString(),
+      to: new Date('2026-10-04T23:59:59.999').toISOString(),
       cursor: null,
       limit: 30
     });
@@ -216,6 +216,31 @@ describe('CommunityActivityComponent', () => {
     component.applyFilters();
 
     expect(component.errorMessage).toBe('Serviço indisponível');
+  });
+
+  it('describes Discord links, recruitment, server and views with their targets', () => {
+    const linked = event({ id: 21, action: 'TEAM_ROLE_DISCORD_LINKED', category: 'TEAM', actorName: 'Titio', targetDisplayName: 'Coordenador' });
+    const viewed = event({ id: 22, action: 'RECRUITMENT_PENDING_DECISIONS_VIEWED', category: 'VIEWS', actorName: 'Titio' });
+    const vote = event({ id: 23, action: 'RECRUITMENT_BALLOT_CAST', category: 'RECRUITMENT', actorName: 'Magia', targetDisplayName: 'a inscrição de Moxzer' });
+    const backup = event({ id: 24, action: 'BACKUP_CREATE_COMPLETED', category: 'SERVER', actorName: null });
+    const temp = event({ id: 25, action: 'TEMPORARY_ROLE_GRANTED', category: 'SERVER', actorName: 'Titio', targetDisplayName: 'Moxzer' });
+    const process = event({ id: 26, action: 'RECRUITMENT_PROCESS_PUBLISHED', category: 'RECRUITMENT', actorName: 'Titio', targetDisplayName: 'Staff 2027' });
+
+    expect(component.eventText(linked)).toBe('Titio vinculou um cargo do Discord ao cargo Coordenador');
+    expect(component.eventText(viewed)).toBe('Titio consultou as decisões pendentes do recrutamento');
+    expect(component.eventText(vote)).toBe('Magia votou sobre a inscrição de Moxzer');
+    expect(component.eventText(backup)).toBe('Um backup do servidor foi concluído');
+    expect(component.eventText(temp)).toBe('Titio deu um cargo temporário a Moxzer');
+    expect(component.eventText(process)).toBe('Titio publicou o recrutamento Staff 2027');
+    [linked, viewed, vote, backup, temp, process].forEach(item => expect(component.isUnknown(item)).toBeFalse());
+  });
+
+  it('labels every category offered in the filter', () => {
+    expect(component.categories.map(item => item.value)).toEqual(
+      ['TEAM', 'ACCESS', 'NOTES', 'RECRUITMENT', 'MODERATION', 'SERVER', 'COMMUNITY', 'VIEWS', 'OTHER']);
+    expect(component.categoryLabel('RECRUITMENT')).toBe('Recrutamento');
+    expect(component.categoryLabel('VIEWS')).toBe('Consultas');
+    expect(component.categoryBadgeClass('SERVER')).toContain('indigo');
   });
 });
 
