@@ -7,4 +7,6 @@ export const environment = {
   // API checks Community authorization and the active official Discord guild.
   recruitmentUiEnabled: true,
   apiBaseUrl: 'https://api.brafurries.com.br',
+  brafurriesSiteUrl: 'https://brafurries.com.br',
+  coddySiteUrl: 'https://coddy.brafurries.com.br',
 };

@@ -46,6 +46,17 @@ export interface CommunityContextState {
   errorMessage: string;
 }
 
+/** A Discord server the user manages through Coddy, with the Community it belongs to. */
+export interface ManagedServerTarget {
+  community: CommunitySummary;
+  server: ManagedServer;
+}
+
+export interface ManagedServerTargets {
+  available: boolean;
+  targets: ManagedServerTarget[];
+}
+
 export type CommunityContextResolution =
   | { kind: 'ready'; state: CommunityContextState }
   | { kind: 'empty'; state: CommunityContextState }
@@ -261,6 +272,28 @@ export class CommunityContextService implements OnDestroy {
       communityId: Number(match[1]),
       feature: match[2] as CommunityScopedFeature
     };
+  }
+
+  /**
+   * Every managed Discord server reachable through a Community the user can see,
+   * in Community order. Used by the Coddy site, which starts from the server and
+   * resolves the Community behind the scenes.
+   */
+  listManagedServerTargets(forceRefresh = false): Observable<ManagedServerTargets> {
+    return this.forSession(() => this.loadBase(forceRefresh).pipe(
+      map(base => {
+        const seen = new Set<string>();
+        const targets: ManagedServerTarget[] = [];
+        for (const community of base.communities) {
+          for (const server of this.intersectManagedDiscords(community, base.managedServers)) {
+            if (seen.has(server.guildId)) continue;
+            seen.add(server.guildId);
+            targets.push({ community, server });
+          }
+        }
+        return { available: base.managedServersAvailable, targets };
+      })
+    ));
   }
 
   private loadBase(forceRefresh = false): Observable<BaseContext> {

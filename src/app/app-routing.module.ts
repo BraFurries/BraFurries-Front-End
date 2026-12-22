@@ -24,6 +24,12 @@ const routes: Routes = [
     loadComponent: () => import('./modules/auth/access-invite/access-invite.component')
       .then(m => m.AccessInviteComponent)
   },
+  // Session handoff to coddy.brafurries.com.br: must work signed in or out.
+  {
+    path: 'auth/coddy',
+    loadComponent: () => import('./modules/auth/coddy-handoff/coddy-handoff.component')
+      .then(m => m.CoddyHandoffComponent)
+  },
   // Isolated exam room: no dashboard shell, only the attempt itself.
   {
     path: 'prova/:communityId/:applicationId',

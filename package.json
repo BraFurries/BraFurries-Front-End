@@ -7,6 +7,8 @@
     "start:local-api": "ng serve --configuration local-api",
     "start:production-api": "ng serve --configuration production-api",
     "build": "ng build",
+    "build:coddy": "ng build coddy-website",
+    "start:coddy": "ng serve coddy-website --configuration production-api",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:admin-logs": "ng test --watch=false --browsers=ChromeHeadless --ts-config=tsconfig.admin-logs.spec.json --include=**/bot-coddy-details.component.spec.ts --include=**/admin.service.spec.ts",

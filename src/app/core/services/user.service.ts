@@ -356,6 +356,36 @@ export class UserService implements OnDestroy {
     return confirmed;
   }
 
+  /**
+   * One-time code that opens this session on another first-party site (Coddy).
+   * The new session is persistent only if this one is ("lembrar de mim").
+   */
+  requestSessionHandoff(targetOrigin: string, codeChallenge: string): Observable<{ code: string; expires_in: number }> {
+    return this.http.post<{ code: string; expires_in: number }>(
+      `${environment.apiBaseUrl}/user/me/session-handoff`,
+      {
+        target_origin: targetOrigin,
+        code_challenge: codeChallenge,
+        code_challenge_method: 'S256',
+        persistent: this.hasRecoverableSession()
+      }
+    );
+  }
+
+  /** Exchanges a handoff code (plus this origin's PKCE verifier) for a local session. */
+  completeSessionHandoff(code: string, codeVerifier: string): Observable<User> {
+    return this.http.post<AuthResponse>(
+      `${environment.apiBaseUrl}/auth/session-handoff/exchange`,
+      { code, code_verifier: codeVerifier }
+    ).pipe(
+      map((response) => {
+        const session = this.mapAuthResponseToSession(response);
+        this.setSession(session);
+        return session.user;
+      })
+    );
+  }
+
   startSocialLogin(provider: SocialAuthProvider, returnUrl: string = '/painel'): void {
     sessionStorage.setItem(this.socialLoginReturnUrlKey, returnUrl);
 

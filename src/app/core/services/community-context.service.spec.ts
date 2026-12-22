@@ -104,6 +104,19 @@ describe('CommunityContextService', () => {
 
   afterEach(() => localStorage.removeItem(COMMUNITY_CONTEXT_STORAGE_KEY));
 
+  it('lists managed servers with the Community behind each one (Coddy site)', () => {
+    managed.getManagedServers.and.returnValue(of([
+      ...servers,
+      { guildId: '200', name: 'Outra', botOnline: false }
+    ]));
+    let result: { available: boolean; targets: { community: CommunitySummary; server: ManagedServer }[] } | undefined;
+    service.listManagedServerTargets().subscribe(value => result = value);
+
+    expect(result?.available).toBeTrue();
+    expect(result?.targets.map(target => [target.community.communityId, target.server.guildId]))
+      .toEqual([[1, '100'], [2, '200']]);
+  });
+
   it('discards a cached empty list on logout and loads the next account without F5', () => {
     access.listCommunities.and.returnValue(of([]));
     service.initialize().subscribe();

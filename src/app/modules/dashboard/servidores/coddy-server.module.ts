@@ -1,0 +1,44 @@
+import { CommonModule } from '@angular/common';
+import { NgModule } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+
+import { AiConfigurationPanelComponent } from './ai-configuration-panel.component';
+import { BackupManagementPanelComponent } from './backup-management-panel.component';
+import { OperationModalComponent } from './operation-modal.component';
+import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
+import { PartnerPostingComponent } from './partner-posting.component';
+import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
+import { RoleSelectionComponent } from './role-selection.component';
+import { ServidoresComponent } from './servidores.component';
+import { TemporaryRolesPanelComponent } from './temporary-roles-panel.component';
+import { ThemeManagementPanelComponent } from './theme-management-panel.component';
+import { VipConfigurationPanelComponent } from './vip-configuration-panel.component';
+import { XpLevelingPanelComponent } from './xp-leveling-panel.component';
+
+/**
+ * Coddy server configuration screens. Shared by the BraFurries dashboard
+ * (/painel/comunidades/:id/coddy) and the dedicated Coddy site
+ * (coddy.brafurries.com.br). Each host app provides CODDY_SERVER_ROUTES.
+ */
+const COMPONENTS = [
+  ServidoresComponent,
+  PortariaClarificationSettingsComponent,
+  TemporaryRolesPanelComponent,
+  XpLevelingPanelComponent,
+  AiConfigurationPanelComponent,
+  VipConfigurationPanelComponent,
+  BackupManagementPanelComponent,
+  ThemeManagementPanelComponent,
+  PartnerDiscordPanelComponent,
+  PartnerPostingComponent,
+  RoleSelectionComponent,
+  OperationModalComponent
+];
+
+@NgModule({
+  declarations: COMPONENTS,
+  imports: [CommonModule, FormsModule, RouterModule],
+  exports: COMPONENTS
+})
+export class CoddyServerModule { }
