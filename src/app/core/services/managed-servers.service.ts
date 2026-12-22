@@ -108,6 +108,8 @@ export interface PortariaConfig {
   formularioPortariaAtivo: boolean; idadeMinimaContaFichaAtiva: boolean; idadeMinimaContaFichaDias: number;
   idadeMinimaContaAcessoProvisorioAtiva: boolean; idadeMinimaContaAcessoProvisorioDias: number;
   idadeMinimaEntradaServidorAtiva: boolean; idadeMinimaEntradaServidorAnos: number;
+  /** Wait after a staff rejection before a new form (optional while the API rolls out). */
+  cooldownReprovacaoAtivo?: boolean; cooldownReprovacaoHoras?: number;
 }
 /** Web controls ONLY configuration; ticket operations and forms remain in Discord. */
 export interface TemporaryRoleGrant {
