@@ -152,6 +152,7 @@ jobs:
           --include=**/session-handoff.spec.ts
           --include=**/coddy-handoff.component.spec.ts
           --include=**/coddy-site.spec.ts
+          --include=**/economy-panel.component.spec.ts
 
       - name: Partner Markdown editor regression tests
         run: >

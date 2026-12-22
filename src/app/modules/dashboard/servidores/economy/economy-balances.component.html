@@ -1,0 +1,81 @@
+<div class="grid gap-5">
+  <div class="card flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="eyebrow">Saldos dos membros</p>
+      <h3>{{ page ? coins(page.circulating) : '…' }} em circulação</h3>
+      <p class="help">{{ page?.total ?? 0 }} {{ page?.total === 1 ? 'membro com carteira' : 'membros com carteira' }} neste servidor. Todo ajuste fica registrado na atividade.</p>
+    </div>
+    <label class="w-full sm:w-72">
+      <span class="sr-only">Buscar membro</span>
+      <input class="field-control !mt-0" type="search" placeholder="Buscar por nome ou @" [ngModel]="query" (ngModelChange)="onQuery($event)" />
+    </label>
+  </div>
+
+  @if (message) { <p class="success-message" role="status">{{ message }}</p> }
+  @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+
+  @if (adjusting) {
+    <form class="card grid gap-4" (ngSubmit)="confirmAdjust()" aria-label="Ajustar saldo">
+      <div>
+        <h3>Ajustar saldo de {{ adjusting.displayName }}</h3>
+        <p class="help">Saldo atual: <strong>{{ coins(adjusting.balance) }}</strong></p>
+      </div>
+      <div class="flex flex-wrap gap-1 rounded-2xl bg-gray-100 p-1 self-start" role="radiogroup" aria-label="Operação">
+        @for (option of [{ id: 'add', label: 'Dar' }, { id: 'remove', label: 'Tirar' }, { id: 'set', label: 'Definir' }]; track option.id) {
+          <button type="button" role="radio" [attr.aria-checked]="mode === option.id" class="rounded-xl px-4 py-2 text-sm font-bold"
+            [class]="mode === option.id ? 'bg-white text-braPurple shadow-sm' : 'text-gray-600'" (click)="mode = $any(option.id)">{{ option.label }}</button>
+        }
+      </div>
+      <div class="grid gap-4 sm:grid-cols-[10rem_1fr]">
+        <label><span class="field-label">{{ mode === 'set' ? 'Novo saldo' : 'Quantidade' }}</span>
+          <input class="field-control" name="amount" type="number" min="0" [(ngModel)]="amount" /></label>
+        <label><span class="field-label">Motivo</span>
+          <input class="field-control" name="reason" maxlength="200" placeholder="Ex.: prêmio do evento de Natal" [(ngModel)]="reason" /></label>
+      </div>
+      @if (preview != null) {
+        <p class="help !mt-0" [class.text-red-600]="preview < 0">Saldo depois: <strong>{{ preview < 0 ? 'não pode ficar negativo' : coins(preview) }}</strong></p>
+      }
+      @if (adjustError) { <p class="error-message" role="alert">{{ adjustError }}</p> }
+      <div class="flex justify-end gap-2">
+        <button type="button" class="secondary-button" [disabled]="saving" (click)="cancelAdjust()">Cancelar</button>
+        <button type="submit" class="primary-button" [disabled]="!canAdjust">{{ saving ? 'Salvando…' : 'Confirmar ajuste' }}</button>
+      </div>
+    </form>
+  }
+
+  @if (loading && !page) {
+    <div class="state" role="status"><p>Carregando saldos…</p></div>
+  } @else if (page && !page.items.length) {
+    <div class="state"><p>{{ query ? 'Nenhum membro encontrado.' : 'Ninguém tem carteira neste servidor ainda.' }}</p></div>
+  } @else if (page) {
+    <div class="card overflow-x-auto !p-0" [class.opacity-60]="loading">
+      <table class="w-full text-left text-sm">
+        <thead class="text-xs uppercase tracking-wider text-gray-500">
+          <tr><th class="px-5 py-3">#</th><th class="px-5 py-3">Membro</th><th class="px-5 py-3 text-right">Saldo</th><th class="px-5 py-3"><span class="sr-only">Ações</span></th></tr>
+        </thead>
+        <tbody>
+          @for (member of page.items; track member.userId) {
+            <tr class="border-t border-gray-100">
+              <td class="px-5 py-3 font-bold text-gray-400">{{ member.rank }}</td>
+              <td class="px-5 py-3">
+                <span class="block font-bold">{{ member.displayName }}</span>
+                @if (member.username) { <span class="text-xs text-gray-500">&#64;{{ member.username }}</span> }
+              </td>
+              <td class="px-5 py-3 text-right font-bold text-braPurple">{{ coins(member.balance) }}</td>
+              <td class="px-5 py-3 text-right">
+                <button type="button" class="secondary-button !px-3 !py-1.5 !text-xs" (click)="startAdjust(member)">Ajustar</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (pageCount > 1) {
+      <nav class="flex items-center justify-center gap-3 text-sm" aria-label="Páginas">
+        <button type="button" class="secondary-button" [disabled]="pageIndex === 0" (click)="goTo(pageIndex - 1)">Anterior</button>
+        <span>Página {{ pageIndex + 1 }} de {{ pageCount }}</span>
+        <button type="button" class="secondary-button" [disabled]="pageIndex + 1 >= pageCount" (click)="goTo(pageIndex + 1)">Próxima</button>
+      </nav>
+    }
+  }
+</div>

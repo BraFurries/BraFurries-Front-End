@@ -245,15 +245,15 @@ describe('ServidoresComponent', () => {
     const priorityOrder: Array<(typeof component.sections)[number]['id']> = [
       'overview',
       'moderation-access', 'portaria', 'logs', 'backups',
-      'cargos-automaticos', 'leveling', 'vip', 'cargos-temporarios',
+      'cargos-automaticos', 'leveling', 'vip', 'economy', 'cargos-temporarios',
       'bump', 'ai', 'partners',
       'tools', 'webhooks', 'themes', 'channels',
-      'economy', 'tickets'
+      'tickets'
     ];
     create();
     expect(component.sections.map(section => section.id)).toEqual(priorityOrder);
     expect(component.sections.filter(section => section.status === 'coming-soon')
-      .map(section => section.id)).toEqual(['economy', 'tickets']);
+      .map(section => section.id)).toEqual(['tickets']);
 
     const nav = fixture.nativeElement.querySelector('nav.section-tabs') as HTMLElement;
     expect(nav).not.toBeNull();
@@ -1401,7 +1401,7 @@ describe('ServidoresComponent', () => {
   it('keeps only unimplemented sections marked as coming-soon', () => {
     create();
     expect(component.sections.filter(section => section.status === 'coming-soon').map(section => section.id))
-      .toEqual(['economy', 'tickets']);
+      .toEqual(['tickets']);
     expect(component.sections.find(section => section.id === 'leveling')?.status).not.toBe('coming-soon');
     expect(component.sections.find(section => section.id === 'ai')?.status).not.toBe('coming-soon');
   });
