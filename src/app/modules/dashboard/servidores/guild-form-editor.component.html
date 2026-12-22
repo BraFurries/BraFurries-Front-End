@@ -1,0 +1,110 @@
+<form class="card" (ngSubmit)="submit(false)" (input)="edited.emit()" (change)="edited.emit()">
+  <h3>{{ form ? 'Editar formulário' : 'Novo formulário' }}</h3>
+  <div class="form-grid">
+    <label><span class="field-label">Título</span>
+      <input class="field-control" name="title" maxlength="45" [(ngModel)]="draft.title"></label>
+    <label><span class="field-label">Texto do botão</span>
+      <input class="field-control" name="buttonLabel" maxlength="80" [(ngModel)]="draft.buttonLabel"></label>
+    <label><span class="field-label">Publicar em</span>
+      <select class="field-control" name="channelId" [disabled]="!!form?.messageId" [(ngModel)]="draft.channelId">
+        <option value="" disabled>Escolha um canal</option>
+        @for (channel of channels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }
+      </select>
+      @if (form?.messageId) { <span class="help">Já publicado neste canal.</span> }</label>
+    <label><span class="field-label">Avisar a equipe em</span>
+      <select class="field-control" name="responsesChannelId" [(ngModel)]="draft.responsesChannelId">
+        <option [ngValue]="null">Nenhum canal, ver só aqui</option>
+        @for (channel of channels; track channel.id) { <option [ngValue]="channel.id"># {{ channel.name }}</option> }
+      </select>
+      @if (draft.responsesChannelId) { <span class="help">Quem vê este canal lê as respostas.</span> }</label>
+  </div>
+  <label><span class="field-label">Descrição (opcional)</span>
+    <textarea class="field-control" name="description" rows="3" maxlength="1500" [(ngModel)]="draft.description"></textarea></label>
+
+  <h3>Perguntas</h3>
+  <ol class="item-list">
+    @for (question of questions; track question; let index = $index, first = $first, last = $last) {
+      <li class="question">
+        <div class="form-grid">
+          <label><span class="field-label">Pergunta {{ index + 1 }}</span>
+            <input class="field-control" [name]="'label' + index" maxlength="45" [(ngModel)]="question.label"></label>
+          <label><span class="field-label">Tipo de resposta</span>
+            <select class="field-control" [name]="'type' + index" [(ngModel)]="question.type" (ngModelChange)="typeChanged(question)">
+              <option value="SHORT">Texto curto</option>
+              <option value="LONG">Texto longo</option>
+              <option value="CHOICE">Escolher de uma lista</option>
+            </select></label>
+          <label><span class="field-label">Explicação (opcional)</span>
+            <input class="field-control" [name]="'hint' + index" maxlength="100" [(ngModel)]="question.hint"></label>
+          @if (question.type === 'CHOICE') {
+            <label><span class="field-label">Pode escolher até</span>
+              <input class="field-control" type="number" min="1" max="25" [name]="'most' + index" [(ngModel)]="question.maxChoices"></label>
+          }
+        </div>
+        @if (question.type === 'CHOICE') {
+          <label><span class="field-label">Opções, uma por linha</span>
+            <textarea class="field-control" rows="4" [name]="'options' + index" [(ngModel)]="question.optionLines"></textarea></label>
+        }
+        <div class="actions">
+          <label class="toggle-row"><input type="checkbox" [name]="'required' + index" [(ngModel)]="question.required"> Obrigatória</label>
+          @if (!first) { <button type="button" class="text-button" [attr.aria-label]="'Subir pergunta ' + (index + 1)" (click)="move(index, -1)">Subir</button> }
+          @if (!last) { <button type="button" class="text-button" [attr.aria-label]="'Descer pergunta ' + (index + 1)" (click)="move(index, 1)">Descer</button> }
+          @if (questions.length > 1) { <button type="button" class="text-button" [attr.aria-label]="'Remover pergunta ' + (index + 1)" (click)="remove(index)">Remover</button> }
+        </div>
+      </li>
+    }
+  </ol>
+  <div class="actions">
+    @if (questions.length < maxQuestions) { <button type="button" class="secondary-button" (click)="add()">Adicionar pergunta</button> }
+    <span class="help">{{ questions.length }} de {{ maxQuestions }}, o limite de uma janela do Discord.</span>
+  </div>
+
+  <details [open]="draft.review">
+    <summary>Análise da equipe</summary>
+    <label class="toggle-row"><input type="checkbox" name="review" [(ngModel)]="draft.review"> Aprovar ou recusar cada resposta</label>
+    @if (draft.review) {
+      <label class="toggle-row"><input type="checkbox" name="notifyDecision" [(ngModel)]="draft.notifyDecision"> Avisar a pessoa por mensagem direta</label>
+      <div class="form-grid">
+        <label><span class="field-label">Cargo para quem for aprovado</span>
+          <select class="field-control" name="approvedRoleId" [(ngModel)]="draft.approvedRoleId">
+            <option [ngValue]="null">Nenhum</option>
+            @for (role of grantableRoles; track role.id) { <option [ngValue]="role.id">{{ role.name }}</option> }
+          </select></label>
+      </div>
+    }
+  </details>
+  <details>
+    <summary>Quem pode responder e até quando</summary>
+    <div class="form-grid">
+      <label><span class="field-label">Precisa ter o cargo</span>
+        <select class="field-control" name="requiredRoleId" [(ngModel)]="draft.requiredRoleId">
+          <option [ngValue]="null">Qualquer pessoa</option>
+          @for (role of roles; track role.id) { <option [ngValue]="role.id">{{ role.name }}</option> }
+        </select></label>
+      <label><span class="field-label">Cada pessoa responde</span>
+        <select class="field-control" name="submitLimit" [(ngModel)]="draft.submitLimit">
+          <option value="NONE">Quantas vezes quiser</option>
+          <option value="ONCE">Uma vez só</option>
+          <option value="COOLDOWN">De novo após um intervalo</option>
+        </select></label>
+      @if (draft.submitLimit === 'COOLDOWN') {
+        <label><span class="field-label">Intervalo em horas</span>
+          <input class="field-control" type="number" name="cooldownHours" min="1" max="8760" [(ngModel)]="draft.cooldownHours"></label>
+      }
+      <label><span class="field-label">Encerrar em (horário de Brasília)</span>
+        <input class="field-control" type="datetime-local" name="closesAt" [(ngModel)]="draft.closesAt">
+        <span class="help">Deixe vazio para encerrar quando quiser.</span></label>
+    </div>
+  </details>
+
+  @if (validationError) { <p class="help">{{ validationError }}</p> }
+  <div class="actions">
+    @if (form?.status !== 'OPEN') {
+      <button type="button" class="primary-button" [disabled]="busy || !!validationError" (click)="submit(true)">Salvar e publicar</button>
+      <button type="submit" class="secondary-button" [disabled]="busy || !!validationError">{{ form?.status === 'CLOSED' ? 'Só salvar' : 'Salvar rascunho' }}</button>
+    } @else {
+      <button type="submit" class="primary-button" [disabled]="busy || !!validationError">Salvar alterações</button>
+    }
+    <button type="button" class="text-button" [disabled]="busy" (click)="discard.emit()">Descartar</button>
+  </div>
+</form>

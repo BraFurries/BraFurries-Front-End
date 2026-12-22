@@ -1,0 +1,63 @@
+<section class="card">
+  <div class="heading">
+    <h3>Respostas de {{ form.title }}</h3>
+    <button type="button" class="text-button" [disabled]="busy" (click)="back.emit()">Voltar aos formulários</button>
+  </div>
+  <div class="actions">
+    @if (form.review || form.pendingCount) {
+      <label><span class="field-label">Mostrar</span>
+        <select class="field-control" name="filter" [disabled]="busy" [(ngModel)]="filter" (ngModelChange)="load()">
+          @for (item of filters; track item.value) { <option [value]="item.value">{{ item.label }}</option> }
+        </select></label>
+    }
+    <button type="button" class="text-button" [disabled]="busy || loading" (click)="load()">Atualizar</button>
+  </div>
+  @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+  @if (responses.length) {
+    <ul class="item-list">
+      @for (response of responses; track response.id) {
+        <li>
+          <div class="item-text">
+            <strong>{{ response.personName || response.username || 'Pessoa sem nome' }}@if (response.username) { <small> {{ '@' + response.username }}</small> }</strong>
+            <small>{{ format(response.createdAt) }}</small>
+          </div>
+          <span class="tag" [class.ok]="response.status === 'APPROVED'" [class.attention]="response.status === 'PENDING'">{{ status(response) }}</span>
+          <dl class="answers">
+            @for (question of response.questions; track question.id) {
+              <div><dt>{{ question.label }}</dt><dd>{{ answer(response, question) }}</dd></div>
+            }
+          </dl>
+          @if (response.decidedAt) {
+            <small class="help">{{ response.status === 'APPROVED' ? 'Aprovada' : 'Recusada' }}{{ response.decidedByName ? ' por ' + response.decidedByName : '' }} em {{ format(response.decidedAt) }}{{ response.decisionReason ? ': ' + response.decisionReason : '' }}</small>
+          }
+          @if (response.roleStatus === 'PENDING' || response.noticeStatus === 'PENDING') { <small class="help">O Coddy ainda vai entregar o cargo ou o aviso.</small> }
+          @if (response.problem) {
+            <div class="actions"><small class="warning">{{ response.problem }}</small>
+              @if (response.roleStatus === 'FAILED') { <button type="button" class="text-button" [disabled]="busy" (click)="retryRole(response)">Tentar o cargo de novo</button> }
+            </div>
+          }
+          @if (response.status === 'PENDING') {
+            @if (deciding?.id === response.id && deciding; as target) {
+              <form class="actions decision" (ngSubmit)="decide()">
+                <label class="link-field"><span class="field-label">Motivo (opcional)</span>
+                  <input class="field-control" name="reason" maxlength="500" [(ngModel)]="target.reason">
+                  @if (form.notifyDecision) { <span class="help">A pessoa recebe este texto por mensagem direta.</span> }</label>
+                <button type="submit" [class]="target.approve ? 'primary-button' : 'danger-button'" [disabled]="busy">{{ target.approve ? 'Confirmar aprovação' : 'Confirmar recusa' }}</button>
+                <button type="button" class="text-button" [disabled]="busy" (click)="deciding = null">Voltar</button>
+              </form>
+            } @else {
+              <div class="actions decision">
+                <button type="button" class="secondary-button" [disabled]="busy" (click)="deciding = { id: response.id, approve: true, reason: '' }">Aprovar</button>
+                <button type="button" class="text-button" [disabled]="busy" (click)="deciding = { id: response.id, approve: false, reason: '' }">Recusar</button>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+  } @else if (!loading && !error) {
+    <p class="help">Nenhuma resposta{{ filter ? ' nesta situação' : ' ainda' }}.</p>
+  }
+  @if (loading) { <p class="help" role="status">Carregando respostas…</p> }
+  @if (next !== null && !loading) { <div><button type="button" class="secondary-button" [disabled]="busy" (click)="load(true)">Mostrar mais antigas</button></div> }
+</section>
