@@ -96,7 +96,7 @@
         <h2 class="text-sm font-bold text-braDark">Identificação</h2>
         <dl class="mt-2 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div><dt class="text-xs text-gray-500">Nome no servidor</dt><dd class="break-words font-semibold">{{ dossier.localName || '—' }}</dd></div>
-          <div><dt class="text-xs text-gray-500">Nome na conta</dt><dd class="break-words font-semibold">{{ dossier.globalName || '—' }}</dd></div>
+          <div><dt class="text-xs text-gray-500">Nome no Discord</dt><dd class="break-words font-semibold">{{ dossier.globalName || '—' }}</dd></div>
           <div><dt class="text-xs text-gray-500">Usuário</dt><dd class="break-words font-semibold">{{ dossier.username ? '@' + dossier.username : '—' }}</dd></div>
           <div><dt class="text-xs text-gray-500">ID BraFurries</dt><dd><button type="button" (click)="copy('' + dossier.userId)" class="font-semibold text-braPurple">{{ dossier.userId }} {{ copied === '' + dossier.userId ? '✓ copiado' : '⧉' }}</button></dd></div>
         </dl>
