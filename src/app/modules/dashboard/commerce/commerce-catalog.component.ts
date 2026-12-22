@@ -29,10 +29,15 @@ type CatalogTab = 'artworks' | 'artists' | 'files' | 'templates' | 'contracts' |
   templateUrl: './commerce-catalog.component.html',
   styles: [`
     .product-card { container-type: inline-size; }
-    .product-overview { display: grid; grid-template-columns: 4rem minmax(0,1fr); gap: .625rem; align-items: start; }
+    .product-overview { display: grid; grid-template-columns: 4rem minmax(0,1fr) auto; gap: .5rem; align-items: start; }
     .product-values { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+    .product-options-toggle { display: inline-flex; }
+    .product-options-panel { display: none; }
+    .product-options-panel.product-options-open { display: block; }
     @container (min-width: 420px) {
-      .product-overview { grid-template-columns: 5rem minmax(0,1fr) auto; }
+      .product-overview { grid-template-columns: 5rem minmax(0,1fr) auto; gap: .625rem; }
+      .product-options-toggle { display: none; }
+      .product-options-panel { display: block; }
       .product-values { grid-column: auto; flex-direction: column; align-items: flex-end; gap: .125rem; text-align: right; }
     }
   `]
@@ -106,6 +111,7 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
   selectedProductId: number | null = null;
   // Keep UI expansion separate from the selected product used by link operations.
   expandedProductId: number | null = null;
+  expandedProductOptionsId: number | null = null;
   linkedArtworkId: number | null = null;
   allocation: number | null = null;
 
@@ -190,6 +196,7 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
     if (!tab) return;
     this.catalogQuery = '';
     this.activeTab = tab;
+    this.expandedProductOptionsId = null;
     this.screen = 'browse';
     this.returnToArtworkForm = false;
     this.errorMessage = '';
@@ -337,6 +344,10 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
     if (this.can('CONTRACTS_MANAGE')) this.reloadContracts();
   }
 
+  toggleProductOptions(id: number): void {
+    this.expandedProductOptionsId = this.expandedProductOptionsId === id ? null : id;
+  }
+
   selectProduct(id: number): void {
     if (this.expandedProductId === id) {
       this.expandedProductId = null;
@@ -391,6 +402,9 @@ export class CommerceCatalogComponent implements OnInit, OnDestroy {
       }
       if (this.expandedArtworkId !== this.selectedArtworkId) {
         this.expandedArtworkId = null;
+      }
+      if (!this.products.some(p => p.id === this.expandedProductOptionsId)) {
+        this.expandedProductOptionsId = null;
       }
       if (!this.products.some(p => p.id === this.selectedProductId)) {
         this.selectedProductId = this.products[0]?.id ?? null;
