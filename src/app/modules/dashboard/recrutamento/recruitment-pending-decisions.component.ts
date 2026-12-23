@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PendingDecision, RecruitmentPendingDecisionsService } from '../../../core/services/recruitment-pending-decisions.service';
 
@@ -12,6 +12,8 @@ export class RecruitmentPendingDecisionsComponent implements OnChanges, OnDestro
   @Input() communityId: number | null = null;
   @Input() refreshKey = 0;
   @Input() limitedAccess = true;
+  /** An open case takes the whole page; the parent hides everything else. */
+  @Output() readonly caseOpen = new EventEmitter<boolean>();
 
   items: PendingDecision[] = [];
   selected: PendingDecision | null = null;
@@ -64,14 +66,22 @@ export class RecruitmentPendingDecisionsComponent implements OnChanges, OnDestro
     });
   }
 
+  open(item: PendingDecision): void {
+    this.selected = item;
+    this.notice = '';
+    this.caseOpen.emit(true);
+  }
+
   resolved(message: string): void {
     this.selected = null;
+    this.caseOpen.emit(false);
     this.notice = message;
     this.reload();
   }
 
   close(): void {
     this.selected = null;
+    this.caseOpen.emit(false);
     this.reload();
   }
 }

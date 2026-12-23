@@ -81,6 +81,20 @@ describe('TriagemComponent', () => {
     expect(tracking.assessmentForm).toHaveBeenCalledWith(11, 50, 90);
   });
 
+  it('closes the isolated decision view when the Community or the management access changes', () => {
+    component.decisionOpen = true;
+    state$.next({...state});
+    expect(component.decisionOpen).toBeTrue();
+    state$.next({...state, activeAccess: {...state.activeAccess!,
+      capabilities: ['RECRUITMENT_REVIEW_APPLICATIONS','RECRUITMENT_MANAGE_PROCESSES']}});
+    expect(component.decisionOpen).toBeFalse();
+  });
+
+  it('shows the name of the person, with a fallback for an older API', () => {
+    expect(component.candidateName({...queueItem, candidateName: 'Patinha'})).toBe('Patinha');
+    expect(component.candidateName(queueItem)).toBe('Pessoa #99');
+  });
+
   it('loads only permitted process and queue in current Community', () => {
     expect(tracking.reviewProcesses).toHaveBeenCalledOnceWith(11);
     expect(tracking.queue).toHaveBeenCalledOnceWith(11,70,undefined);
@@ -107,26 +121,12 @@ describe('TriagemComponent', () => {
     component.detail(queueItem);
     expect(component.applicationStatusLabel('IN_PROGRESS')).toBe('Em andamento');
     expect(component.stageStatusLabel('COMPLETED')).toBe('Concluída');
-    expect(component.stageStatusLabel('PENDING')).toBe('Pendente');
+    expect(component.stageStatusLabel('PENDING')).toBe('Ainda não começou');
     expect(component.answerEntries).toEqual([
       {question:'Aceita os termos?',answer:'Sim'},
       {question:'Observação',answer:'Não respondida'},
       {question:'Pergunta indisponível (old)',answer:'Não'}
     ]);
-  });
-
-  it('counts completed stages without treating pending, skipped or unknown records as completed', () => {
-    expect(component.stageCompletionPercent).toBe(0);
-    tracking.reviewDetail.and.returnValue(of({...details,stageProgress:[
-      {stageId:90,position:1,publicName:'Inscrição',internalStatus:'COMPLETED'},
-      {stageId:91,position:2,publicName:'Análise',internalStatus:'COMPLETED'},
-      {stageId:92,position:3,publicName:'Prova',internalStatus:'PENDING'},
-      {stageId:93,position:4,publicName:'Entrevista',internalStatus:'SKIPPED'},
-      {stageId:94,position:5,publicName:'Decisão',internalStatus:null}
-    ]}));
-    component.detail(queueItem);
-    expect(component.completedStageCount).toBe(2);
-    expect(component.stageCompletionPercent).toBe(40);
   });
 
   it('shows future progress without granting a staff assessment', () => {
@@ -135,9 +135,9 @@ describe('TriagemComponent', () => {
       {stageId:91,position:2,publicName:'Entrevista',internalStatus:'PENDING'}
     ]}));
     component.detail(queueItem);
-    expect(component.progressEntries.length).toBe(2);
-    expect(component.progressEntries[1].assessment).toBeNull();
-    expect(component.progressEntries[0].assessment?.stageId).toBe(90);
+    expect(component.steps.map(step => step.status)).toEqual(['AWAITING_REVIEW','PENDING']);
+    expect(component.assessableStages.map(stage => stage.stageId)).toEqual([90]);
+    tracking.assessmentForm.calls.reset();
     component.openAssessment({...details.stages[0],stageId:91});
     expect(tracking.assessmentForm).not.toHaveBeenCalled();
   });
@@ -155,7 +155,6 @@ describe('TriagemComponent', () => {
 
   it('opens only assigned review stage form and saves a private opinion', () => {
     component.detail(queueItem);
-    component.openAssessment(details.stages[0]);
     expect(tracking.assessmentForm).toHaveBeenCalledOnceWith(11,50,90);
     expect(component.assessmentForm?.questions).toEqual([]);
     component.score = 80;
@@ -172,7 +171,6 @@ describe('TriagemComponent', () => {
   it('demands the reviewer verdict when the stage is decided by approvals', () => {
     tracking.assessmentForm.and.returnValue(of({questions:[],decisionInput:'VERDICT'}));
     component.detail(queueItem);
-    component.openAssessment(details.stages[0]);
     expect(component.assessmentInputMissing).toBeTrue();
     component.submitAssessment();
     expect(tracking.submitAssessment).not.toHaveBeenCalled();
@@ -187,7 +185,6 @@ describe('TriagemComponent', () => {
   it('demands a score when the stage is decided by score', () => {
     tracking.assessmentForm.and.returnValue(of({questions:[],decisionInput:'SCORE'}));
     component.detail(queueItem);
-    component.openAssessment(details.stages[0]);
     expect(component.assessmentInputMissing).toBeTrue();
     component.score = 72;
     expect(component.assessmentInputMissing).toBeFalse();
@@ -195,7 +192,6 @@ describe('TriagemComponent', () => {
 
   it('drops private form, answers and score on Community access revocation', () => {
     component.detail(queueItem);
-    component.openAssessment(details.stages[0]);
     component.score = 40;
     component.opinion = 'Confidencial';
     component.staffAnswers['private'] = 'segredo';
@@ -215,13 +211,13 @@ describe('TriagemComponent', () => {
     component.detail(queueItem);
     const automatic = {...details.stages[0], stageType:'AUTO_EVALUATION'};
     expect(component.canAssess(automatic)).toBeFalse();
+    tracking.assessmentForm.calls.reset();
     component.openAssessment(automatic);
     expect(tracking.assessmentForm).not.toHaveBeenCalled();
   });
 
   it('clears sensitive assessment data when closing application detail', () => {
     component.detail(queueItem);
-    component.openAssessment(details.stages[0]);
     component.opinion = 'Confidencial';
     component.staffAnswers['private'] = 'sensitive';
     component.closeDetail();

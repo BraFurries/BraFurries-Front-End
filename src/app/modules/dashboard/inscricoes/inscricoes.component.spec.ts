@@ -78,6 +78,19 @@ describe('InscricoesComponent', () => {
     expect(tracking.mine).toHaveBeenCalledTimes(1);
   });
 
+  it('refreshes stages, exam and grades together from the applications view', () => {
+    const panel = {session: null, busy: false, appealBusy: false, refresh: jasmine.createSpy('refresh')};
+    (component as unknown as {examPanels: unknown[]}).examPanels = [panel];
+    component.selectView('applications');
+    tracking.mine.calls.reset();
+    component.refreshView();
+    expect(tracking.mine).toHaveBeenCalledTimes(1);
+    expect(panel.refresh).toHaveBeenCalledTimes(1);
+    panel.busy = true;
+    component.refreshView();
+    expect(panel.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('does not switch away from the application form or an active exam', () => {
     component.open(70);
     component.selectView('applications');

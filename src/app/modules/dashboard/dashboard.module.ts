@@ -38,6 +38,7 @@ import { RecruitmentDecidersComponent } from './recrutamento/recruitment-decider
 import { RecruitmentPendingDecisionsComponent } from './recrutamento/recruitment-pending-decisions.component';
 import { RecruitmentPendingReviewsComponent } from './triagem/recruitment-pending-reviews.component';
 import { RecruitmentStagePolicyComponent } from './recrutamento/recruitment-stage-policy.component';
+import { RecruitmentStageStepsComponent } from './recrutamento/recruitment-stage-steps.component';
 import { RecruitmentDecisionDeskComponent } from './recrutamento/recruitment-decision-desk.component';
 import { RecruitmentOwnBallotComponent } from './triagem/recruitment-own-ballot.component';
 import { RecruitmentVoteTallyComponent } from './recrutamento/recruitment-vote-tally.component';
@@ -76,6 +77,7 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     RecruitmentPendingDecisionsComponent,
     RecruitmentPendingReviewsComponent,
     RecruitmentStagePolicyComponent,
+    RecruitmentStageStepsComponent,
     RecruitmentDecisionDeskComponent,
     RecruitmentOwnBallotComponent,
     RecruitmentVoteTallyComponent,
