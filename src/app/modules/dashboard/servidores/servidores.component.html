@@ -1306,13 +1306,29 @@
             (savingChange)="aiSaving = $event"
           ></app-ai-configuration-panel>
         } @else if (activeSection === 'leveling') {
-          <app-xp-leveling-panel
+          <nav class="my-5 flex flex-wrap gap-2 border-b border-gray-200 pb-3" role="tablist" aria-label="Seções de XP & Leveling">
+            @for (pane of levelPanes; track pane.id) {
+              <button type="button" role="tab" [id]="'level-tab-' + pane.id"
+                [attr.aria-selected]="levelPane === pane.id" [attr.aria-controls]="'level-panel-' + pane.id"
+                [ngClass]="levelPane === pane.id ? 'border-purple-300 bg-purple-50 text-braPurple' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
+                class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-braPurple"
+                (click)="levelPane = pane.id">
+                {{ pane.label }}
+                @if (xpDirtyPanes.includes(pane.id) || levelsDirtyPanes.includes(pane.id)) { <span class="h-2 w-2 rounded-full bg-amber-500" role="img" aria-label="alterações não salvas"></span> }
+              </button>
+            }
+          </nav>
+          <app-xp-leveling-panel [hidden]="levelPane === 'cargos' || levelPane === 'recompensas'"
+            [pane]="levelPane"
+            (dirtyPanes)="xpDirtyPanes = $event"
             [guildId]="selectedServerId"
             [channels]="resources.channels"
             (dirtyChange)="xpDirty = $event"
             (savingChange)="xpSaving = $event"
           ></app-xp-leveling-panel>
-          <app-level-rewards-panel class="mt-5"
+          <app-level-rewards-panel [hidden]="levelPane !== 'cargos' && levelPane !== 'recompensas'"
+            [pane]="levelPane"
+            (dirtyPanes)="levelsDirtyPanes = $event"
             [guildId]="selectedServerId"
             [resources]="resources"
             (dirtyChange)="levelsDirty = $event"

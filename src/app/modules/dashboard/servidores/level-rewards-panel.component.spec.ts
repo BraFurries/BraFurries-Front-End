@@ -71,6 +71,20 @@ describe('LevelRewardsPanelComponent', () => {
     expect(root.textContent).toContain('Cargos de nível salvos');
   });
 
+  it('shows one tab at a time and keeps the draft of the other', () => {
+    const { fixture, root, click, panel } = create();
+    const panes: string[][] = [];
+    panel.dirtyPanes.subscribe(value => panes.push(value));
+    click('Adicionar cargo');
+    fixture.componentRef.setInput('pane', 'recompensas');
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLElement>('#level-panel-cargos')!.hidden).toBeTrue();
+    expect(root.querySelector<HTMLElement>('#level-panel-recompensas')!.hidden).toBeFalse();
+    click('Nova recompensa');
+    expect(panes.at(-1)).toEqual(['cargos', 'recompensas']);
+    expect(panel.roles.length).toBe(2);
+  });
+
   it('keeps showing a role that is no longer available', () => {
     const { panel } = create({ ...saved, roles: [{ minLevel: 5, roleId: '99', roleName: 'Antigo' }] });
     expect(panel.rolesFor(panel.roles[0])[0]).toEqual({ id: '99', name: 'Antigo' });

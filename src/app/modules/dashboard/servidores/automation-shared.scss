@@ -1,4 +1,5 @@
 :host { display: grid; gap: 1.25rem; }
+:host([hidden]) { display: none; }
 .card { display: grid; align-content: start; gap: 1rem; min-width: 0; padding: 1.5rem; border: 1px solid #f3f4f6; border-radius: 1.5rem; background: #fff; box-shadow: 0 5px 20px rgba(38,38,38,.04); }
 .centered { justify-items: center; text-align: center; }
 h2, h3 { color: #262626; font-family: Amaranth, sans-serif; font-weight: 700; }

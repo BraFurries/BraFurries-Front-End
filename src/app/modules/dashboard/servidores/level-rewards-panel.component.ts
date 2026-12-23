@@ -17,6 +17,9 @@ interface RoleDraft { minLevel: number | null; roleId: string; }
 export class LevelRewardsPanelComponent implements OnChanges, OnDestroy {
   @Input() guildId = '';
   @Input() resources?: GuildResources;
+  /** Tab drawn by the parent: 'cargos' or 'recompensas'. */
+  @Input() pane: string = 'cargos';
+  @Output() dirtyPanes = new EventEmitter<string[]>();
   @Output() dirtyChange = new EventEmitter<boolean>();
   @Output() savingChange = new EventEmitter<boolean>();
 
@@ -46,6 +49,7 @@ export class LevelRewardsPanelComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.generation++;
+    this.dirtyPanes.emit([]);
     this.dirtyChange.emit(false);
     this.savingChange.emit(false);
   }
@@ -183,7 +187,9 @@ export class LevelRewardsPanelComponent implements OnChanges, OnDestroy {
 
   changed(): void {
     this.error = '';
-    this.dirtyChange.emit(this.rolesDirty || !!this.form);
+    const panes = [...(this.rolesDirty ? ['cargos'] : []), ...(this.form ? ['recompensas'] : [])];
+    this.dirtyPanes.emit(panes);
+    this.dirtyChange.emit(panes.length > 0);
   }
 
   when(reward: LevelReward): string {

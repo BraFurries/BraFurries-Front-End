@@ -115,6 +115,16 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   xpSaving = false;
   levelsDirty = false;
   levelsSaving = false;
+  readonly levelPanes: ReadonlyArray<{ id: string; label: string }> = [
+    { id: 'ganho', label: 'Ganho de XP' },
+    { id: 'curva', label: 'Curva de níveis' },
+    { id: 'aviso', label: 'Aviso de nível' },
+    { id: 'cargos', label: 'Cargos' },
+    { id: 'recompensas', label: 'Recompensas' }
+  ];
+  levelPane = 'ganho';
+  xpDirtyPanes: string[] = [];
+  levelsDirtyPanes: string[] = [];
   aiDirty = false;
   aiSaving = false;
   vipDirty = false;
@@ -1675,6 +1685,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   }
   private clearConfiguration(): void {
     this.portariaPane = 'geral';
+    this.levelPane = 'ganho';
     this.bypassFormOpen = false;
     this.roleToolPolling?.unsubscribe();
     this.roleToolPolling = undefined;
