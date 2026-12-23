@@ -1607,8 +1607,9 @@ describe('ServidoresComponent', () => {
       { type: 'message_delete', label: 'Mensagens apagadas', enabled: false, target: null, warnings: [] },
       { type: 'mute', label: 'Castigos / mutes', enabled: false, target: null, warnings: [] },
       { type: 'message_edit', label: 'Mensagens editadas', enabled: false, target: null, warnings: [] },
+      { type: 'role', label: 'Alterações de cargos', enabled: false, target: null, warnings: [] },
     ] };
-    expect(component.orderedLogs.map(log => log.type)).toEqual(['profile', 'message_edit', 'message_delete', 'call', 'mute', 'warn', 'ban']);
+    expect(component.orderedLogs.map(log => log.type)).toEqual(['profile', 'role', 'message_edit', 'message_delete', 'call', 'mute', 'warn', 'ban']);
   });
   it('keeps large persisted ids as strings and exposes unavailable targets locally', () => {
     create(); const target = { id: '123456789012345678', type: 'text' as const, name: 'logs', parentId: null, parentName: null, writable: false, missing: false };
