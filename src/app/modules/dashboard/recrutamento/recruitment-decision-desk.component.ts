@@ -385,7 +385,13 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   get pendingResult(): 'APPROVED'|'REJECTED'|null {
     const selected=this.selected;
     if(!selected || selected.application.internalStatus!=='AWAITING_PUBLICATION') return null;
-    return selected.stages.some(s=>s.decisionOutcome==='REJECT') ? 'REJECTED' : 'APPROVED';
+    return this.endedByBlockedExam || selected.stages.some(s=>s.decisionOutcome==='REJECT') ? 'REJECTED' : 'APPROVED';
+  }
+
+  /** The focus-loss block ends the application without a decision; publishing records the rejection. */
+  get endedByBlockedExam(): boolean {
+    const stages=this.selected?.stages ?? [];
+    return stages.some(s=>s.internalStatus==='BLOCKED') && !stages.some(s=>s.decisionOutcome==='REJECT');
   }
 
   publishResult():void {

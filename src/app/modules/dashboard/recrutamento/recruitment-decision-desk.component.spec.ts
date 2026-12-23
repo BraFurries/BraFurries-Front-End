@@ -360,6 +360,18 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(component.canInspectObjective({...exam,stageId:999})).toBeFalse();
   });
 
+  it('treats an application ended by a blocked exam as rejected even after earlier approvals',()=>{
+    const stage=detail.stages[0];
+    component.selected={...detail,application:{...detail.application,internalStatus:'AWAITING_PUBLICATION'},
+      stages:[{...stage,internalStatus:'COMPLETED',decisionOutcome:'APPROVE'},
+        {...stage,stageId:999,stageType:'AUTO_EVALUATION',internalStatus:'BLOCKED',decisionOutcome:null}]};
+    expect(component.pendingResult).toBe('REJECTED');
+    expect(component.endedByBlockedExam).toBeTrue();
+    component.selected={...component.selected,stages:[{...stage,internalStatus:'COMPLETED',decisionOutcome:'APPROVE'}]};
+    expect(component.pendingResult).toBe('APPROVED');
+    expect(component.endedByBlockedExam).toBeFalse();
+  });
+
   it('publishes the recorded result only after an explicit confirmation',()=>{
     const awaiting:DecisionApplicationDetail={
       ...detail,application:{...detail.application,internalStatus:'AWAITING_PUBLICATION'},
