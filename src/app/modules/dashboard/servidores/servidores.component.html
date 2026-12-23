@@ -223,7 +223,7 @@
             <button type="button" class="overview-card" (click)="requestOverviewSection('portaria')"><strong>🚪 Portaria</strong><span>{{ portaria.ambiguous ? 'Atenção · múltiplas Portarias encontradas' : portaria.configured ? 'Configurada' : 'Não configurada' }}</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('cargos-automaticos')"><strong>⚙️ Cargos automáticos</strong><span>{{ autoJoinRoles?.enabled ? 'Ativados' : 'Desativados' }} · {{ autoJoinRoles?.roles?.length ?? 0 }} cargos configurados@if (autoJoinRoles?.warnings?.length) { · Atenção }</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('logs')"><strong>📜 Logs</strong><span>@if (logsError) { Não foi possível verificar } @else if (logs) { {{ activeLogsCount }} de {{ logs.logs.length }} ativos@if (logsHaveProblems) { · Atenção } } @else { Verificando… }</span></button>
-            <button type="button" class="overview-card" (click)="requestOverviewSection('moderation-access')"><strong>🛡️ Moderação & Acesso</strong><span>{{ staff.roleIds.length }} cargos da staff · moderação colaborativa e bypasses</span></button>
+            <button type="button" class="overview-card" (click)="requestOverviewSection('moderation-access')"><strong>🛡️ Moderação & Acesso</strong><span>{{ staff.roleIds.length }} cargos da staff · moderação colaborativa</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('backups')"><strong>💾 Backups</strong><span>Snapshots estruturais, retenção e restore com preflight</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('vip')"><strong>💎 VIP</strong><span>Cargos, prefixo, faixa e proteção de cores</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('channels')"><strong>#️⃣ Canais</strong><span>{{ textChannels.length }} canais textuais disponíveis</span></button>
@@ -318,89 +318,6 @@
                 <p class="help mt-1">Todos os membros da guild, exceto bots. Esta regra vem do runtime atual e não é uma whitelist configurável nesta entrega.</p>
               </div>
             </article>
-
-            <article class="card">
-              <p class="eyebrow">Portaria</p>
-              <h3>Bypasses da Portaria</h3>
-              <p class="help">Crie regras persistentes por convite ou conta Discord. A API valida o alvo contra esta guild antes de salvar.</p>
-              @if (!bypassPortariaEnabled) {
-                <p class="warning mt-3">A Portaria está desativada. Os bypasses continuam configurados, mas não produzem efeito até a Portaria ser ativada novamente.</p>
-              }
-              <div class="form-grid mt-4">
-                <label>
-                  <span class="field-label">Tipo</span>
-                  <select class="field-control" [(ngModel)]="bypassDraft.type">
-                    <option value="invite">Convite</option>
-                    <option value="account">Usuário / conta Discord</option>
-                  </select>
-                </label>
-                <label>
-                  <span class="field-label">{{ bypassDraft.type === 'invite' ? 'Convite' : 'ID da conta Discord' }}</span>
-                  <input class="field-control" [(ngModel)]="bypassDraft.value"
-                    [placeholder]="bypassDraft.type === 'invite' ? 'discord.gg/codigo ou codigo' : 'Snowflake Discord'" />
-                </label>
-                @if (bypassDraft.type === 'account') {
-                  <label>
-                    <span class="field-label">Modo de acesso</span>
-                    <select class="field-control" [(ngModel)]="bypassDraft.accessMode">
-                      <option value="completo">Completo</option>
-                      <option value="provisorio">Provisório</option>
-                    </select>
-                  </label>
-                  <label class="toggle-row">
-                    <input type="checkbox" [(ngModel)]="bypassDraft.requiresForm" />
-                    Ainda exige ficha
-                  </label>
-                }
-                <label>
-                  <span class="field-label">Expira em (opcional)</span>
-                  <input class="field-control" type="datetime-local" [(ngModel)]="bypassDraft.expiresAt" />
-                </label>
-                <label class="toggle-row">
-                  <input type="checkbox" [(ngModel)]="bypassDraft.active" />
-                  Criar ativo
-                </label>
-              </div>
-              <div class="flex flex-wrap gap-3 mt-4">
-                <button type="button" class="primary-button"
-                  [disabled]="mutationInFlight || bypassesLoading || !bypassDraft.value.trim()"
-                  (click)="createPortariaBypass()">Adicionar bypass</button>
-                @if (bypassDraftDirty) {
-                  <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="resetBypassDraft()">Limpar rascunho</button>
-                }
-              </div>
-
-              <div class="mt-6 space-y-3">
-                @if (bypassesLoading) {
-                  <p class="help">Carregando bypasses…</p>
-                } @else if (bypassesError) {
-                  <p class="error-message">{{ bypassesError }}</p>
-                  <button type="button" class="secondary-button" (click)="loadPortariaBypasses()">Tentar novamente</button>
-                } @else {
-                  @for (bypass of portariaBypasses; track bypass.type + ':' + bypass.id) {
-                    <div class="rounded-xl border border-gray-200 p-4 flex flex-wrap items-center gap-3">
-                      <div class="flex-1 min-w-0">
-                        <strong>{{ bypass.type === 'invite' ? 'Convite' : 'Conta Discord' }} · {{ bypass.value }}</strong>
-                        <p class="help">
-                          {{ bypass.expired ? 'Expirado' : bypass.effective ? 'Ativo' : bypass.active ? 'Configurado · sem efeito' : 'Inativo' }}
-                          · {{ formatBypassExpiration(bypass.expiresAt) }}
-                          @if (bypass.type === 'account') {
-                            · {{ bypass.accessMode === 'provisorio' ? 'Acesso provisório' : 'Acesso completo' }}
-                            · {{ bypass.requiresForm ? 'exige ficha' : 'sem ficha' }}
-                          }
-                        </p>
-                      </div>
-                      <button type="button" class="secondary-button" [disabled]="mutationInFlight || bypassesLoading || bypass.expired"
-                        (click)="togglePortariaBypass(bypass)">{{ bypass.active ? 'Desativar' : 'Ativar' }}</button>
-                      <button type="button" class="danger-link" [disabled]="mutationInFlight || bypassesLoading"
-                        (click)="removePortariaBypass(bypass)">Remover</button>
-                    </div>
-                  } @empty {
-                    <p class="help">Nenhum bypass configurado nesta guild.</p>
-                  }
-                }
-              </div>
-            </article>
           </section>
         } @else if (activeSection === "cargos-automaticos" && autoJoinRoles) {
           <section class="space-y-5">
@@ -456,9 +373,10 @@
                       Portaria ativa
                     </label>
                   </div>
-                  <ul class="mt-4 grid gap-2 sm:grid-cols-3 text-sm" data-testid="portaria-summary">
+                  <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm" data-testid="portaria-summary">
                     <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'entrada'"><strong>Entrada</strong><br><span class="help">{{ portariaEntrySummary }}</span></button></li>
                     <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'formulario'"><strong>Formulário</strong><br><span class="help">{{ portaria.config.formularioPortariaAtivo ? portaria.questions.length + (portaria.questions.length === 1 ? ' pergunta' : ' perguntas') : 'Desativado' }}</span></button></li>
+                    <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'bypasses'"><strong>Bypasses</strong><br><span class="help">{{ portariaBypassSummary }}</span></button></li>
                     <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'analise'"><strong>Análise</strong><br><span class="help">{{ portaria.config.boasVindasAprovacaoAtiva ? 'Boas-vindas ativas' : 'Sem boas-vindas' }}</span></button></li>
                   </ul>
                   @if (portaria.config.enabled === false) {
@@ -645,6 +563,91 @@
                     Publicar acesso ao formulário
                   </button>
                 </article>
+              </div>
+
+              <div role="tabpanel" id="portaria-panel-bypasses" aria-labelledby="portaria-tab-bypasses" class="space-y-5" [hidden]="portariaPane !== 'bypasses'">
+              <article class="card">
+                <p class="eyebrow">Exceções</p>
+                <h3>Bypasses da Portaria</h3>
+                <p class="help">Crie regras persistentes por convite ou conta Discord. A API valida o alvo contra esta guild antes de salvar.</p>
+                @if (!bypassPortariaEnabled) {
+                  <p class="warning mt-3">A Portaria está desativada. Os bypasses continuam configurados, mas não produzem efeito até a Portaria ser ativada novamente.</p>
+                }
+                <div class="form-grid mt-4">
+                  <label>
+                    <span class="field-label">Tipo</span>
+                    <select class="field-control" [(ngModel)]="bypassDraft.type">
+                      <option value="invite">Convite</option>
+                      <option value="account">Usuário / conta Discord</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span class="field-label">{{ bypassDraft.type === 'invite' ? 'Convite' : 'ID da conta Discord' }}</span>
+                    <input class="field-control" [(ngModel)]="bypassDraft.value"
+                      [placeholder]="bypassDraft.type === 'invite' ? 'discord.gg/codigo ou codigo' : 'Snowflake Discord'" />
+                  </label>
+                  @if (bypassDraft.type === 'account') {
+                    <label>
+                      <span class="field-label">Modo de acesso</span>
+                      <select class="field-control" [(ngModel)]="bypassDraft.accessMode">
+                        <option value="completo">Completo</option>
+                        <option value="provisorio">Provisório</option>
+                      </select>
+                    </label>
+                    <label class="toggle-row">
+                      <input type="checkbox" [(ngModel)]="bypassDraft.requiresForm" />
+                      Ainda exige ficha
+                    </label>
+                  }
+                  <label>
+                    <span class="field-label">Expira em (opcional)</span>
+                    <input class="field-control" type="datetime-local" [(ngModel)]="bypassDraft.expiresAt" />
+                  </label>
+                  <label class="toggle-row">
+                    <input type="checkbox" [(ngModel)]="bypassDraft.active" />
+                    Criar ativo
+                  </label>
+                </div>
+                <div class="flex flex-wrap gap-3 mt-4">
+                  <button type="button" class="primary-button"
+                    [disabled]="mutationInFlight || bypassesLoading || !bypassDraft.value.trim()"
+                    (click)="createPortariaBypass()">Adicionar bypass</button>
+                  @if (bypassDraftDirty) {
+                    <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="resetBypassDraft()">Limpar rascunho</button>
+                  }
+                </div>
+
+                <div class="mt-6 space-y-3">
+                  @if (bypassesLoading) {
+                    <p class="help">Carregando bypasses…</p>
+                  } @else if (bypassesError) {
+                    <p class="error-message">{{ bypassesError }}</p>
+                    <button type="button" class="secondary-button" (click)="loadPortariaBypasses()">Tentar novamente</button>
+                  } @else {
+                    @for (bypass of portariaBypasses; track bypass.type + ':' + bypass.id) {
+                      <div class="rounded-xl border border-gray-200 p-4 flex flex-wrap items-center gap-3">
+                        <div class="flex-1 min-w-0">
+                          <strong>{{ bypass.type === 'invite' ? 'Convite' : 'Conta Discord' }} · {{ bypass.value }}</strong>
+                          <p class="help">
+                            {{ bypass.expired ? 'Expirado' : bypass.effective ? 'Ativo' : bypass.active ? 'Configurado · sem efeito' : 'Inativo' }}
+                            · {{ formatBypassExpiration(bypass.expiresAt) }}
+                            @if (bypass.type === 'account') {
+                              · {{ bypass.accessMode === 'provisorio' ? 'Acesso provisório' : 'Acesso completo' }}
+                              · {{ bypass.requiresForm ? 'exige ficha' : 'sem ficha' }}
+                            }
+                          </p>
+                        </div>
+                        <button type="button" class="secondary-button" [disabled]="mutationInFlight || bypassesLoading || bypass.expired"
+                          (click)="togglePortariaBypass(bypass)">{{ bypass.active ? 'Desativar' : 'Ativar' }}</button>
+                        <button type="button" class="danger-link" [disabled]="mutationInFlight || bypassesLoading"
+                          (click)="removePortariaBypass(bypass)">Remover</button>
+                      </div>
+                    } @empty {
+                      <p class="help">Nenhum bypass configurado nesta guild.</p>
+                    }
+                  }
+                </div>
+              </article>
               </div>
 
               <div role="tabpanel" id="portaria-panel-analise" aria-labelledby="portaria-tab-analise" class="space-y-5" [hidden]="portariaPane !== 'analise'">

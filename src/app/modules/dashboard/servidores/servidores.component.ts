@@ -22,7 +22,7 @@ interface PortariaBypassDraft { type: 'invite' | 'account'; value: string; acces
 type PendingNavigation = { kind: 'route'; guildId: string; section: ServerSection } | { kind: 'flow'; flowId: number } | { kind: 'tool'; tab: ToolTab };
 const LOG_DISPLAY_ORDER = ['profile', 'message_edit', 'message_delete', 'call', 'mute', 'warn', 'ban'];
 const BUMP_CARDS: BumpCard[] = ['processing', 'warning', 'individual', 'monthly'];
-type PortariaPane = 'geral' | 'entrada' | 'formulario' | 'analise';
+type PortariaPane = 'geral' | 'entrada' | 'formulario' | 'bypasses' | 'analise';
 const PORTARIA_ENTRY_FIELDS = [
   'aprovacaoAcessoProvisorioAtivo', 'aprovacaoAcessoProvisorioDuracaoDias',
   'idadeMinimaContaFichaAtiva', 'idadeMinimaContaFichaDias',
@@ -989,6 +989,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'geral', label: 'Visão geral' },
     { id: 'entrada', label: 'Entrada' },
     { id: 'formulario', label: 'Formulário' },
+    { id: 'bypasses', label: 'Bypasses' },
     { id: 'analise', label: 'Análise' }
   ];
   portariaPane: PortariaPane = 'geral';
@@ -997,8 +998,14 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       case 'geral': return this.portariaEnabledDirty || this.portariaRolesDirty;
       case 'entrada': return this.portariaEntryDirty;
       case 'formulario': return this.portariaFormDirty || this.publicationDraftDirty;
+      case 'bypasses': return this.bypassDraftDirty;
       case 'analise': return this.portariaResultDirty || this.portariaApprovalWelcomeDirty || !!this.clarificationPanel?.dirty;
     }
+  }
+  get portariaBypassSummary(): string {
+    if (this.bypassesLoading) return 'Carregando…';
+    const active = this.portariaBypasses.filter(bypass => bypass.active && !bypass.expired).length;
+    return active ? (active === 1 ? '1 ativo' : `${active} ativos`) : 'Nenhum ativo';
   }
   get portariaEntrySummary(): string {
     const config = this.portaria?.config;
@@ -1723,17 +1730,17 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       if (section !== 'backups' && section !== 'themes') {
         this.loadConfiguration();
         this.loadLogs();
-        if (section === 'moderation-access') this.loadPortariaBypasses();
+        if (section === 'portaria') this.loadPortariaBypasses();
       }
     } else if (changedSection && section !== 'backups' && section !== 'themes' && !this.resources) {
       this.loadConfiguration();
       this.loadLogs();
-      if (section === 'moderation-access') this.loadPortariaBypasses();
+      if (section === 'portaria') this.loadPortariaBypasses();
     } else if (changedSection && section === 'cargos-automaticos') {
       this.refreshAutoJoinRoles();
     }
     if (!changedGuild && changedSection && this.resources && section === 'logs') this.loadLogs();
-    if (!changedGuild && changedSection && this.resources && section === 'moderation-access') this.loadPortariaBypasses();
+    if (!changedGuild && changedSection && this.resources && section === 'portaria') this.loadPortariaBypasses();
   }
   backToServers(): void {
     this.invalidGuild = false;

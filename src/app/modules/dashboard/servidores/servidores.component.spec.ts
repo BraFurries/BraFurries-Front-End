@@ -285,6 +285,18 @@ describe('ServidoresComponent', () => {
     expect(fixture.nativeElement.querySelector('#portaria-tab-entrada [aria-label="alterações não salvas"]')).not.toBeNull();
   });
 
+  it('lists Portaria bypasses in their own Portaria tab instead of Moderação & Acesso', () => {
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'moderation-access' });
+    expect(service.getPortariaBypasses).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).not.toContain('Bypasses da Portaria');
+    setRoute({ guildId: '1480343896461545606', section: 'portaria' });
+    expect(service.getPortariaBypasses).toHaveBeenCalledWith('1480343896461545606');
+    const panel = fixture.nativeElement.querySelector('#portaria-panel-bypasses') as HTMLElement;
+    expect(panel.textContent).toContain('Bypasses da Portaria');
+    expect(component.portariaBypassSummary).toBe('Nenhum ativo');
+  });
+
   it('hides the approval welcome while the API does not support it yet', () => {
     create();
     setRoute({ guildId: '1480343896461545606', section: 'portaria' });
