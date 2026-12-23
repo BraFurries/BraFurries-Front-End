@@ -20,7 +20,7 @@ interface PortariaWizardDraft { newFlowName: string; newFlowTargetChannelId: str
 interface PrivateAreaDraft { privateCategoryName: string; privateChannelNames: string; privateAllowedRoleIds: string[]; }
 interface PortariaBypassDraft { type: 'invite' | 'account'; value: string; accessMode: 'provisorio' | 'completo'; requiresForm: boolean; active: boolean; expiresAt: string; }
 type PendingNavigation = { kind: 'route'; guildId: string; section: ServerSection } | { kind: 'flow'; flowId: number } | { kind: 'tool'; tab: ToolTab };
-const LOG_DISPLAY_ORDER = ['profile', 'message_edit', 'message_delete', 'call', 'mute', 'warn', 'ban'];
+const LOG_DISPLAY_ORDER = ['profile', 'role', 'message_edit', 'message_delete', 'call', 'mute', 'warn', 'ban'];
 const BUMP_CARDS: BumpCard[] = ['processing', 'warning', 'individual', 'monthly'];
 type PortariaPane = 'geral' | 'entrada' | 'formulario' | 'bypasses' | 'analise';
 const PORTARIA_ENTRY_FIELDS = [
