@@ -28,6 +28,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .item-text { display: grid; flex: 1 1 14rem; gap: .15rem; min-width: 0; overflow-wrap: anywhere; small { color: #6b7280; } }
 .item-text .problem { color: #92400e; font-weight: 700; }
 .link-field { flex: 1 1 16rem; }
+.level-field { flex: 0 1 10rem; }
+.reward-form { display: grid; gap: 1rem; padding: 1rem; border-radius: 1rem; background: #f9fafb; }
 .item-list .winners { display: grid; flex-basis: 100%; gap: .35rem; }
 .item-list .winners li { padding: .5rem .75rem; border: 0; border-radius: .75rem; background: #f9fafb; }
 .replaced { color: #6b7280; text-decoration: line-through; }
