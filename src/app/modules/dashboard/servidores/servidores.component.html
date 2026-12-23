@@ -427,189 +427,288 @@
         } @else if (activeSection === "portaria") {
           <section class="space-y-5" [attr.inert]="unifiedBusy ? '' : null">
             @if (portaria.configured && !portaria.ambiguous && selectedFlow) {
-              <article class="card">
-                <p class="eyebrow">Status</p>
-                <div class="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h3>{{ portaria.config.enabled ? 'Portaria ativa' : 'Portaria desativada' }}
-                      @if (portariaEnabledDirty) { <span class="text-sm font-normal text-amber-700"> · alteração pendente</span> }
-                    </h3>
-                    <p class="help mt-1">
-                      Quando desativada, aprovação não define se um membro presente está pendente.
-                      Quem entrou sem exigir aprovação não vira pendente retroativamente ao reativar a Portaria.
-                    </p>
-                  </div>
-                  <label class="toggle-row">
-                    <input
-                      type="checkbox"
-                      [checked]="portaria.config.enabled"
-                      [disabled]="unifiedBusy"
-                      (change)="portaria.config.enabled = $any($event.target).checked" />
-                    Portaria ativa
-                  </label>
-                </div>
-                <div class="flex flex-wrap gap-3 mt-4">
-                  <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="repairPortaria({ operation: 'visitor-isolation' })">Atualizar isolamento do Visitante</button>
-                  <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="repairPortaria({ operation: 'portaria-repair-roles' })">Reparar cargos</button>
-                  <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="repairPortaria({ operation: 'portaria-repair-structure' })">Reparar estrutura</button>
-                  <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="preparePermissionsRepair()">Reparar permissões</button>
-                </div>
-              </article>
-            }
-            <article class="card">
-              <p class="eyebrow">Portaria</p>
-              <h3>Cargos funcionais</h3>
-              <p class="help">Esta é a única superfície para configurar os cargos funcionais da Portaria.</p>
-              <div class="form-grid">
-                @for (field of [
-                  { key: "visitanteRoleId", label: "Cargo Visitante" },
-                  { key: "acessoProvisorioRoleId", label: "Acesso provisório" },
-                  { key: "maior18RoleId", label: "Cargo +18" },
-                  { key: "menor18RoleId", label: "Cargo -18" }
-                ]; track field.key) {
-                  <label><span class="field-label">{{ field.label }}</span>
-                    <select class="field-control" [(ngModel)]="$any(portariaRoleDraft)[field.key]">
-                      <option [ngValue]="null">Nenhum</option>
-                      @for (role of orderedRoles; track role.id) {
-                        <option [value]="role.id" [disabled]="!role.editableByBot">{{ role.name }}{{ !role.editableByBot ? ' · não gerenciável pelo Coddy' : '' }}</option>
-                      }
-                    </select>
-                    <button type="button" class="secondary-button mt-2" [disabled]="mutationInFlight || portariaRolesDirty"
-                      (click)="createRoleForField(field.key)">+ Criar</button>
-                  </label>
+              <nav class="flex flex-wrap gap-2 border-b border-gray-200 pb-3" role="tablist" aria-label="Seções da Portaria">
+                @for (pane of portariaPanes; track pane.id) {
+                  <button type="button" role="tab" [id]="'portaria-tab-' + pane.id"
+                    [attr.aria-selected]="portariaPane === pane.id" [attr.aria-controls]="'portaria-panel-' + pane.id"
+                    [ngClass]="portariaPane === pane.id ? 'border-purple-300 bg-purple-50 text-braPurple' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
+                    class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-braPurple"
+                    (click)="portariaPane = pane.id">
+                    {{ pane.label }}
+                    @if (portariaPaneDirty(pane.id)) { <span class="h-2 w-2 rounded-full bg-amber-500" aria-label="alterações não salvas"></span> }
+                  </button>
                 }
-              </div>
-              @if (visitorAutoJoinCleanupRoleId) {
-                <div class="warning mt-5">
-                  <strong>Decida o que fazer com o Visitante anterior</strong>
-                  <p class="mt-2">{{ visitorAutoJoinCleanupRoleName }} ainda está nos cargos automáticos. Como ele também pode ter sido configurado independentemente da Portaria, não foi removido automaticamente.</p>
-                  <div class="flex flex-wrap gap-3 mt-3">
-                    <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="keepPreviousVisitorAutoJoin()">Manter como cargo automático</button>
-                    <button type="button" class="primary-button" [disabled]="mutationInFlight" (click)="removePreviousVisitorAutoJoin()">Remover da entrada</button>
+              </nav>
+
+              <div role="tabpanel" id="portaria-panel-geral" aria-labelledby="portaria-tab-geral" class="space-y-5" [hidden]="portariaPane !== 'geral'">
+                <article class="card">
+                  <div class="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <p class="eyebrow">Status</p>
+                      <h3>{{ portaria.config.enabled ? 'Portaria ativa' : 'Portaria desativada' }}
+                        @if (portariaEnabledDirty) { <span class="text-sm font-normal text-amber-700"> · alteração pendente</span> }
+                      </h3>
+                      <p class="help mt-1">{{ portaria.config.enabled ? 'Novos membros passam pela ficha antes de receber acesso.' : 'Novos membros entram sem passar pela ficha.' }}</p>
+                    </div>
+                    <label class="toggle-row">
+                      <input type="checkbox" [checked]="portaria.config.enabled" [disabled]="unifiedBusy"
+                        (change)="portaria.config.enabled = $any($event.target).checked" />
+                      Portaria ativa
+                    </label>
                   </div>
-                </div>
-              }
-            </article>
-            @if (portaria.ambiguous) {
-              <article class="card warning-card">
-                <h3>Mais de uma Portaria encontrada</h3>
-                <p class="help">Escolha explicitamente qual flow editar.</p>
-                <select
-                  class="field-control mt-4"
-                  [value]="selectedFlow?.id ?? ''"
-                  (change)="selectFlow($event)"
-                >
-                  <option value="">Selecione…</option>
-                  @for (flow of portaria.flows; track flow.id) {
-                    <option [value]="flow.id">
-                      #{{ flow.id }} · {{ flow.name }}
-                    </option>
+                  <ul class="mt-4 grid gap-2 sm:grid-cols-3 text-sm" data-testid="portaria-summary">
+                    <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'entrada'"><strong>Entrada</strong><br><span class="help">{{ portariaEntrySummary }}</span></button></li>
+                    <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'formulario'"><strong>Formulário</strong><br><span class="help">{{ portaria.config.formularioPortariaAtivo ? portaria.questions.length + (portaria.questions.length === 1 ? ' pergunta' : ' perguntas') : 'Desativado' }}</span></button></li>
+                    <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'analise'"><strong>Análise</strong><br><span class="help">{{ portaria.config.boasVindasAprovacaoAtiva ? 'Boas-vindas ativas' : 'Sem boas-vindas' }}</span></button></li>
+                  </ul>
+                  @if (portaria.config.enabled === false) {
+                    <p class="help mt-3">Quem entrou com a Portaria desativada não vira pendente ao reativar.</p>
                   }
-                </select>
-              </article>
-            } @else if (!portaria.configured) {
+                </article>
               <article class="card">
-                <h3>Portaria ainda não configurada</h3>
-                <p class="help">Escolha usar o template seguro do Coddy ou ligar recursos existentes.</p>
-                <div class="flex gap-3">
-                  <button type="button" class="secondary-button" [class.active]="portariaCreationMode === 'template'" (click)="portariaCreationMode = 'template'">Criar pelo template</button>
-                  <button type="button" class="secondary-button" [class.active]="portariaCreationMode === 'manual'" (click)="portariaCreationMode = 'manual'">Configurar estrutura existente</button>
-                </div>
-                @if (portariaCreationMode === 'template') {
+                <p class="eyebrow">Cargos</p>
+                <h3>Cargos funcionais</h3>
                 <div class="form-grid">
-                  <label
-                    ><span class="field-label">Cargo Visitante</span
-                    ><input
-                      class="field-control"
-                      [(ngModel)]="visitorRoleName" /></label>
-                  <label><span class="field-label">Categoria</span><input class="field-control" [(ngModel)]="portariaCategoryName" /></label>
+                  @for (field of [
+                    { key: "visitanteRoleId", label: "Cargo Visitante" },
+                    { key: "acessoProvisorioRoleId", label: "Acesso provisório" },
+                    { key: "maior18RoleId", label: "Cargo +18" },
+                    { key: "menor18RoleId", label: "Cargo -18" }
+                  ]; track field.key) {
+                    <label><span class="field-label">{{ field.label }}</span>
+                      <select class="field-control" [(ngModel)]="$any(portariaRoleDraft)[field.key]">
+                        <option [ngValue]="null">Nenhum</option>
+                        @for (role of orderedRoles; track role.id) {
+                          <option [value]="role.id" [disabled]="!role.editableByBot">{{ role.name }}{{ !role.editableByBot ? ' · não gerenciável pelo Coddy' : '' }}</option>
+                        }
+                      </select>
+                      <button type="button" class="secondary-button mt-2" [disabled]="mutationInFlight || portariaRolesDirty"
+                        (click)="createRoleForField(field.key)">+ Criar</button>
+                    </label>
+                  }
                 </div>
-                <label class="toggle-row"><input type="checkbox" [(ngModel)]="createApproved" /> Criar canal aprovados</label>
-                <label class="toggle-row"><input type="checkbox" [(ngModel)]="createRejected" /> Criar canal reprovados</label>
-                } @else {
-                <div class="form-grid">
-                  <label><span class="field-label">Cargo Visitante</span><select class="field-control" [(ngModel)]="manualVisitorRoleId">@for (role of orderedRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalRole('visitor')">+ Criar</button></label>
-                  <label><span class="field-label">Canal de entrada</span><select class="field-control" [(ngModel)]="manualWelcomeChannelId">@for (channel of textChannels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('entry')">+ Criar</button></label>
-                  <label><span class="field-label">Canal de fichas</span><select class="field-control" [(ngModel)]="manualTargetChannelId">@for (channel of textChannels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('target')">+ Criar</button></label>
-                  <label><span class="field-label">Aprovados (opcional)</span><select class="field-control" [(ngModel)]="manualApprovedChannelId"><option [ngValue]="undefined">Usar fichas</option>@for (channel of textChannels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('approved')">+ Criar</button></label>
-                  <label><span class="field-label">Reprovados (opcional)</span><select class="field-control" [(ngModel)]="manualRejectedChannelId"><option [ngValue]="undefined">Usar fichas</option>@for (channel of textChannels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('rejected')">+ Criar</button></label>
-                </div>
+                @if (visitorAutoJoinCleanupRoleId) {
+                  <div class="warning mt-5">
+                    <strong>Decida o que fazer com o Visitante anterior</strong>
+                    <p class="mt-2">{{ visitorAutoJoinCleanupRoleName }} ainda está nos cargos automáticos. Como ele também pode ter sido configurado independentemente da Portaria, não foi removido automaticamente.</p>
+                    <div class="flex flex-wrap gap-3 mt-3">
+                      <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="keepPreviousVisitorAutoJoin()">Manter como cargo automático</button>
+                      <button type="button" class="primary-button" [disabled]="mutationInFlight" (click)="removePreviousVisitorAutoJoin()">Remover da entrada</button>
+                    </div>
+                  </div>
                 }
-                <app-role-selection
-                  [roles]="orderedRoles"
-                  [selectedRoleIds]="portariaStaffRoleIds"
-                  label="Cargos com acesso à Portaria"
-                  description="Os cargos da equipe vêm pré-selecionados. Remova os que não devem enxergar os canais internos da Portaria."
-                  selectedStateLabel="Planejado"
-                  (addRole)="addRole(portariaStaffRoleIds, $event)"
-                  (removeRole)="removeRole(portariaStaffRoleIds, $event)"
-                ></app-role-selection>
-                <button
-                  type="button"
-                  (click)="preparePortaria()"
-                  [disabled]="mutationInFlight"
-                  class="primary-button mt-5"
-                >
-                  Configurar Portaria
-                </button>
               </article>
-            } @else if (selectedFlow) {
-              <article class="card">
-                <p class="eyebrow">Entrada</p>
-                <h3>Configurações de entrada</h3>
-                <section class="rounded-xl border border-gray-200 p-4 mb-4">
-                  <h4 class="font-bold">Acesso inicial</h4>
-                  <p class="help mb-3">Define o cargo recebido enquanto o membro ainda passa pela Portaria.</p>
-                  <p class="help">Os cargos Visitante, Acesso provisório, +18 e -18 são configurados no card de cargos funcionais acima.</p>
-                </section>
-                <section class="rounded-xl border border-gray-200 p-4 mb-4">
-                  <h4 class="font-bold">Requisitos para enviar ficha</h4>
-                  <p class="help mb-3">Define as regras para enviar uma ficha.</p>
-                <div class="form-grid">
+                <details class="card" data-testid="portaria-maintenance">
+                  <summary class="cursor-pointer font-bold">Manutenção e reparos</summary>
+                  <p class="help mt-3">Use quando cargos, canais ou permissões da Portaria foram alterados direto no Discord.</p>
+                  <div class="flex flex-wrap gap-3 mt-3">
+                    <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="repairPortaria({ operation: 'visitor-isolation' })">Atualizar isolamento do Visitante</button>
+                    <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="repairPortaria({ operation: 'portaria-repair-roles' })">Reparar cargos</button>
+                    <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="repairPortaria({ operation: 'portaria-repair-structure' })">Reparar estrutura</button>
+                    <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="preparePermissionsRepair()">Reparar permissões</button>
+                  </div>
+                  <div class="mt-6 border-t border-red-100 pt-4">
+                    <p class="help mb-3">Ação destrutiva: remove este formulário e as suas publicações, preservando canais e cargos.</p>
+                    <button type="button" (click)="deleteSelectedFlow()" [disabled]="mutationInFlight" class="secondary-button border-red-300 bg-red-50 text-red-700 hover:bg-red-100">Excluir formulário</button>
+                  </div>
+                </details>
+              </div>
+
+              <div role="tabpanel" id="portaria-panel-entrada" aria-labelledby="portaria-tab-entrada" class="space-y-5" [hidden]="portariaPane !== 'entrada'">
+                <article class="card">
+                  <p class="eyebrow">Ficha</p>
+                  <h3>Quem pode enviar a ficha</h3>
+                  <div class="form-grid mt-3">
+                    <label class="toggle-row"><input type="checkbox" [(ngModel)]="portaria.config.idadeMinimaContaFichaAtiva" /> Exigir idade mínima da conta do Discord</label>
+                    <label><span class="field-label">Conta do Discord com pelo menos (dias)</span>
+                      <input type="number" min="0" class="field-control" [(ngModel)]="portaria.config.idadeMinimaContaFichaDias" [disabled]="!portaria.config.idadeMinimaContaFichaAtiva" /></label>
+                    <label class="toggle-row"><input type="checkbox" [(ngModel)]="portaria.config.idadeMinimaEntradaServidorAtiva" /> Exigir idade mínima para entrar no servidor</label>
+                    <label><span class="field-label">Idade mínima (anos)</span>
+                      <input type="number" min="0" class="field-control" [(ngModel)]="portaria.config.idadeMinimaEntradaServidorAnos" [disabled]="!portaria.config.idadeMinimaEntradaServidorAtiva" /></label>
+                    @if (portaria.config.cooldownReprovacaoHoras !== undefined) {
+                      <label class="toggle-row"><input type="checkbox" [(ngModel)]="portaria.config.cooldownReprovacaoAtivo" />
+                        Esperar antes de aceitar nova ficha de quem foi reprovado</label>
+                      <label><span class="field-label">Tempo de espera (horas, até 720)</span>
+                        <input type="number" min="1" max="720" class="field-control"
+                          [(ngModel)]="portaria.config.cooldownReprovacaoHoras" [disabled]="!portaria.config.cooldownReprovacaoAtivo" /></label>
+                      <p class="help sm:col-span-2">A espera conta a partir da reprovação feita pela equipe. Recusas automáticas, liberações de conta e convites com bypass não entram.</p>
+                    }
+                  </div>
+                </article>
+                <article class="card">
+                  <p class="eyebrow">Acesso provisório</p>
+                  <h3>Carteirinha provisória</h3>
+                  <p class="help">Acesso temporário para contas novas, enquanto ainda não podem receber acesso completo.</p>
+                  <div class="form-grid mt-3">
+                    <label class="toggle-row"><input type="checkbox" [(ngModel)]="portaria.config.aprovacaoAcessoProvisorioAtivo" /> Conceder Carteirinha Provisória ao aprovar</label>
+                    <label><span class="field-label">Duração da Carteirinha (dias)</span>
+                      <input type="number" min="1" class="field-control" [(ngModel)]="portaria.config.aprovacaoAcessoProvisorioDuracaoDias" [disabled]="!portaria.config.aprovacaoAcessoProvisorioAtivo" /></label>
+                    <label class="toggle-row"><input type="checkbox" [(ngModel)]="portaria.config.idadeMinimaContaAcessoProvisorioAtiva" [disabled]="!portaria.config.aprovacaoAcessoProvisorioAtivo" /> Exigir idade mínima da conta para receber a Carteirinha</label>
+                    <label><span class="field-label">Conta do Discord com pelo menos (dias)</span>
+                      <input type="number" min="0" class="field-control" [(ngModel)]="portaria.config.idadeMinimaContaAcessoProvisorioDias" [disabled]="!portaria.config.aprovacaoAcessoProvisorioAtivo || !portaria.config.idadeMinimaContaAcessoProvisorioAtiva" /></label>
+                  </div>
+                </article>
+              </div>
+
+              <div role="tabpanel" id="portaria-panel-formulario" aria-labelledby="portaria-tab-formulario" class="space-y-5" [hidden]="portariaPane !== 'formulario'">
+                <article class="card">
+                  <p class="eyebrow">Formulário</p>
+                  <div class="flex justify-between">
+                    <h3>Perguntas</h3>
+                    <button
+                      type="button"
+                      (click)="addQuestion()"
+                      [disabled]="portaria.questions.length >= 5"
+                      class="secondary-button"
+                    >
+                      + Adicionar
+                    </button>
+                  </div>
                   <label class="toggle-row"
                     ><input
                       type="checkbox"
-                      [(ngModel)]="
-                        portaria.config.aprovacaoAcessoProvisorioAtivo
-                      "
+                      [(ngModel)]="portaria.config.formularioPortariaAtivo"
                     />
-                    Conceder Carteirinha Provisória ao aprovar</label
-                  ><label
-                    ><span class="field-label">Duração da Carteirinha (dias)</span
-                    ><input
-                      type="number"
-                      min="1"
-                      class="field-control"
-                      [(ngModel)]="
-                        portaria.config.aprovacaoAcessoProvisorioDuracaoDias
-                      " /></label
-                  ><label class="toggle-row"
+                    Formulário ativo</label
+                  >
+                  @for (
+                    question of portaria.questions;
+                    track $index;
+                    let index = $index
+                  ) {
+                    <div class="question-row">
+                      <input
+                        class="field-control"
+                        [(ngModel)]="question.label"
+                        placeholder="Pergunta"
+                      /><input
+                        class="field-control"
+                        [(ngModel)]="question.placeholder"
+                        placeholder="Placeholder"
+                      /><label
+                        ><input type="checkbox" [(ngModel)]="question.required" />
+                        obrigatória</label
+                      ><button
+                        type="button"
+                        (click)="removeQuestion(index)"
+                        class="danger-link"
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  }
+                </article>
+                <article class="card">
+                  <p class="eyebrow">Publicação</p>
+                  <h3>Publicar acesso ao formulário</h3>
+                  <p class="help">Publique a mensagem que os novos membros usarão para abrir o formulário.</p>
+                  <label class="block mt-4">
+                    <span class="field-label">Canal de publicação</span>
+                    <select class="field-control" [(ngModel)]="publicationChannelId">
+                      <option value="" disabled>Selecione um canal…</option>
+                      @for (channel of textChannels; track channel.id) {
+                        <option [value]="channel.id"># {{ channel.name }}</option>
+                      }
+                    </select>
+                  </label>
+                  <p class="help mt-2">O Coddy enviará uma mensagem com um botão para abrir este formulário.</p>
+                  <label class="block mt-4"><input type="checkbox" [(ngModel)]="publicationCustomizeMessage"> Personalizar mensagem</label>
+                  @if (publicationCustomizeMessage) {
+                    <label class="block mt-2"><span class="field-label">Mensagem</span><textarea class="field-control" [(ngModel)]="publicationMessage" maxlength="2000"></textarea><span class="help">{{ publicationMessage.length }} / 2000</span></label>
+                  } @else { <p class="help mt-2">Se desativado, uma nova publicação usa a mensagem padrão e uma publicação existente mantém o texto atual.</p> }
+                  <label class="block mt-4"><input type="checkbox" [(ngModel)]="publicationCustomizeButton"> Personalizar texto do botão</label>
+                  @if (publicationCustomizeButton) {
+                    <label class="block mt-2"><span class="field-label">Texto do botão</span><input class="field-control" [(ngModel)]="publicationButtonText" maxlength="80"><span class="help">{{ publicationButtonText.length }} / 80</span></label>
+                    @if (!publicationButtonText.trim()) {
+                      <p class="warning mt-2">Informe um texto para o botão ou desative a personalização.</p>
+                    }
+                  }
+                  <div class="card mt-4">
+                    <p class="eyebrow">Prévia aproximada</p>
+                    @if (publicationCustomizeMessage ? publicationMessage : defaultPortariaPublicationMessage) {
+                      <p class="whitespace-pre-line">{{ publicationCustomizeMessage ? publicationMessage : defaultPortariaPublicationMessage }}</p>
+                    }
+                    <button type="button" class="secondary-button">{{ publicationCustomizeButton ? publicationButtonText : 'Abrir formulário' }}</button>
+                    @if (!publicationCustomizeMessage || !publicationCustomizeButton) {
+                      <p class="help mt-2">Os valores padrão são apenas uma referência para nova publicação; uma publicação existente preserva os campos não personalizados.</p>
+                    }
+                  </div>
+                  @if (portariaPublicationHasUnsavedChanges) {
+                    <p class="warning mt-3">Salve as alterações da Portaria ou do formulário antes de publicar.</p>
+                  }
+                  <button
+                    type="button"
+                    (click)="publishPortariaFlow()"
+                    [disabled]="!canPublishPortariaFlow"
+                    class="primary-button mt-5"
+                  >
+                    Publicar acesso ao formulário
+                  </button>
+                </article>
+              </div>
+
+              <div role="tabpanel" id="portaria-panel-analise" aria-labelledby="portaria-tab-analise" class="space-y-5" [hidden]="portariaPane !== 'analise'">
+                <article class="card">
+                  <p class="eyebrow">Resultado</p>
+                  <h3>Destinos da análise</h3>
+                  <div class="form-grid">
+                    <label
+                      ><span class="field-label">Fichas</span
+                      ><select
+                        class="field-control"
+                        [(ngModel)]="$any(selectedFlow).targetChannelId"
+                      >
+                        @for (channel of textChannels; track channel.id) {
+                          <option [value]="channel.id">
+                            # {{ channel.name }}
+                          </option>
+                        }
+                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('target')">+ Criar</button></label
+                    ><label
+                      ><span class="field-label">Aprovadas</span
+                      ><select
+                        class="field-control"
+                        [(ngModel)]="$any(selectedFlow).approvedTargetChannelId"
+                      >
+                        <option [ngValue]="undefined">Usar fichas</option>
+                        @for (channel of textChannels; track channel.id) {
+                          <option [value]="channel.id">
+                            # {{ channel.name }}
+                          </option>
+                        }
+                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('approved')">+ Criar</button></label
+                    ><label
+                      ><span class="field-label">Reprovadas</span
+                      ><select
+                        class="field-control"
+                        [(ngModel)]="$any(selectedFlow).rejectedTargetChannelId"
+                      >
+                        <option [ngValue]="undefined">Usar fichas</option>
+                        @for (channel of textChannels; track channel.id) {
+                          <option [value]="channel.id">
+                            # {{ channel.name }}
+                          </option>
+                        }
+                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('rejected')">+ Criar</button></label
+                    >
+                  </div>
+                  <label class="toggle-row"
                     ><input
                       type="checkbox"
-                      [(ngModel)]="portaria.config.idadeMinimaContaFichaAtiva"
+                      [(ngModel)]="$any(selectedFlow).rejectionFeedbackEnabled"
                     />
-                    Exigir idade mínima da conta do Discord</label
-                  ><label
-                    ><span class="field-label">Conta do Discord com pelo menos (dias)</span
-                    ><input
-                      type="number"
-                      min="0"
-                      class="field-control"
-                      [(ngModel)]="
-                        portaria.config.idadeMinimaContaFichaDias
-                       " [disabled]="!portaria.config.idadeMinimaContaFichaAtiva" /></label>
-                  @if (portaria.config.cooldownReprovacaoHoras !== undefined) {
-                    <label class="toggle-row"><input type="checkbox" [(ngModel)]="portaria.config.cooldownReprovacaoAtivo" />
-                      Esperar antes de aceitar nova ficha de quem foi reprovado</label>
-                    <label><span class="field-label">Tempo de espera (horas, até 720)</span>
-                      <input type="number" min="1" max="720" class="field-control"
-                        [(ngModel)]="portaria.config.cooldownReprovacaoHoras" [disabled]="!portaria.config.cooldownReprovacaoAtivo" /></label>
-                    <p class="help sm:col-span-2">Conta a partir da reprovação feita pela equipe. Recusas automáticas, liberações de conta e convites com bypass não entram.</p>
-                  }
-                </div></section>
+                    Solicitar motivo ao reprovar</label
+                  >
+              <app-portaria-clarification-settings
+                [guildId]="selectedServerId"
+                [categories]="resources?.categories ?? []"
+                [canManageChannels]="resources?.botCapabilities?.canManageChannels ?? false">
+              </app-portaria-clarification-settings>
+                </article>
                 @if (portaria.config.boasVindasAprovacaoAtiva !== undefined) {
-                  <section class="rounded-xl border border-gray-200 p-4 mb-4" data-testid="approval-welcome">
-                    <h4 class="font-bold">Boas-vindas ao ser aprovado</h4>
+                <article class="card" data-testid="approval-welcome">
+                  <p class="eyebrow">Depois da aprovação</p>
+                  <h3>Boas-vindas ao ser aprovado</h3>
                     <p class="help mb-3">Quando alguém é aprovado com acesso completo, o Coddy publica esta mensagem no canal escolhido marcando a pessoa. Acesso provisório não recebe.</p>
                     <div class="form-grid">
                       <label class="toggle-row sm:col-span-2"><input type="checkbox" [(ngModel)]="portaria.config.boasVindasAprovacaoAtiva" /> Enviar mensagem de boas-vindas</label>
@@ -631,202 +730,107 @@
                     @if (approvalWelcomeInvalid) {
                       <p class="help mt-2 text-amber-700" role="status">Escolha um canal e escreva a mensagem para ativar.</p>
                     }
-                  </section>
+                </article>
                 }
-                <section class="rounded-xl border border-gray-200 p-4 mb-4"><h4 class="font-bold">Carteirinha provisória</h4><p class="help mb-3">Configura o acesso temporário concedido durante o processo da Portaria.</p><div class="form-grid"><label class="toggle-row"
-                    ><input
-                      type="checkbox"
-                      [(ngModel)]="
-                        portaria.config.idadeMinimaContaAcessoProvisorioAtiva
-                      "
-                    />
-                    Exigir idade mínima da conta para receber a Carteirinha</label
-                  ><label
-                    ><span class="field-label"
-                      >Conta do Discord com pelo menos (dias)</span
-                    ><input
-                      type="number"
-                      min="0"
-                      class="field-control"
-                      [(ngModel)]="
-                        portaria.config.idadeMinimaContaAcessoProvisorioDias
-                       " [disabled]="!portaria.config.idadeMinimaContaAcessoProvisorioAtiva" /></label>
-                </div></section>
-                <section class="rounded-xl border border-gray-200 p-4 mb-4"><h4 class="font-bold">Faixa etária</h4><p class="help mb-3">Define os cargos usados para separar membros por idade e as regras mínimas de idade do servidor.</p><div class="form-grid"><label class="toggle-row"
-                    ><input
-                      type="checkbox"
-                      [(ngModel)]="
-                        portaria.config.idadeMinimaEntradaServidorAtiva
-                      "
-                    />
-                    Exigir idade mínima para entrar no servidor</label
-                  ><label
-                    ><span class="field-label">Idade mínima (anos)</span
-                    ><input
-                      type="number"
-                      min="0"
-                      class="field-control"
-                      [(ngModel)]="
-                        portaria.config.idadeMinimaEntradaServidorAnos
-                      "
-                   [disabled]="!portaria.config.idadeMinimaEntradaServidorAtiva" /></label>
-                </div></section>
-              </article>
+              </div>
+            } @else {
               <article class="card">
-                <p class="eyebrow">Formulário</p>
-                <div class="flex justify-between">
-                  <h3>Perguntas</h3>
-                  <button
-                    type="button"
-                    (click)="addQuestion()"
-                    [disabled]="portaria.questions.length >= 5"
-                    class="secondary-button"
-                  >
-                    + Adicionar
-                  </button>
+                <p class="eyebrow">Cargos</p>
+                <h3>Cargos funcionais</h3>
+                <div class="form-grid">
+                  @for (field of [
+                    { key: "visitanteRoleId", label: "Cargo Visitante" },
+                    { key: "acessoProvisorioRoleId", label: "Acesso provisório" },
+                    { key: "maior18RoleId", label: "Cargo +18" },
+                    { key: "menor18RoleId", label: "Cargo -18" }
+                  ]; track field.key) {
+                    <label><span class="field-label">{{ field.label }}</span>
+                      <select class="field-control" [(ngModel)]="$any(portariaRoleDraft)[field.key]">
+                        <option [ngValue]="null">Nenhum</option>
+                        @for (role of orderedRoles; track role.id) {
+                          <option [value]="role.id" [disabled]="!role.editableByBot">{{ role.name }}{{ !role.editableByBot ? ' · não gerenciável pelo Coddy' : '' }}</option>
+                        }
+                      </select>
+                      <button type="button" class="secondary-button mt-2" [disabled]="mutationInFlight || portariaRolesDirty"
+                        (click)="createRoleForField(field.key)">+ Criar</button>
+                    </label>
+                  }
                 </div>
-                <label class="toggle-row"
-                  ><input
-                    type="checkbox"
-                    [(ngModel)]="portaria.config.formularioPortariaAtivo"
-                  />
-                  Formulário ativo</label
-                >
-                @for (
-                  question of portaria.questions;
-                  track $index;
-                  let index = $index
-                ) {
-                  <div class="question-row">
-                    <input
-                      class="field-control"
-                      [(ngModel)]="question.label"
-                      placeholder="Pergunta"
-                    /><input
-                      class="field-control"
-                      [(ngModel)]="question.placeholder"
-                      placeholder="Placeholder"
-                    /><label
-                      ><input type="checkbox" [(ngModel)]="question.required" />
-                      obrigatória</label
-                    ><button
-                      type="button"
-                      (click)="removeQuestion(index)"
-                      class="danger-link"
-                    >
-                      Remover
-                    </button>
+                @if (visitorAutoJoinCleanupRoleId) {
+                  <div class="warning mt-5">
+                    <strong>Decida o que fazer com o Visitante anterior</strong>
+                    <p class="mt-2">{{ visitorAutoJoinCleanupRoleName }} ainda está nos cargos automáticos. Como ele também pode ter sido configurado independentemente da Portaria, não foi removido automaticamente.</p>
+                    <div class="flex flex-wrap gap-3 mt-3">
+                      <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="keepPreviousVisitorAutoJoin()">Manter como cargo automático</button>
+                      <button type="button" class="primary-button" [disabled]="mutationInFlight" (click)="removePreviousVisitorAutoJoin()">Remover da entrada</button>
+                    </div>
                   </div>
                 }
               </article>
-              <article class="card">
-                <p class="eyebrow">Publicação</p>
-                <h3>Publicar acesso ao formulário</h3>
-                <p class="help">Publique a mensagem que os novos membros usarão para abrir o formulário.</p>
-                <label class="block mt-4">
-                  <span class="field-label">Canal de publicação</span>
-                  <select class="field-control" [(ngModel)]="publicationChannelId">
-                    <option value="" disabled>Selecione um canal…</option>
-                    @for (channel of textChannels; track channel.id) {
-                      <option [value]="channel.id"># {{ channel.name }}</option>
+              @if (portaria.ambiguous) {
+                <article class="card warning-card">
+                  <h3>Mais de uma Portaria encontrada</h3>
+                  <p class="help">Escolha explicitamente qual flow editar.</p>
+                  <select
+                    class="field-control mt-4"
+                    [value]="selectedFlow?.id ?? ''"
+                    (change)="selectFlow($event)"
+                  >
+                    <option value="">Selecione…</option>
+                    @for (flow of portaria.flows; track flow.id) {
+                      <option [value]="flow.id">
+                        #{{ flow.id }} · {{ flow.name }}
+                      </option>
                     }
                   </select>
-                </label>
-                <p class="help mt-2">O Coddy enviará uma mensagem com um botão para abrir este formulário.</p>
-                <label class="block mt-4"><input type="checkbox" [(ngModel)]="publicationCustomizeMessage"> Personalizar mensagem</label>
-                @if (publicationCustomizeMessage) {
-                  <label class="block mt-2"><span class="field-label">Mensagem</span><textarea class="field-control" [(ngModel)]="publicationMessage" maxlength="2000"></textarea><span class="help">{{ publicationMessage.length }} / 2000</span></label>
-                } @else { <p class="help mt-2">Se desativado, uma nova publicação usa a mensagem padrão e uma publicação existente mantém o texto atual.</p> }
-                <label class="block mt-4"><input type="checkbox" [(ngModel)]="publicationCustomizeButton"> Personalizar texto do botão</label>
-                @if (publicationCustomizeButton) {
-                  <label class="block mt-2"><span class="field-label">Texto do botão</span><input class="field-control" [(ngModel)]="publicationButtonText" maxlength="80"><span class="help">{{ publicationButtonText.length }} / 80</span></label>
-                  @if (!publicationButtonText.trim()) {
-                    <p class="warning mt-2">Informe um texto para o botão ou desative a personalização.</p>
+                </article>
+              } @else if (!portaria.configured) {
+                <article class="card">
+                  <h3>Portaria ainda não configurada</h3>
+                  <p class="help">Escolha usar o template seguro do Coddy ou ligar recursos existentes.</p>
+                  <div class="flex gap-3">
+                    <button type="button" class="secondary-button" [class.active]="portariaCreationMode === 'template'" (click)="portariaCreationMode = 'template'">Criar pelo template</button>
+                    <button type="button" class="secondary-button" [class.active]="portariaCreationMode === 'manual'" (click)="portariaCreationMode = 'manual'">Configurar estrutura existente</button>
+                  </div>
+                  @if (portariaCreationMode === 'template') {
+                  <div class="form-grid">
+                    <label
+                      ><span class="field-label">Cargo Visitante</span
+                      ><input
+                        class="field-control"
+                        [(ngModel)]="visitorRoleName" /></label>
+                    <label><span class="field-label">Categoria</span><input class="field-control" [(ngModel)]="portariaCategoryName" /></label>
+                  </div>
+                  <label class="toggle-row"><input type="checkbox" [(ngModel)]="createApproved" /> Criar canal aprovados</label>
+                  <label class="toggle-row"><input type="checkbox" [(ngModel)]="createRejected" /> Criar canal reprovados</label>
+                  } @else {
+                  <div class="form-grid">
+                    <label><span class="field-label">Cargo Visitante</span><select class="field-control" [(ngModel)]="manualVisitorRoleId">@for (role of orderedRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalRole('visitor')">+ Criar</button></label>
+                    <label><span class="field-label">Canal de entrada</span><select class="field-control" [(ngModel)]="manualWelcomeChannelId">@for (channel of textChannels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('entry')">+ Criar</button></label>
+                    <label><span class="field-label">Canal de fichas</span><select class="field-control" [(ngModel)]="manualTargetChannelId">@for (channel of textChannels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('target')">+ Criar</button></label>
+                    <label><span class="field-label">Aprovados (opcional)</span><select class="field-control" [(ngModel)]="manualApprovedChannelId"><option [ngValue]="undefined">Usar fichas</option>@for (channel of textChannels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('approved')">+ Criar</button></label>
+                    <label><span class="field-label">Reprovados (opcional)</span><select class="field-control" [(ngModel)]="manualRejectedChannelId"><option [ngValue]="undefined">Usar fichas</option>@for (channel of textChannels; track channel.id) { <option [value]="channel.id"># {{ channel.name }}</option> }</select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('rejected')">+ Criar</button></label>
+                  </div>
                   }
-                }
-                <div class="card mt-4">
-                  <p class="eyebrow">Prévia aproximada</p>
-                  @if (publicationCustomizeMessage ? publicationMessage : defaultPortariaPublicationMessage) {
-                    <p class="whitespace-pre-line">{{ publicationCustomizeMessage ? publicationMessage : defaultPortariaPublicationMessage }}</p>
-                  }
-                  <button type="button" class="secondary-button">{{ publicationCustomizeButton ? publicationButtonText : 'Abrir formulário' }}</button>
-                  @if (!publicationCustomizeMessage || !publicationCustomizeButton) {
-                    <p class="help mt-2">Os valores padrão são apenas uma referência para nova publicação; uma publicação existente preserva os campos não personalizados.</p>
-                  }
-                </div>
-                @if (portariaPublicationHasUnsavedChanges) {
-                  <p class="warning mt-3">Salve as alterações da Portaria ou do formulário antes de publicar.</p>
-                }
-                <button
-                  type="button"
-                  (click)="publishPortariaFlow()"
-                  [disabled]="!canPublishPortariaFlow"
-                  class="primary-button mt-5"
-                >
-                  Publicar acesso ao formulário
-                </button>
-              </article>
-              <article class="card">
-                <p class="eyebrow">Resultado</p>
-                <h3>Destinos da análise</h3>
-                <div class="form-grid">
-                  <label
-                    ><span class="field-label">Fichas</span
-                    ><select
-                      class="field-control"
-                      [(ngModel)]="$any(selectedFlow).targetChannelId"
-                    >
-                      @for (channel of textChannels; track channel.id) {
-                        <option [value]="channel.id">
-                          # {{ channel.name }}
-                        </option>
-                      }
-                    </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('target')">+ Criar</button></label
-                  ><label
-                    ><span class="field-label">Aprovadas</span
-                    ><select
-                      class="field-control"
-                      [(ngModel)]="$any(selectedFlow).approvedTargetChannelId"
-                    >
-                      <option [ngValue]="undefined">Usar fichas</option>
-                      @for (channel of textChannels; track channel.id) {
-                        <option [value]="channel.id">
-                          # {{ channel.name }}
-                        </option>
-                      }
-                    </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('approved')">+ Criar</button></label
-                  ><label
-                    ><span class="field-label">Reprovadas</span
-                    ><select
-                      class="field-control"
-                      [(ngModel)]="$any(selectedFlow).rejectedTargetChannelId"
-                    >
-                      <option [ngValue]="undefined">Usar fichas</option>
-                      @for (channel of textChannels; track channel.id) {
-                        <option [value]="channel.id">
-                          # {{ channel.name }}
-                        </option>
-                      }
-                    </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('rejected')">+ Criar</button></label
+                  <app-role-selection
+                    [roles]="orderedRoles"
+                    [selectedRoleIds]="portariaStaffRoleIds"
+                    label="Cargos com acesso à Portaria"
+                    description="Os cargos da equipe vêm pré-selecionados. Remova os que não devem enxergar os canais internos da Portaria."
+                    selectedStateLabel="Planejado"
+                    (addRole)="addRole(portariaStaffRoleIds, $event)"
+                    (removeRole)="removeRole(portariaStaffRoleIds, $event)"
+                  ></app-role-selection>
+                  <button
+                    type="button"
+                    (click)="preparePortaria()"
+                    [disabled]="mutationInFlight"
+                    class="primary-button mt-5"
                   >
-                </div>
-                <label class="toggle-row"
-                  ><input
-                    type="checkbox"
-                    [(ngModel)]="$any(selectedFlow).rejectionFeedbackEnabled"
-                  />
-                  Solicitar motivo ao reprovar</label
-                >
-            <app-portaria-clarification-settings
-              [guildId]="selectedServerId"
-              [categories]="resources?.categories ?? []"
-              [canManageChannels]="resources?.botCapabilities?.canManageChannels ?? false">
-            </app-portaria-clarification-settings>
-                <div class="mt-6 border-t border-red-100 pt-4">
-                  <p class="help mb-3">Ação destrutiva: remove este formulário e as suas publicações, preservando canais e cargos.</p>
-                  <button type="button" (click)="deleteSelectedFlow()" [disabled]="mutationInFlight" class="secondary-button border-red-300 bg-red-50 text-red-700 hover:bg-red-100">Excluir formulário</button>
-                </div>
-              </article>
+                    Configurar Portaria
+                  </button>
+                </article>
+              }
             }
             @if (!portaria.configured && portariaCreationMode === 'template') { <ng-container *ngTemplateOutlet="previewTemplate; context: { $implicit: portariaPreview }"></ng-container> }
           </section>

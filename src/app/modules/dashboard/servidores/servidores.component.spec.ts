@@ -265,6 +265,26 @@ describe('ServidoresComponent', () => {
     expect(component.portariaApprovalWelcomeDirty).toBeFalse();
   }));
 
+  it('splits Portaria into tabs that show one panel at a time and flag pending changes', () => {
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'portaria' });
+    const panel = (id: string) => fixture.nativeElement.querySelector(`#portaria-panel-${id}`) as HTMLElement;
+    expect(component.portariaPane).toBe('geral');
+    expect(panel('geral').hidden).toBeFalse();
+    expect(panel('entrada').hidden).toBeTrue();
+    expect(panel('geral').querySelector('[data-testid="portaria-maintenance"]')).not.toBeNull();
+    (fixture.nativeElement.querySelector('#portaria-tab-entrada') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(panel('entrada').hidden).toBeFalse();
+    expect(panel('geral').hidden).toBeTrue();
+    expect(component.portariaPaneDirty('entrada')).toBeFalse();
+    component.portaria!.config.idadeMinimaContaFichaDias = 99;
+    fixture.detectChanges();
+    expect(component.portariaPaneDirty('entrada')).toBeTrue();
+    expect(component.portariaPaneDirty('formulario')).toBeFalse();
+    expect(fixture.nativeElement.querySelector('#portaria-tab-entrada [aria-label="alterações não salvas"]')).not.toBeNull();
+  });
+
   it('hides the approval welcome while the API does not support it yet', () => {
     create();
     setRoute({ guildId: '1480343896461545606', section: 'portaria' });

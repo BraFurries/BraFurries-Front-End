@@ -22,6 +22,7 @@ interface PortariaBypassDraft { type: 'invite' | 'account'; value: string; acces
 type PendingNavigation = { kind: 'route'; guildId: string; section: ServerSection } | { kind: 'flow'; flowId: number } | { kind: 'tool'; tab: ToolTab };
 const LOG_DISPLAY_ORDER = ['profile', 'message_edit', 'message_delete', 'call', 'mute', 'warn', 'ban'];
 const BUMP_CARDS: BumpCard[] = ['processing', 'warning', 'individual', 'monthly'];
+type PortariaPane = 'geral' | 'entrada' | 'formulario' | 'analise';
 const PORTARIA_ENTRY_FIELDS = [
   'aprovacaoAcessoProvisorioAtivo', 'aprovacaoAcessoProvisorioDuracaoDias',
   'idadeMinimaContaFichaAtiva', 'idadeMinimaContaFichaDias',
@@ -984,6 +985,29 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       }
     );
   }
+  readonly portariaPanes: ReadonlyArray<{ id: PortariaPane; label: string }> = [
+    { id: 'geral', label: 'Visão geral' },
+    { id: 'entrada', label: 'Entrada' },
+    { id: 'formulario', label: 'Formulário' },
+    { id: 'analise', label: 'Análise' }
+  ];
+  portariaPane: PortariaPane = 'geral';
+  portariaPaneDirty(pane: PortariaPane): boolean {
+    switch (pane) {
+      case 'geral': return this.portariaEnabledDirty || this.portariaRolesDirty;
+      case 'entrada': return this.portariaEntryDirty;
+      case 'formulario': return this.portariaFormDirty || this.publicationDraftDirty;
+      case 'analise': return this.portariaResultDirty || this.portariaApprovalWelcomeDirty || !!this.clarificationPanel?.dirty;
+    }
+  }
+  get portariaEntrySummary(): string {
+    const config = this.portaria?.config;
+    if (!config) return '';
+    const rules = [config.idadeMinimaContaFichaAtiva, config.idadeMinimaEntradaServidorAtiva, config.cooldownReprovacaoAtivo].filter(Boolean).length;
+    const parts = [rules ? (rules === 1 ? '1 regra ativa' : `${rules} regras ativas`) : 'Sem regras'];
+    if (config.aprovacaoAcessoProvisorioAtivo) parts.push('Carteirinha provisória');
+    return parts.join(' · ');
+  }
   get approvalWelcomeInvalid(): boolean {
     const config = this.portaria?.config;
     if (!config?.boasVindasAprovacaoAtiva) return false;
@@ -1630,6 +1654,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     return firstSet.size === secondSet.size && [...firstSet].every(roleId => secondSet.has(roleId));
   }
   private clearConfiguration(): void {
+    this.portariaPane = 'geral';
     this.roleToolPolling?.unsubscribe();
     this.roleToolPolling = undefined;
     this.roleToolsDropdownOpen = false;
