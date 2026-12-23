@@ -103,6 +103,24 @@ describe('XpLevelingPanelComponent', () => {
     expect(tooltips.length).toBeGreaterThan(10);
   });
 
+  it('shows one tab at a time and tells which one has unsaved changes', () => {
+    const fixture = TestBed.createComponent(XpLevelingPanelComponent);
+    const panes: string[][] = [];
+    fixture.componentInstance.dirtyPanes.subscribe(value => panes.push(value));
+    fixture.componentRef.setInput('guildId', '123');
+    fixture.componentRef.setInput('pane', 'aviso');
+    fixture.detectChanges();
+    const visible = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('[role=tabpanel]')).filter(item => !item.hidden).map(item => item.id);
+    expect(visible()).toEqual(['level-panel-aviso']);
+    const component = fixture.componentInstance;
+    component.draft!.levelUp.message = 'Outra';
+    component.draft!.text.baseMin += 1;
+    component.onDraftChanged();
+    expect(panes.at(-1)).toEqual(['ganho', 'aviso']);
+    component.resetDraft();
+    expect(panes.at(-1)).toEqual([]);
+  });
+
   it('requires a fresh backend simulation after progression changes before save', () => {
     component.draft!.progression.k = 90;
     component.onDraftChanged();

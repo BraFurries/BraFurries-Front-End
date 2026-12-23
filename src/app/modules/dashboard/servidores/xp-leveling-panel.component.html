@@ -9,37 +9,12 @@
       <p class="error-message">{{ error }}</p>
     </section>
   } @else if (draft) {
-    <header class="card">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p class="eyebrow">XP & Leveling</p>
-          <h3>Progressão por servidor</h3>
-          <p class="help max-w-3xl">
-            Esta configuração pertence somente a este servidor Discord. Alterar a curva não apaga nem recalcula o XP acumulado:
-            o Coddy apenas reconcilia o nível correspondente ao mesmo total de XP.
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <span class="rounded-full px-3 py-1 text-sm font-bold"
-            [class.bg-green-100]="draft.text.enabled" [class.text-green-700]="draft.text.enabled"
-            [class.bg-gray-100]="!draft.text.enabled" [class.text-gray-500]="!draft.text.enabled">
-            Texto {{ draft.text.enabled ? 'ON' : 'OFF' }}
-          </span>
-          <span class="rounded-full px-3 py-1 text-sm font-bold"
-            [class.bg-green-100]="draft.voice.enabled" [class.text-green-700]="draft.voice.enabled"
-            [class.bg-gray-100]="!draft.voice.enabled" [class.text-gray-500]="!draft.voice.enabled">
-            Voz {{ draft.voice.enabled ? 'ON' : 'OFF' }}
-          </span>
-        </div>
-      </div>
-      @if (reconciliationMessage) {
-        <p class="warning mt-4">{{ reconciliationMessage }}</p>
-      }
-      @if (persisted?.runtimeRefreshPending) {
-        <p class="warning mt-4">A configuração foi persistida, mas o último refresh imediato do runtime não foi confirmado.</p>
-      }
-    </header>
+    @if (reconciliationMessage) { <p class="warning">{{ reconciliationMessage }}</p> }
+    @if (persisted?.runtimeRefreshPending) {
+      <p class="warning">A configuração foi salva, mas o Coddy ainda não confirmou a atualização.</p>
+    }
 
+    <div role="tabpanel" id="level-panel-ganho" aria-labelledby="level-tab-ganho" class="space-y-6" [hidden]="pane !== 'ganho'">
     <section class="content-grid">
       <article class="card">
         <p class="eyebrow">Fontes de XP</p>
@@ -69,7 +44,7 @@
               [(ngModel)]="draft.text.cooldownMaxSeconds" (ngModelChange)="onDraftChanged()">
           </label>
         </div>
-        <p class="help mt-3">A cada ganho elegível, o Coddy sorteia dentro dos intervalos acima. O buffer assíncrono atual continua sendo usado.</p>
+        <p class="help mt-3">A cada ganho elegível, o Coddy sorteia dentro dos intervalos acima.</p>
       </article>
 
       <article class="card">
@@ -78,7 +53,7 @@
         <div class="flex items-center gap-2 mt-4">
           <label class="flex items-center gap-3">
             <input type="checkbox" [(ngModel)]="draft.voice.enabled" (ngModelChange)="onDraftChanged()">
-            <span><strong>Ganhar XP em voz</strong><br><small class="help">Desativar é explícito; não depende de XP/minuto igual a zero.</small></span>
+            <span><strong>Ganhar XP em voz</strong><br><small class="help">Desligado, ninguém ganha XP em call.</small></span>
           </label>
           <span class="info-tooltip" tabindex="0" role="note" aria-label="Ativa ou desativa o ganho de XP durante sessões de voz elegíveis." data-tooltip="Ativa ou desativa o ganho de XP durante sessões de voz elegíveis.">?</span>
         </div>
@@ -98,17 +73,89 @@
         </div>
         <p class="help mt-3">
           Exemplo: 20% aplica multiplicador 1,20x quando a sala atinge a quantidade mínima de pessoas humanas.
-          Elegibilidade de mute/deaf/AFK permanece no runtime.
         </p>
       </article>
     </section>
 
     <section class="card">
+      <p class="eyebrow">Ganho de XP</p>
+      <h3>Limites diários e multiplicador</h3>
+      <div class="grid gap-4 mt-4 sm:grid-cols-2 lg:grid-cols-4">
+        <label><span class="field-title">Texto <span class="info-tooltip" tabindex="0" role="note" aria-label="Limite máximo de XP por texto que um membro pode ganhar por dia. Zero significa sem limite." data-tooltip="Limite máximo de XP por texto que um membro pode ganhar por dia. Zero significa sem limite.">?</span></span>
+          <input class="field-control" type="number" min="0"
+            [(ngModel)]="draft.limits.textDailyCapXp" (ngModelChange)="onDraftChanged()">
+        </label>
+        <label><span class="field-title">Voz <span class="info-tooltip" tabindex="0" role="note" aria-label="Limite máximo de XP por voz que um membro pode ganhar por dia. Zero significa sem limite." data-tooltip="Limite máximo de XP por voz que um membro pode ganhar por dia. Zero significa sem limite.">?</span></span>
+          <input class="field-control" type="number" min="0"
+            [(ngModel)]="draft.limits.voiceDailyCapXp" (ngModelChange)="onDraftChanged()">
+        </label>
+        <label><span class="field-title">Global <span class="info-tooltip" tabindex="0" role="note" aria-label="Limite diário combinado de XP considerando todas as fontes. Zero significa sem limite." data-tooltip="Limite diário combinado de XP considerando todas as fontes. Zero significa sem limite.">?</span></span>
+          <input class="field-control" type="number" min="0"
+            [(ngModel)]="draft.limits.globalDailyCapXp" (ngModelChange)="onDraftChanged()">
+        </label>
+        <label><span class="field-title">Multiplicador <span class="info-tooltip" tabindex="0" role="note" aria-label="Multiplica o XP base concedido pelas fontes ativas. 1,0 mantém o valor original." data-tooltip="Multiplica o XP base concedido pelas fontes ativas. 1,0 mantém o valor original.">?</span></span>
+        <input class="field-control" type="number" min="0.001" step="0.001"
+          [(ngModel)]="draft.advanced.multiplier" (ngModelChange)="onDraftChanged()">
+        </label>
+      </div>
+      <p class="help mt-3">Limites em XP por dia; <strong>0 = sem limite</strong>. O multiplicador 1 mantém o ganho normal.</p>
+      @if (draft.advanced.dailyCombo || draft.advanced.comboMultiplier) {
+        <div class="mt-5 rounded-xl bg-gray-50 p-4">
+          <strong>Combo legado</strong>
+          <p class="help mt-1">
+            Configurado: {{ draft.advanced.dailyCombo ?? '—' }} / {{ draft.advanced.comboMultiplier ?? '—' }}x.
+            As fontes atuais de texto e voz não alimentam combo_count, então esta V1 não permite editar essa política como se estivesse ativa.
+          </p>
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <button type="button" class="flex w-full items-center justify-between text-left" (click)="advancedOpen = !advancedOpen">
+        <span><span class="eyebrow">Avançado</span><strong class="block mt-1">Política de voz e ciclo de membro</strong></span>
+        <span>{{ advancedOpen ? '▲' : '▼' }}</span>
+      </button>
+      @if (advancedOpen) {
+        <div class="grid gap-4 md:grid-cols-2 mt-5">
+          <label><span class="field-title">Primeira janela de redução (min) <span class="info-tooltip" tabindex="0" role="note" aria-label="Tempo contínuo em voz antes de aplicar o primeiro fator de redução de XP." data-tooltip="Tempo contínuo em voz antes de aplicar o primeiro fator de redução de XP.">?</span></span>
+            <input class="field-control" type="number" min="1"
+              [(ngModel)]="draft.voice.diminishingWindow1Minutes" (ngModelChange)="onDraftChanged()">
+          </label>
+          <label><span class="field-title">Segunda janela de redução (min) <span class="info-tooltip" tabindex="0" role="note" aria-label="Tempo contínuo em voz antes de aplicar o segundo fator de redução de XP." data-tooltip="Tempo contínuo em voz antes de aplicar o segundo fator de redução de XP.">?</span></span>
+            <input class="field-control" type="number" min="1"
+              [(ngModel)]="draft.voice.diminishingWindow2Minutes" (ngModelChange)="onDraftChanged()">
+          </label>
+          <label><span class="field-title">Fator após a primeira janela <span class="info-tooltip" tabindex="0" role="note" aria-label="Multiplicador aplicado ao XP de voz após ultrapassar a primeira janela." data-tooltip="Multiplicador aplicado ao XP de voz após ultrapassar a primeira janela.">?</span></span>
+            <input class="field-control" type="number" min="0" step="0.01"
+              [(ngModel)]="draft.voice.diminishingFactor2" (ngModelChange)="onDraftChanged()">
+          </label>
+          <label><span class="field-title">Fator após a segunda janela <span class="info-tooltip" tabindex="0" role="note" aria-label="Multiplicador aplicado ao XP de voz após ultrapassar a segunda janela." data-tooltip="Multiplicador aplicado ao XP de voz após ultrapassar a segunda janela.">?</span></span>
+            <input class="field-control" type="number" min="0" step="0.01"
+              [(ngModel)]="draft.voice.diminishingFactor3" (ngModelChange)="onDraftChanged()">
+          </label>
+        </div>
+        <p class="help mt-3">
+          Exemplo atual: após {{ draft.voice.diminishingWindow1Minutes }} min → fator {{ draft.voice.diminishingFactor2 }};
+          após {{ draft.voice.diminishingWindow2Minutes }} min → fator {{ draft.voice.diminishingFactor3 }}.
+        </p>
+        <div class="flex items-center gap-2 mt-5">
+          <label class="flex items-center gap-3">
+            <input type="checkbox" [(ngModel)]="draft.advanced.clearOnExit" (ngModelChange)="onDraftChanged()">
+            <span>Limpar progresso ao sair do servidor <strong class="text-red-600">(cuidado)</strong></span>
+          </label>
+          <span class="info-tooltip" tabindex="0" role="note" aria-label="Quando ativo, remove o progresso de XP do membro ao sair deste servidor." data-tooltip="Quando ativo, remove o progresso de XP do membro ao sair deste servidor.">?</span>
+        </div>
+      }
+    </section>
+    </div>
+
+    <div role="tabpanel" id="level-panel-curva" aria-labelledby="level-tab-curva" class="space-y-6" [hidden]="pane !== 'curva'">
+    <section class="card">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p class="eyebrow">Progressão</p>
           <h3>Curva de níveis</h3>
-          <p class="help">A simulação abaixo vem do mesmo <code>core/levels.py</code> que calcula o nível real.</p>
+          <p class="help">Mudar a curva não apaga o XP de ninguém: o Coddy só recalcula o nível de cada pessoa.</p>
         </div>
         <button type="button" class="secondary-button" (click)="simulate()" [disabled]="simulating">
           {{ simulating ? 'Simulando…' : 'Simular alterações' }}
@@ -225,49 +272,9 @@
         </div>
       }
     </section>
+    </div>
 
-    <section class="content-grid">
-      <article class="card">
-        <p class="eyebrow">Ganho de XP</p>
-        <h3>Multiplicador global</h3>
-        <label class="mt-4 block"><span class="field-title">Multiplicador <span class="info-tooltip" tabindex="0" role="note" aria-label="Multiplica o XP base concedido pelas fontes ativas. 1,0 mantém o valor original." data-tooltip="Multiplica o XP base concedido pelas fontes ativas. 1,0 mantém o valor original.">?</span></span>
-          <input class="field-control" type="number" min="0.001" step="0.001"
-            [(ngModel)]="draft.advanced.multiplier" (ngModelChange)="onDraftChanged()">
-        </label>
-        <p class="help mt-2">1.0x mantém o ganho base. O runtime aplica este multiplicador às fontes atuais.</p>
-
-        @if (draft.advanced.dailyCombo || draft.advanced.comboMultiplier) {
-          <div class="mt-5 rounded-xl bg-gray-50 p-4">
-            <strong>Combo legado</strong>
-            <p class="help mt-1">
-              Configurado: {{ draft.advanced.dailyCombo ?? '—' }} / {{ draft.advanced.comboMultiplier ?? '—' }}x.
-              As fontes atuais de texto e voz não alimentam combo_count, então esta V1 não permite editar essa política como se estivesse ativa.
-            </p>
-          </div>
-        }
-      </article>
-
-      <article class="card">
-        <p class="eyebrow">Limites diários</p>
-        <h3>Caps</h3>
-        <div class="grid gap-4 mt-4">
-          <label><span class="field-title">Texto <span class="info-tooltip" tabindex="0" role="note" aria-label="Limite máximo de XP por texto que um membro pode ganhar por dia. Zero significa sem limite." data-tooltip="Limite máximo de XP por texto que um membro pode ganhar por dia. Zero significa sem limite.">?</span></span>
-            <input class="field-control" type="number" min="0"
-              [(ngModel)]="draft.limits.textDailyCapXp" (ngModelChange)="onDraftChanged()">
-          </label>
-          <label><span class="field-title">Voz <span class="info-tooltip" tabindex="0" role="note" aria-label="Limite máximo de XP por voz que um membro pode ganhar por dia. Zero significa sem limite." data-tooltip="Limite máximo de XP por voz que um membro pode ganhar por dia. Zero significa sem limite.">?</span></span>
-            <input class="field-control" type="number" min="0"
-              [(ngModel)]="draft.limits.voiceDailyCapXp" (ngModelChange)="onDraftChanged()">
-          </label>
-          <label><span class="field-title">Global <span class="info-tooltip" tabindex="0" role="note" aria-label="Limite diário combinado de XP considerando todas as fontes. Zero significa sem limite." data-tooltip="Limite diário combinado de XP considerando todas as fontes. Zero significa sem limite.">?</span></span>
-            <input class="field-control" type="number" min="0"
-              [(ngModel)]="draft.limits.globalDailyCapXp" (ngModelChange)="onDraftChanged()">
-          </label>
-        </div>
-        <p class="help mt-3"><strong>0 = sem limite</strong>, preservando a semântica atual da XP policy.</p>
-      </article>
-    </section>
-
+    <div role="tabpanel" id="level-panel-aviso" aria-labelledby="level-tab-aviso" class="space-y-6" [hidden]="pane !== 'aviso'">
     <section class="card">
       <p class="eyebrow">Level-up</p>
       <h3>Aviso de novo nível</h3>
@@ -307,44 +314,7 @@
         </div>
       </div>
     </section>
-
-    <section class="card">
-      <button type="button" class="flex w-full items-center justify-between text-left" (click)="advancedOpen = !advancedOpen">
-        <span><span class="eyebrow">Avançado</span><strong class="block mt-1">Política de voz e ciclo de membro</strong></span>
-        <span>{{ advancedOpen ? '▲' : '▼' }}</span>
-      </button>
-      @if (advancedOpen) {
-        <div class="grid gap-4 md:grid-cols-2 mt-5">
-          <label><span class="field-title">Primeira janela de redução (min) <span class="info-tooltip" tabindex="0" role="note" aria-label="Tempo contínuo em voz antes de aplicar o primeiro fator de redução de XP." data-tooltip="Tempo contínuo em voz antes de aplicar o primeiro fator de redução de XP.">?</span></span>
-            <input class="field-control" type="number" min="1"
-              [(ngModel)]="draft.voice.diminishingWindow1Minutes" (ngModelChange)="onDraftChanged()">
-          </label>
-          <label><span class="field-title">Segunda janela de redução (min) <span class="info-tooltip" tabindex="0" role="note" aria-label="Tempo contínuo em voz antes de aplicar o segundo fator de redução de XP." data-tooltip="Tempo contínuo em voz antes de aplicar o segundo fator de redução de XP.">?</span></span>
-            <input class="field-control" type="number" min="1"
-              [(ngModel)]="draft.voice.diminishingWindow2Minutes" (ngModelChange)="onDraftChanged()">
-          </label>
-          <label><span class="field-title">Fator após a primeira janela <span class="info-tooltip" tabindex="0" role="note" aria-label="Multiplicador aplicado ao XP de voz após ultrapassar a primeira janela." data-tooltip="Multiplicador aplicado ao XP de voz após ultrapassar a primeira janela.">?</span></span>
-            <input class="field-control" type="number" min="0" step="0.01"
-              [(ngModel)]="draft.voice.diminishingFactor2" (ngModelChange)="onDraftChanged()">
-          </label>
-          <label><span class="field-title">Fator após a segunda janela <span class="info-tooltip" tabindex="0" role="note" aria-label="Multiplicador aplicado ao XP de voz após ultrapassar a segunda janela." data-tooltip="Multiplicador aplicado ao XP de voz após ultrapassar a segunda janela.">?</span></span>
-            <input class="field-control" type="number" min="0" step="0.01"
-              [(ngModel)]="draft.voice.diminishingFactor3" (ngModelChange)="onDraftChanged()">
-          </label>
-        </div>
-        <p class="help mt-3">
-          Exemplo atual: após {{ draft.voice.diminishingWindow1Minutes }} min → fator {{ draft.voice.diminishingFactor2 }};
-          após {{ draft.voice.diminishingWindow2Minutes }} min → fator {{ draft.voice.diminishingFactor3 }}.
-        </p>
-        <div class="flex items-center gap-2 mt-5">
-          <label class="flex items-center gap-3">
-            <input type="checkbox" [(ngModel)]="draft.advanced.clearOnExit" (ngModelChange)="onDraftChanged()">
-            <span>Limpar progresso ao sair do servidor <strong class="text-red-600">(cuidado)</strong></span>
-          </label>
-          <span class="info-tooltip" tabindex="0" role="note" aria-label="Quando ativo, remove o progresso de XP do membro ao sair deste servidor." data-tooltip="Quando ativo, remove o progresso de XP do membro ao sair deste servidor.">?</span>
-        </div>
-      }
-    </section>
+    </div>
 
     @if (error) {
       <p class="error-message">{{ error }}</p>

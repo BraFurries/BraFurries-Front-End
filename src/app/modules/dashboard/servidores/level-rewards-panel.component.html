@@ -1,6 +1,6 @@
 @if (loading || !setup) {
   <section class="card">
-    <h3>Cargos e recompensas por nível</h3>
+    <h3>{{ pane === 'cargos' ? 'Cargos por nível' : 'Recompensas' }}</h3>
     @if (loading) { <p class="help" role="status">Carregando…</p> }
     @if (error) {
       <p class="error-message" role="alert">{{ error }}</p>
@@ -11,6 +11,7 @@
   @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
   @if (success) { <p class="success" role="status">{{ success }}</p> }
 
+  <div role="tabpanel" id="level-panel-cargos" aria-labelledby="level-tab-cargos" [hidden]="pane !== 'cargos'">
   <section class="card">
     <div class="heading">
       <div>
@@ -50,7 +51,8 @@
       </div>
     }
   </section>
-
+  </div>
+  <div role="tabpanel" id="level-panel-recompensas" aria-labelledby="level-tab-recompensas" [hidden]="pane !== 'recompensas'">
   <section class="card">
     <div class="heading">
       <div>
@@ -134,4 +136,5 @@
       </ul>
     } @else if (!form) { <p class="help">Nenhuma recompensa ainda. Quem já passou de um nível não recebe por ele.</p> }
   </section>
+  </div>
 }

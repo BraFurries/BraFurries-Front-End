@@ -11,6 +11,8 @@ import {
   XpSimulationResponse
 } from '../../../core/services/managed-servers.service';
 
+export type XpPane = 'ganho' | 'curva' | 'aviso';
+
 @Component({
   selector: 'app-xp-leveling-panel',
   standalone: false,
@@ -20,6 +22,9 @@ import {
 export class XpLevelingPanelComponent implements OnChanges, OnDestroy {
   @Input() guildId = '';
   @Input() channels: GuildChannel[] = [];
+  /** The parent draws the tabs, shared with level roles and rewards. */
+  @Input() pane: string = 'ganho';
+  @Output() dirtyPanes = new EventEmitter<XpPane[]>();
   @Output() dirtyChange = new EventEmitter<boolean>();
   @Output() savingChange = new EventEmitter<boolean>();
 
@@ -57,7 +62,7 @@ export class XpLevelingPanelComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscription?.unsubscribe();
-    this.dirtyChange.emit(false);
+    this.emitDirty(false);
     this.savingChange.emit(false);
   }
 
@@ -80,6 +85,23 @@ export class XpLevelingPanelComponent implements OnChanges, OnDestroy {
       && JSON.stringify(this.toUpdateRequest(this.persisted)) !== JSON.stringify(this.toUpdateRequest(this.draft));
   }
 
+  private emitDirty(dirty: boolean): void {
+    this.dirtyChange.emit(dirty);
+    this.dirtyPanes.emit(dirty ? this.changedPanes() : []);
+  }
+
+  private changedPanes(): XpPane[] {
+    const saved = this.persisted, draft = this.draft;
+    if (!saved || !draft) return [];
+    const before = this.toUpdateRequest(saved), after = this.toUpdateRequest(draft);
+    const changed = (...keys: (keyof XpConfigUpdateRequest)[]) => keys.some(key => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+    const panes: XpPane[] = [];
+    if (changed('text', 'voice', 'limits', 'advanced')) panes.push('ganho');
+    if (changed('progression')) panes.push('curva');
+    if (changed('levelUp')) panes.push('aviso');
+    return panes;
+  }
+
   get canSave(): boolean {
     return !!this.draft && this.dirty && !this.saving && !this.simulating && !this.simulationStale;
   }
@@ -93,7 +115,7 @@ export class XpLevelingPanelComponent implements OnChanges, OnDestroy {
     this.saveMessage = '';
     this.error = '';
     this.simulationStale = this.progressionSnapshot(this.draft?.progression) !== this.lastSimulatedProgression;
-    this.dirtyChange.emit(this.dirty);
+    this.emitDirty(this.dirty);
   }
 
   simulate(): void {
@@ -156,7 +178,7 @@ export class XpLevelingPanelComponent implements OnChanges, OnDestroy {
 
         this.saving = false;
         this.savingChange.emit(false);
-        this.dirtyChange.emit(this.dirty);
+        this.emitDirty(this.dirty);
         const refreshMessage = response.runtimeRefreshPending
           ? 'Configuração salva. O Coddy não confirmou a atualização do cache agora; um novo salvar tentará novamente e o TTL continua como fallback.'
           : 'Configuração salva e atualização do runtime solicitada.';
@@ -181,7 +203,7 @@ export class XpLevelingPanelComponent implements OnChanges, OnDestroy {
     this.simulationStale = false;
     this.error = '';
     this.saveMessage = '';
-    this.dirtyChange.emit(false);
+    this.emitDirty(false);
   }
 
   point(level: number, source = this.simulation): XpSimulationPoint | undefined {
@@ -278,7 +300,7 @@ export class XpLevelingPanelComponent implements OnChanges, OnDestroy {
     this.draft = undefined;
     this.simulation = undefined;
     this.baselineSimulation = undefined;
-    this.dirtyChange.emit(false);
+    this.emitDirty(false);
 
     this.subscription = this.servers.getXp(guildId).pipe(
       switchMap(config => {
