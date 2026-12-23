@@ -110,6 +110,41 @@
         </p>
       }
 
+      <fieldset class="grid gap-3 rounded-2xl border border-gray-100 p-4" data-testid="purchase-requirements">
+        <legend class="px-1 text-sm font-bold">Quem pode comprar <span class="font-normal text-gray-400">(opcional)</span></legend>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-2">
+            <label class="flex items-center gap-2 text-sm font-bold">
+              <input type="checkbox" name="requireLevel" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.requireLevel" (ngModelChange)="formChanged()" />
+              Exigir nível mínimo
+            </label>
+            @if (form.requireLevel) {
+              <input class="field-control" name="requiredMinLevel" type="number" min="1" max="1000" aria-label="Nível mínimo"
+                [(ngModel)]="form.requiredMinLevel" (ngModelChange)="formChanged()" />
+            }
+          </div>
+          <div class="grid gap-2">
+            <label class="flex items-center gap-2 text-sm font-bold">
+              <input type="checkbox" name="requireRole" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.requireRole" (ngModelChange)="formChanged()" />
+              Exigir um cargo
+            </label>
+            @if (form.requireRole) {
+              <select class="field-control" name="requiredRoleId" aria-label="Cargo exigido" [(ngModel)]="form.requiredRoleId" (ngModelChange)="formChanged()">
+                <option value="">Escolha um cargo</option>
+                @if (foreignRequiredRole; as foreign) { <option [value]="foreign.id">{{ foreign.name }}</option> }
+                @for (role of requirementRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }
+              </select>
+            }
+          </div>
+        </div>
+        @if (form.requireLevel || form.requireRole) {
+          <p class="help !mt-0">
+            @if (form.requireLevel) { O nível é o de XP no servidor onde a pessoa compra. }
+            @if (form.requireRole) { Com cargo exigido, o item só pode ser comprado no servidor desse cargo. }
+          </p>
+        }
+      </fieldset>
+
       <label class="flex items-center gap-2 text-sm font-bold">
         <input type="checkbox" name="active" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.active" (ngModelChange)="formChanged()" />
         À venda
@@ -152,6 +187,9 @@
               @if (item.kind === 'TEMPORARY_ROLE' || item.kind === 'EQUIPPABLE_ROLE') { {{ roleName(item.roleId) }} · }
               {{ stock(item) }}@if (item.kind === 'ITEM' || item.kind === 'EQUIPPABLE_ROLE') { · }{{ item.ownersCount }} {{ item.ownersCount === 1 ? 'membro tem' : 'membros têm' }}
             </p>
+            @if (requirements(item); as requirement) {
+              <p class="help !mt-0 truncate" data-testid="item-requirements">🔒 {{ requirement }}</p>
+            }
             <div class="mt-2 flex flex-wrap gap-2 text-xs">
               <button type="button" class="secondary-button !px-3 !py-1.5 !text-xs" [disabled]="busyItemId === item.id" (click)="edit(item)">Editar</button>
               <button type="button" class="secondary-button !px-3 !py-1.5 !text-xs" [disabled]="busyItemId === item.id" (click)="toggleActive(item)">{{ item.active ? 'Pausar' : 'Retomar' }}</button>

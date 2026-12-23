@@ -28,6 +28,10 @@ interface ItemForm {
   roleId: string;
   durationValue: number;
   durationUnit: DurationUnit;
+  requireLevel: boolean;
+  requiredMinLevel: number;
+  requireRole: boolean;
+  requiredRoleId: string;
 }
 
 @Component({
@@ -71,6 +75,31 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
       .sort((a, b) => b.position - a.position);
   }
 
+  /** Any role of this server can be required (managed ones too, e.g. boosters). */
+  get requirementRoles(): GuildRole[] {
+    return [...(this.resources?.roles ?? [])]
+      .filter(role => role.id !== this.guildId)
+      .sort((a, b) => b.position - a.position);
+  }
+
+  /** A required role kept from another server of the community: shown by its stored name. */
+  get foreignRequiredRole(): { id: string; name: string } | null {
+    const id = this.form?.requiredRoleId;
+    if (!id || this.requirementRoles.some(role => role.id === id)) return null;
+    const item = this.items.find(candidate => candidate.id === this.form?.id);
+    return { id, name: `${item?.requiredRoleName || 'Cargo'} (de outro servidor)` };
+  }
+
+  requirements(item: StoreItem): string {
+    const parts: string[] = [];
+    if (item.requiredMinLevel) parts.push(`nível ${item.requiredMinLevel}`);
+    if (item.requiredRoleId) {
+      const role = this.resources?.roles.find(candidate => candidate.id === item.requiredRoleId);
+      parts.push(`cargo ${role?.name ?? item.requiredRoleName ?? 'removido'}`);
+    }
+    return parts.length ? `Requer ${parts.join(' e ')}` : '';
+  }
+
   get canManageRoles(): boolean {
     return !!this.resources?.botCapabilities.canManageRoles;
   }
@@ -103,7 +132,8 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
     if (!this.confirmDiscard()) return;
     this.openForm({
       id: null, kind: 'ITEM', name: '', description: '', price: 100, imageUrl: '', limitedStock: false,
-      stockTotal: 10, allowMultiple: false, active: true, roleId: '', durationValue: 1, durationUnit: 'days'
+      stockTotal: 10, allowMultiple: false, active: true, roleId: '', durationValue: 1, durationUnit: 'days',
+      requireLevel: false, requiredMinLevel: 5, requireRole: false, requiredRoleId: ''
     });
   }
 
@@ -115,7 +145,9 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
       id: item.id, kind: item.kind, name: item.name, description: item.description ?? '', price: item.price,
       imageUrl: item.imageUrl ?? '', limitedStock: item.stockTotal != null, stockTotal: item.stockTotal ?? 10,
       allowMultiple: item.allowMultiple, active: item.active, roleId: item.roleId ?? '',
-      durationValue: Math.round(seconds / UNIT_SECONDS[unit]), durationUnit: unit
+      durationValue: Math.round(seconds / UNIT_SECONDS[unit]), durationUnit: unit,
+      requireLevel: item.requiredMinLevel != null, requiredMinLevel: item.requiredMinLevel ?? 5,
+      requireRole: !!item.requiredRoleId, requiredRoleId: item.requiredRoleId ?? ''
     });
   }
 
@@ -165,7 +197,9 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
     const request: StoreItemRequest = {
       name: item.name, description: item.description, price: item.price, imageUrl: item.imageUrl,
       stockTotal: item.stockTotal, allowMultiple: item.allowMultiple, active: !item.active, kind: item.kind,
-      roleId: item.roleId, durationSeconds: item.durationSeconds
+      roleId: item.roleId, durationSeconds: item.durationSeconds,
+      // Pausing must keep the requirements: the API stores exactly what it receives.
+      requiredMinLevel: item.requiredMinLevel ?? null, requiredRoleId: item.requiredRoleId ?? null
     };
     this.run(item, this.economy.updateItem(this.guildId, item.id, request), saved => {
       this.upsert(saved);
@@ -247,7 +281,9 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
       active: form.active,
       kind: form.kind,
       roleId: role ? form.roleId || null : null,
-      durationSeconds: form.kind === 'TEMPORARY_ROLE' ? Number(form.durationValue) * UNIT_SECONDS[form.durationUnit] : null
+      durationSeconds: form.kind === 'TEMPORARY_ROLE' ? Number(form.durationValue) * UNIT_SECONDS[form.durationUnit] : null,
+      requiredMinLevel: form.requireLevel ? Number(form.requiredMinLevel) : null,
+      requiredRoleId: form.requireRole ? form.requiredRoleId || null : null
     };
   }
 
@@ -261,6 +297,11 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
       return 'O estoque deve ser um número inteiro maior que zero.';
     }
     if (form.kind === 'EQUIPPABLE_ROLE' && !request.roleId) return 'Escolha o cargo que será vendido.';
+    if (form.requireLevel && !(Number.isInteger(request.requiredMinLevel) && request.requiredMinLevel! >= 1
+      && request.requiredMinLevel! <= 1000)) {
+      return 'O nível mínimo deve ser um número inteiro de 1 a 1000.';
+    }
+    if (form.requireRole && !request.requiredRoleId) return 'Escolha o cargo exigido para comprar.';
     if (form.kind === 'TEMPORARY_ROLE') {
       if (!request.roleId) return 'Escolha o cargo que será vendido.';
       const seconds = request.durationSeconds ?? 0;

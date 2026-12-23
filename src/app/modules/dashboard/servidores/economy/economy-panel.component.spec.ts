@@ -203,6 +203,48 @@ describe('Coddy economy panel', () => {
       expect(economy.createItem).not.toHaveBeenCalled();
     });
 
+    it('sends optional purchase requirements and validates them', () => {
+      store.newItem();
+      Object.assign(store.form!, { kind: 'ITEM', name: 'Broche', price: 50 });
+      economy.createItem.and.returnValue(of({ ...item, id: 10, kind: 'ITEM' }));
+      store.save();
+      expect(economy.createItem).toHaveBeenCalledWith('1', jasmine.objectContaining({ requiredMinLevel: null, requiredRoleId: null }));
+
+      store.newItem();
+      Object.assign(store.form!, { kind: 'ITEM', name: 'Broche', price: 50, requireLevel: true, requiredMinLevel: 0 });
+      store.save();
+      expect(store.formError).toContain('nível mínimo');
+      Object.assign(store.form!, { requiredMinLevel: 10, requireRole: true, requiredRoleId: '' });
+      store.save();
+      expect(store.formError).toContain('cargo exigido');
+
+      // Any role but @everyone can be required, even one Coddy cannot grant.
+      expect(store.requirementRoles.map(role => role.id)).toContain('12');
+      expect(store.requirementRoles.map(role => role.id)).toContain('14');
+      Object.assign(store.form!, { requiredRoleId: '12' });
+      store.save();
+      expect(economy.createItem).toHaveBeenCalledWith('1', jasmine.objectContaining({ requiredMinLevel: 10, requiredRoleId: '12' }));
+    });
+
+    it('lists requirements and keeps a role required from another server', () => {
+      const gated = { ...item, id: 11, kind: 'ITEM' as const, requiredMinLevel: 5, requiredRoleId: '999', requiredRoleName: 'Ativo' };
+      store.items = [gated];
+      expect(store.requirements(gated)).toBe('Requer nível 5 e cargo Ativo');
+      expect(store.requirements(item)).toBe('');
+      store.edit(gated);
+      expect(store.form!.requireRole).toBeTrue();
+      expect(store.foreignRequiredRole).toEqual({ id: '999', name: 'Ativo (de outro servidor)' });
+    });
+
+    it('keeps the requirements when pausing an item', () => {
+      const gated = { ...item, id: 11, kind: 'ITEM' as const, requiredMinLevel: 5, requiredRoleId: '10', requiredRoleName: 'Destaque' };
+      economy.updateItem.and.returnValue(of({ ...gated, active: false }));
+      store.toggleActive(gated);
+      expect(economy.updateItem).toHaveBeenCalledWith('1', 11, jasmine.objectContaining({
+        active: false, requiredMinLevel: 5, requiredRoleId: '10'
+      }));
+    });
+
     it('validates before calling the API', () => {
       store.newItem();
       Object.assign(store.form!, { kind: 'TEMPORARY_ROLE', name: 'Cargo', price: 10, roleId: '' });
