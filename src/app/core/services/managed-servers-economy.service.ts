@@ -38,6 +38,10 @@ export interface StoreItem {
   roleId: string | null;
   durationSeconds: number | null;
   ownersCount: number;
+  /** Absent while an older API is live. */
+  requiredMinLevel?: number | null;
+  requiredRoleId?: string | null;
+  requiredRoleName?: string | null;
 }
 
 export interface StoreItemRequest {
@@ -51,6 +55,9 @@ export interface StoreItemRequest {
   kind: StoreItemKind;
   roleId: string | null;
   durationSeconds: number | null;
+  /** Optional requirements to buy: XP level in the server of the purchase and a role of this server. */
+  requiredMinLevel: number | null;
+  requiredRoleId: string | null;
 }
 
 export interface MemberBalance { userId: number; displayName: string; username: string | null; balance: number; rank: number; }
