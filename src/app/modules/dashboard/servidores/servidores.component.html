@@ -427,7 +427,7 @@
         } @else if (activeSection === "portaria") {
           <section class="space-y-5" [attr.inert]="unifiedBusy ? '' : null">
             @if (portaria.configured && !portaria.ambiguous && selectedFlow) {
-              <nav class="flex flex-wrap gap-2 border-b border-gray-200 pb-3" role="tablist" aria-label="Seções da Portaria">
+              <nav class="mt-5 flex flex-wrap gap-2 border-b border-gray-200 pb-3" role="tablist" aria-label="Seções da Portaria">
                 @for (pane of portariaPanes; track pane.id) {
                   <button type="button" role="tab" [id]="'portaria-tab-' + pane.id"
                     [attr.aria-selected]="portariaPane === pane.id" [attr.aria-controls]="'portaria-panel-' + pane.id"
