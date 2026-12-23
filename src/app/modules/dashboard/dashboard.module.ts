@@ -31,6 +31,7 @@ import { CommunityActivityComponent } from './community-activity/community-activ
 import { CommunityContextLayoutComponent } from './community-context/community-context-layout.component';
 import { RecrutamentoComponent } from './recrutamento/recrutamento.component';
 import { InscricoesComponent } from './inscricoes/inscricoes.component';
+import { RecruitmentCandidateProgressComponent } from './inscricoes/recruitment-candidate-progress.component';
 import { TriagemComponent } from './triagem/triagem.component';
 import { RecruitmentReviewersComponent } from './recrutamento/recruitment-reviewers.component';
 import { RecruitmentDecidersComponent } from './recrutamento/recruitment-deciders.component';
@@ -68,6 +69,7 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     CommunityContextLayoutComponent,
     RecrutamentoComponent,
     InscricoesComponent,
+    RecruitmentCandidateProgressComponent,
     TriagemComponent,
     RecruitmentReviewersComponent,
     RecruitmentDecidersComponent,
