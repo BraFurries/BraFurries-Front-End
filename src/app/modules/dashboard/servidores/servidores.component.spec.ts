@@ -297,6 +297,26 @@ describe('ServidoresComponent', () => {
     expect(component.portariaBypassSummary).toBe('Nenhum ativo');
   });
 
+  it('shows the bypass form only when there are no bypasses or when asked for a new one', () => {
+    const existing = { type: 'invite', id: 5, value: 'kFnYRczMUK', active: false, expired: false, effective: false, expiresAt: null } as unknown as PortariaBypass;
+    service.getPortariaBypasses.and.returnValue(of({ portariaEnabled: true, bypasses: [] }));
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'portaria' });
+    const form = () => fixture.nativeElement.querySelector('[data-testid="bypass-form"]');
+    expect(form()).not.toBeNull();
+    component.portariaBypasses = [existing];
+    fixture.detectChanges();
+    expect(form()).toBeNull();
+    component.bypassFormOpen = true;
+    fixture.detectChanges();
+    expect(form()).not.toBeNull();
+    component.bypassDraft.value = 'abc';
+    component.closeBypassForm();
+    fixture.detectChanges();
+    expect(form()).toBeNull();
+    expect(component.bypassDraftDirty).toBeFalse();
+  });
+
   it('hides the approval welcome while the API does not support it yet', () => {
     create();
     setRoute({ guildId: '1480343896461545606', section: 'portaria' });

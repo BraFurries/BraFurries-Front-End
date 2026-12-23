@@ -795,6 +795,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       value => {
         this.portariaBypasses = [value, ...this.portariaBypasses.filter(item => !this.sameBypass(item, value))];
         this.resetBypassDraft();
+        this.bypassFormOpen = false;
       }
     );
   }
@@ -832,6 +833,16 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     return { type: 'invite', value: '', accessMode: 'completo', requiresForm: false, active: true, expiresAt: '' };
   }
 
+  bypassFormOpen = false;
+  /** The form stays out of the way once bypasses exist; it opens on demand or while a draft is in progress. */
+  get showBypassForm(): boolean {
+    if (this.bypassesLoading || this.bypassesError) return false;
+    return this.bypassFormOpen || this.bypassDraftDirty || this.portariaBypasses.length === 0;
+  }
+  closeBypassForm(): void {
+    this.resetBypassDraft();
+    this.bypassFormOpen = false;
+  }
   resetBypassDraft(): void {
     this.bypassDraft = this.emptyBypassDraft();
     this.bypassDraftBaseline = JSON.stringify(this.bypassDraft);
@@ -1662,6 +1673,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   }
   private clearConfiguration(): void {
     this.portariaPane = 'geral';
+    this.bypassFormOpen = false;
     this.roleToolPolling?.unsubscribe();
     this.roleToolPolling = undefined;
     this.roleToolsDropdownOpen = false;

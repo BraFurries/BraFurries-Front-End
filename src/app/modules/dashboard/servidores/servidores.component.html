@@ -567,57 +567,21 @@
 
               <div role="tabpanel" id="portaria-panel-bypasses" aria-labelledby="portaria-tab-bypasses" class="space-y-5" [hidden]="portariaPane !== 'bypasses'">
               <article class="card">
-                <p class="eyebrow">Exceções</p>
-                <h3>Bypasses da Portaria</h3>
-                <p class="help">Crie regras persistentes por convite ou conta Discord. A API valida o alvo contra esta guild antes de salvar.</p>
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p class="eyebrow">Exceções</p>
+                    <h3>Bypasses da Portaria</h3>
+                    <p class="help">Convites ou contas que entram sem passar pela ficha.</p>
+                  </div>
+                  @if (!showBypassForm && !bypassesLoading && !bypassesError) {
+                    <button type="button" class="primary-button" [disabled]="mutationInFlight" (click)="bypassFormOpen = true">+ Novo bypass</button>
+                  }
+                </div>
                 @if (!bypassPortariaEnabled) {
                   <p class="warning mt-3">A Portaria está desativada. Os bypasses continuam configurados, mas não produzem efeito até a Portaria ser ativada novamente.</p>
                 }
-                <div class="form-grid mt-4">
-                  <label>
-                    <span class="field-label">Tipo</span>
-                    <select class="field-control" [(ngModel)]="bypassDraft.type">
-                      <option value="invite">Convite</option>
-                      <option value="account">Usuário / conta Discord</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span class="field-label">{{ bypassDraft.type === 'invite' ? 'Convite' : 'ID da conta Discord' }}</span>
-                    <input class="field-control" [(ngModel)]="bypassDraft.value"
-                      [placeholder]="bypassDraft.type === 'invite' ? 'discord.gg/codigo ou codigo' : 'Snowflake Discord'" />
-                  </label>
-                  @if (bypassDraft.type === 'account') {
-                    <label>
-                      <span class="field-label">Modo de acesso</span>
-                      <select class="field-control" [(ngModel)]="bypassDraft.accessMode">
-                        <option value="completo">Completo</option>
-                        <option value="provisorio">Provisório</option>
-                      </select>
-                    </label>
-                    <label class="toggle-row">
-                      <input type="checkbox" [(ngModel)]="bypassDraft.requiresForm" />
-                      Ainda exige ficha
-                    </label>
-                  }
-                  <label>
-                    <span class="field-label">Expira em (opcional)</span>
-                    <input class="field-control" type="datetime-local" [(ngModel)]="bypassDraft.expiresAt" />
-                  </label>
-                  <label class="toggle-row">
-                    <input type="checkbox" [(ngModel)]="bypassDraft.active" />
-                    Criar ativo
-                  </label>
-                </div>
-                <div class="flex flex-wrap gap-3 mt-4">
-                  <button type="button" class="primary-button"
-                    [disabled]="mutationInFlight || bypassesLoading || !bypassDraft.value.trim()"
-                    (click)="createPortariaBypass()">Adicionar bypass</button>
-                  @if (bypassDraftDirty) {
-                    <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="resetBypassDraft()">Limpar rascunho</button>
-                  }
-                </div>
 
-                <div class="mt-6 space-y-3">
+                <div class="mt-5 space-y-3">
                   @if (bypassesLoading) {
                     <p class="help">Carregando bypasses…</p>
                   } @else if (bypassesError) {
@@ -643,10 +607,59 @@
                           (click)="removePortariaBypass(bypass)">Remover</button>
                       </div>
                     } @empty {
-                      <p class="help">Nenhum bypass configurado nesta guild.</p>
+                      <p class="help">Nenhum bypass ainda. Cadastre o primeiro abaixo.</p>
                     }
                   }
                 </div>
+
+                @if (showBypassForm) {
+                  <section class="mt-5 rounded-2xl border border-purple-100 bg-purple-50/40 p-4" data-testid="bypass-form">
+                    <h4 class="!mt-0">Novo bypass</h4>
+                    <div class="form-grid mt-3">
+                      <label>
+                        <span class="field-label">Tipo</span>
+                        <select class="field-control" [(ngModel)]="bypassDraft.type">
+                          <option value="invite">Convite</option>
+                          <option value="account">Usuário / conta Discord</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span class="field-label">{{ bypassDraft.type === 'invite' ? 'Convite' : 'ID da conta Discord' }}</span>
+                        <input class="field-control" [(ngModel)]="bypassDraft.value"
+                          [placeholder]="bypassDraft.type === 'invite' ? 'discord.gg/codigo ou codigo' : 'Snowflake Discord'" />
+                      </label>
+                      @if (bypassDraft.type === 'account') {
+                        <label>
+                          <span class="field-label">Modo de acesso</span>
+                          <select class="field-control" [(ngModel)]="bypassDraft.accessMode">
+                            <option value="completo">Completo</option>
+                            <option value="provisorio">Provisório</option>
+                          </select>
+                        </label>
+                        <label class="toggle-row">
+                          <input type="checkbox" [(ngModel)]="bypassDraft.requiresForm" />
+                          Ainda exige ficha
+                        </label>
+                      }
+                      <label>
+                        <span class="field-label">Expira em (opcional)</span>
+                        <input class="field-control" type="datetime-local" [(ngModel)]="bypassDraft.expiresAt" />
+                      </label>
+                      <label class="toggle-row">
+                        <input type="checkbox" [(ngModel)]="bypassDraft.active" />
+                        Já começar ativo
+                      </label>
+                    </div>
+                    <div class="flex flex-wrap justify-end gap-3 mt-4">
+                      @if (portariaBypasses.length || bypassDraftDirty) {
+                        <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="closeBypassForm()">Cancelar</button>
+                      }
+                      <button type="button" class="primary-button"
+                        [disabled]="mutationInFlight || bypassesLoading || !bypassDraft.value.trim()"
+                        (click)="createPortariaBypass()">Adicionar bypass</button>
+                    </div>
+                  </section>
+                }
               </article>
               </div>
 
