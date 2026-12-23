@@ -12,6 +12,18 @@ export interface OwnRecruitmentApplication {
   publicStatus: 'RECEIVED'|'APPROVED'|'WAITLISTED'|'REJECTED';
   /** Set only for rejected applications of a process with a re-application cool-down. */
   reapplyAvailableAt?: string | null;
+  /** Optional so an older API keeps working. */
+  resultPublishedAt?: string | null;
+  stages?: OwnRecruitmentStage[];
+}
+
+/** A decision still waiting for publication arrives as IN_REVIEW. */
+export interface OwnRecruitmentStage {
+  position: number;
+  publicName: string;
+  stageType: string;
+  status: 'APPROVED'|'REJECTED'|'IN_PROGRESS'|'IN_REVIEW'|'UPCOMING'|'NOT_REACHED';
+  completedAt: string | null;
 }
 
 export interface ReviewableRecruitmentProcess {

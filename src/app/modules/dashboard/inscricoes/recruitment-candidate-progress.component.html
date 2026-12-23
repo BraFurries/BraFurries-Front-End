@@ -1,0 +1,26 @@
+<section *ngIf="stages.length || summary" class="space-y-4 border-b border-gray-100 p-4 sm:p-6" aria-label="Andamento da candidatura">
+  <div *ngIf="summary as text" class="rounded-xl p-4"
+    [ngClass]="application.publicStatus === 'APPROVED' ? 'bg-green-50' : application.publicStatus === 'REJECTED' ? 'bg-red-50' : application.publicStatus === 'WAITLISTED' ? 'bg-blue-50' : 'bg-braPurple/5'">
+    <p class="break-words font-bold text-braDark">{{ text.title }}</p>
+    <p class="mt-1 break-words text-sm leading-relaxed text-gray-700">{{ text.text }}</p>
+    <p *ngIf="application.resultPublishedAt" class="mt-1 text-xs text-gray-600">Resultado divulgado em {{ application.resultPublishedAt | date:'dd/MM/yyyy' }}.</p>
+  </div>
+  <div *ngIf="stages.length">
+    <h4 class="font-amaranth text-lg font-bold text-braDark">Etapas da seleção</h4>
+    <ol class="mt-3">
+      <li *ngFor="let stage of stages; let last = last" class="flex gap-3" [attr.aria-current]="isCurrent(stage) ? 'step' : null">
+        <div class="flex flex-col items-center" aria-hidden="true">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold" [ngClass]="statusOf[stage.status].dot">{{ statusOf[stage.status].icon }}</span>
+          <span *ngIf="!last" class="w-0.5 flex-1" [ngClass]="stage.status === 'APPROVED' ? 'bg-green-600' : 'bg-gray-200'"></span>
+        </div>
+        <div class="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1" [class.pb-5]="!last">
+          <div class="min-w-0">
+            <p class="break-words font-bold" [ngClass]="stage.status === 'UPCOMING' || stage.status === 'NOT_REACHED' ? 'text-gray-500' : 'text-braDark'">{{ stage.publicName }}</p>
+            <p *ngIf="typeOf(stage) || stage.completedAt" class="text-xs text-gray-600">{{ typeOf(stage) }}{{ typeOf(stage) && stage.completedAt ? ' · ' : '' }}{{ stage.completedAt ? 'concluída em ' + (stage.completedAt | date:'dd/MM/yyyy') : '' }}</p>
+          </div>
+          <span class="rounded-full px-2.5 py-1 text-xs font-bold" [ngClass]="statusOf[stage.status].badge">{{ statusOf[stage.status].label }}</span>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>

@@ -17,6 +17,8 @@ import {
 export class RecruitmentCandidateExamComponent implements OnChanges, OnDestroy {
   @Input() communityId: number | null = null;
   @Input() applicationId: number | null = null;
+  /** The result is out: there is no next step, only grades to consult. */
+  @Input() finished = false;
 
   exam: CandidateExam | null = null;
   session: ExamSession | null = null;
@@ -134,6 +136,11 @@ export class RecruitmentCandidateExamComponent implements OnChanges, OnDestroy {
             : this.failure(error);
         }
       });
+  }
+
+  /** The attempt id is internal; with more than one grade, their order is what helps. */
+  scoreLabel(index:number,total:number):string {
+    return total > 1 ? `${index + 1}ª nota` : 'Sua nota';
   }
 
   get canStartOrResume():boolean {
