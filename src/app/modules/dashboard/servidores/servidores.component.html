@@ -376,8 +376,8 @@
                   <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm" data-testid="portaria-summary">
                     <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'entrada'"><strong>Entrada</strong><br><span class="help">{{ portariaEntrySummary }}</span></button></li>
                     <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'formulario'"><strong>Formulário</strong><br><span class="help">{{ portaria.config.formularioPortariaAtivo ? portaria.questions.length + (portaria.questions.length === 1 ? ' pergunta' : ' perguntas') : 'Desativado' }}</span></button></li>
-                    <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'bypasses'"><strong>Bypasses</strong><br><span class="help">{{ portariaBypassSummary }}</span></button></li>
                     <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'analise'"><strong>Análise</strong><br><span class="help">{{ portaria.config.boasVindasAprovacaoAtiva ? 'Boas-vindas ativas' : 'Sem boas-vindas' }}</span></button></li>
+                    <li><button type="button" class="text-left hover:underline" (click)="portariaPane = 'bypasses'"><strong>Bypasses</strong><br><span class="help">{{ portariaBypassSummary }}</span></button></li>
                   </ul>
                   @if (portaria.config.enabled === false) {
                     <p class="help mt-3">Quem entrou com a Portaria desativada não vira pendente ao reativar.</p>
@@ -565,6 +565,93 @@
                 </article>
               </div>
 
+              <div role="tabpanel" id="portaria-panel-analise" aria-labelledby="portaria-tab-analise" class="space-y-5" [hidden]="portariaPane !== 'analise'">
+                <article class="card">
+                  <p class="eyebrow">Resultado</p>
+                  <h3>Destinos da análise</h3>
+                  <div class="form-grid">
+                    <label
+                      ><span class="field-label">Fichas</span
+                      ><select
+                        class="field-control"
+                        [(ngModel)]="$any(selectedFlow).targetChannelId"
+                      >
+                        @for (channel of textChannels; track channel.id) {
+                          <option [value]="channel.id">
+                            # {{ channel.name }}
+                          </option>
+                        }
+                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('target')">+ Criar</button></label
+                    ><label
+                      ><span class="field-label">Aprovadas</span
+                      ><select
+                        class="field-control"
+                        [(ngModel)]="$any(selectedFlow).approvedTargetChannelId"
+                      >
+                        <option [ngValue]="undefined">Usar fichas</option>
+                        @for (channel of textChannels; track channel.id) {
+                          <option [value]="channel.id">
+                            # {{ channel.name }}
+                          </option>
+                        }
+                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('approved')">+ Criar</button></label
+                    ><label
+                      ><span class="field-label">Reprovadas</span
+                      ><select
+                        class="field-control"
+                        [(ngModel)]="$any(selectedFlow).rejectedTargetChannelId"
+                      >
+                        <option [ngValue]="undefined">Usar fichas</option>
+                        @for (channel of textChannels; track channel.id) {
+                          <option [value]="channel.id">
+                            # {{ channel.name }}
+                          </option>
+                        }
+                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('rejected')">+ Criar</button></label
+                    >
+                  </div>
+                  <label class="toggle-row"
+                    ><input
+                      type="checkbox"
+                      [(ngModel)]="$any(selectedFlow).rejectionFeedbackEnabled"
+                    />
+                    Solicitar motivo ao reprovar</label
+                  >
+              <app-portaria-clarification-settings
+                [guildId]="selectedServerId"
+                [categories]="resources?.categories ?? []"
+                [canManageChannels]="resources?.botCapabilities?.canManageChannels ?? false">
+              </app-portaria-clarification-settings>
+                </article>
+                @if (portaria.config.boasVindasAprovacaoAtiva !== undefined) {
+                <article class="card" data-testid="approval-welcome">
+                  <p class="eyebrow">Depois da aprovação</p>
+                  <h3>Boas-vindas ao ser aprovado</h3>
+                    <p class="help mb-3">Quando alguém é aprovado com acesso completo, o Coddy publica esta mensagem no canal escolhido marcando a pessoa. Acesso provisório não recebe.</p>
+                    <div class="form-grid">
+                      <label class="toggle-row sm:col-span-2"><input type="checkbox" [(ngModel)]="portaria.config.boasVindasAprovacaoAtiva" /> Enviar mensagem de boas-vindas</label>
+                      @if (portaria.config.boasVindasAprovacaoAtiva) {
+                        <label class="sm:col-span-2"><span class="field-label">Canal</span>
+                          <select class="field-control" [(ngModel)]="portaria.config.boasVindasAprovacaoCanalId">
+                            <option [ngValue]="null">Escolha um canal</option>
+                            @for (channel of textChannels; track channel.id) { <option [ngValue]="channel.id">#{{ channel.name }}</option> }
+                          </select></label>
+                        <label class="sm:col-span-2"><span class="field-label">Mensagem</span>
+                          <textarea class="field-control" rows="4" maxlength="1500" [(ngModel)]="portaria.config.boasVindasAprovacaoMensagem"
+                            placeholder="Bem-vindo(a), {membro}! Passa no #apresentações e conta um pouco sobre você."></textarea></label>
+                        <p class="help sm:col-span-2">Use <code>{{ '{' }}membro{{ '}' }}</code> para marcar a pessoa, <code>{{ '{' }}nome{{ '}' }}</code> para o nome e <code>{{ '{' }}servidor{{ '}' }}</code> para o servidor. Sem marcação no texto, ela é marcada no começo.</p>
+                        @if (approvalWelcomePreview()) {
+                          <div class="sm:col-span-2 rounded-lg bg-gray-50 p-3 text-sm whitespace-pre-line" data-testid="approval-welcome-preview">{{ approvalWelcomePreview() }}</div>
+                        }
+                      }
+                    </div>
+                    @if (approvalWelcomeInvalid) {
+                      <p class="help mt-2 text-amber-700" role="status">Escolha um canal e escreva a mensagem para ativar.</p>
+                    }
+                </article>
+                }
+              </div>
+
               <div role="tabpanel" id="portaria-panel-bypasses" aria-labelledby="portaria-tab-bypasses" class="space-y-5" [hidden]="portariaPane !== 'bypasses'">
               <article class="card">
                 <div class="flex flex-wrap items-start justify-between gap-3">
@@ -661,93 +748,6 @@
                   </section>
                 }
               </article>
-              </div>
-
-              <div role="tabpanel" id="portaria-panel-analise" aria-labelledby="portaria-tab-analise" class="space-y-5" [hidden]="portariaPane !== 'analise'">
-                <article class="card">
-                  <p class="eyebrow">Resultado</p>
-                  <h3>Destinos da análise</h3>
-                  <div class="form-grid">
-                    <label
-                      ><span class="field-label">Fichas</span
-                      ><select
-                        class="field-control"
-                        [(ngModel)]="$any(selectedFlow).targetChannelId"
-                      >
-                        @for (channel of textChannels; track channel.id) {
-                          <option [value]="channel.id">
-                            # {{ channel.name }}
-                          </option>
-                        }
-                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('target')">+ Criar</button></label
-                    ><label
-                      ><span class="field-label">Aprovadas</span
-                      ><select
-                        class="field-control"
-                        [(ngModel)]="$any(selectedFlow).approvedTargetChannelId"
-                      >
-                        <option [ngValue]="undefined">Usar fichas</option>
-                        @for (channel of textChannels; track channel.id) {
-                          <option [value]="channel.id">
-                            # {{ channel.name }}
-                          </option>
-                        }
-                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('approved')">+ Criar</button></label
-                    ><label
-                      ><span class="field-label">Reprovadas</span
-                      ><select
-                        class="field-control"
-                        [(ngModel)]="$any(selectedFlow).rejectedTargetChannelId"
-                      >
-                        <option [ngValue]="undefined">Usar fichas</option>
-                        @for (channel of textChannels; track channel.id) {
-                          <option [value]="channel.id">
-                            # {{ channel.name }}
-                          </option>
-                        }
-                      </select><button type="button" class="secondary-button mt-2" (click)="createFunctionalChannel('rejected')">+ Criar</button></label
-                    >
-                  </div>
-                  <label class="toggle-row"
-                    ><input
-                      type="checkbox"
-                      [(ngModel)]="$any(selectedFlow).rejectionFeedbackEnabled"
-                    />
-                    Solicitar motivo ao reprovar</label
-                  >
-              <app-portaria-clarification-settings
-                [guildId]="selectedServerId"
-                [categories]="resources?.categories ?? []"
-                [canManageChannels]="resources?.botCapabilities?.canManageChannels ?? false">
-              </app-portaria-clarification-settings>
-                </article>
-                @if (portaria.config.boasVindasAprovacaoAtiva !== undefined) {
-                <article class="card" data-testid="approval-welcome">
-                  <p class="eyebrow">Depois da aprovação</p>
-                  <h3>Boas-vindas ao ser aprovado</h3>
-                    <p class="help mb-3">Quando alguém é aprovado com acesso completo, o Coddy publica esta mensagem no canal escolhido marcando a pessoa. Acesso provisório não recebe.</p>
-                    <div class="form-grid">
-                      <label class="toggle-row sm:col-span-2"><input type="checkbox" [(ngModel)]="portaria.config.boasVindasAprovacaoAtiva" /> Enviar mensagem de boas-vindas</label>
-                      @if (portaria.config.boasVindasAprovacaoAtiva) {
-                        <label class="sm:col-span-2"><span class="field-label">Canal</span>
-                          <select class="field-control" [(ngModel)]="portaria.config.boasVindasAprovacaoCanalId">
-                            <option [ngValue]="null">Escolha um canal</option>
-                            @for (channel of textChannels; track channel.id) { <option [ngValue]="channel.id">#{{ channel.name }}</option> }
-                          </select></label>
-                        <label class="sm:col-span-2"><span class="field-label">Mensagem</span>
-                          <textarea class="field-control" rows="4" maxlength="1500" [(ngModel)]="portaria.config.boasVindasAprovacaoMensagem"
-                            placeholder="Bem-vindo(a), {membro}! Passa no #apresentações e conta um pouco sobre você."></textarea></label>
-                        <p class="help sm:col-span-2">Use <code>{{ '{' }}membro{{ '}' }}</code> para marcar a pessoa, <code>{{ '{' }}nome{{ '}' }}</code> para o nome e <code>{{ '{' }}servidor{{ '}' }}</code> para o servidor. Sem marcação no texto, ela é marcada no começo.</p>
-                        @if (approvalWelcomePreview()) {
-                          <div class="sm:col-span-2 rounded-lg bg-gray-50 p-3 text-sm whitespace-pre-line" data-testid="approval-welcome-preview">{{ approvalWelcomePreview() }}</div>
-                        }
-                      }
-                    </div>
-                    @if (approvalWelcomeInvalid) {
-                      <p class="help mt-2 text-amber-700" role="status">Escolha um canal e escreva a mensagem para ativar.</p>
-                    }
-                </article>
-                }
               </div>
             } @else {
               <article class="card">

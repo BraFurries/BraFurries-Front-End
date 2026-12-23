@@ -1000,8 +1000,8 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'geral', label: 'Visão geral' },
     { id: 'entrada', label: 'Entrada' },
     { id: 'formulario', label: 'Formulário' },
-    { id: 'bypasses', label: 'Bypasses' },
-    { id: 'analise', label: 'Análise' }
+    { id: 'analise', label: 'Análise' },
+    { id: 'bypasses', label: 'Bypasses' }
   ];
   portariaPane: PortariaPane = 'geral';
   portariaPaneDirty(pane: PortariaPane): boolean {
