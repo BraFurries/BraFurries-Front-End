@@ -95,7 +95,7 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
   }
 
   stock(item: StoreItem): string {
-    if (item.kind !== 'ITEM') return '';
+    if (item.kind !== 'ITEM' && item.kind !== 'EQUIPPABLE_ROLE') return '';
     return item.stockTotal == null ? 'Estoque ilimitado' : `${item.stockAvailable ?? 0}/${item.stockTotal} em estoque`;
   }
 
@@ -235,18 +235,19 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
   }
 
   private request(form: ItemForm): StoreItemRequest {
-    const role = form.kind === 'TEMPORARY_ROLE';
+    const role = form.kind === 'TEMPORARY_ROLE' || form.kind === 'EQUIPPABLE_ROLE';
+    const stocked = form.kind === 'ITEM' || form.kind === 'EQUIPPABLE_ROLE';
     return {
       name: form.name.trim(),
       description: form.description.trim() || null,
       price: Number(form.price),
       imageUrl: form.imageUrl.trim() || null,
-      stockTotal: form.kind === 'ITEM' && form.limitedStock ? Number(form.stockTotal) : null,
-      allowMultiple: form.allowMultiple,
+      stockTotal: stocked && form.limitedStock ? Number(form.stockTotal) : null,
+      allowMultiple: form.kind === 'EQUIPPABLE_ROLE' ? false : form.allowMultiple,
       active: form.active,
       kind: form.kind,
       roleId: role ? form.roleId || null : null,
-      durationSeconds: role ? Number(form.durationValue) * UNIT_SECONDS[form.durationUnit] : null
+      durationSeconds: form.kind === 'TEMPORARY_ROLE' ? Number(form.durationValue) * UNIT_SECONDS[form.durationUnit] : null
     };
   }
 
@@ -255,9 +256,11 @@ export class EconomyStoreComponent implements OnChanges, OnDestroy {
     if ((request.description ?? '').length > 200) return 'A descrição deve ter até 200 caracteres.';
     if (!Number.isInteger(request.price) || request.price < 1) return 'O preço deve ser um número inteiro maior que zero.';
     if (request.imageUrl && !/^https:\/\/\S+$/.test(request.imageUrl)) return 'A imagem precisa ser um link https.';
-    if (form.kind === 'ITEM' && form.limitedStock && !(Number.isInteger(request.stockTotal) && request.stockTotal! >= 1)) {
+    if ((form.kind === 'ITEM' || form.kind === 'EQUIPPABLE_ROLE') && form.limitedStock
+      && !(Number.isInteger(request.stockTotal) && request.stockTotal! >= 1)) {
       return 'O estoque deve ser um número inteiro maior que zero.';
     }
+    if (form.kind === 'EQUIPPABLE_ROLE' && !request.roleId) return 'Escolha o cargo que será vendido.';
     if (form.kind === 'TEMPORARY_ROLE') {
       if (!request.roleId) return 'Escolha o cargo que será vendido.';
       const seconds = request.durationSeconds ?? 0;

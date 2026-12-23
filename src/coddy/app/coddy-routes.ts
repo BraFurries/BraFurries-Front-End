@@ -30,6 +30,8 @@ export const coddyRoutes: Routes = [
   { path: 'social-register', data: { layout: 'app' },
     loadComponent: () => import('../../app/modules/auth/social-register/social-register.component')
       .then(m => m.SocialRegisterComponent) },
+  { path: 'meus-cargos', canActivate: [coddySessionGuard], data: { layout: 'app' },
+    loadComponent: () => import('../../app/modules/dashboard/meus-cargos/my-store-roles.component').then(m => m.MyStoreRolesComponent) },
   { path: 'servidores', canActivate: [coddySessionGuard], data: { layout: 'app' },
     loadComponent: () => import('./pages/servers.component').then(m => m.CoddyServersComponent) },
   { path: 'servidores/:communityId', canActivate: [coddySessionGuard, coddyCommunityGuard], data: { layout: 'app' },

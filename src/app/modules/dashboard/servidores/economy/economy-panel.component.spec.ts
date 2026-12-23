@@ -180,6 +180,29 @@ describe('Coddy economy panel', () => {
       expect(store.form).toBeNull();
     });
 
+    it('creates an equippable role once per member, with optional stock and no duration', () => {
+      store.newItem();
+      Object.assign(store.form!, {
+        kind: 'EQUIPPABLE_ROLE', name: 'Cor roxa', price: 300, roleId: '10', allowMultiple: true,
+        limitedStock: true, stockTotal: 20, durationValue: 3
+      });
+      economy.createItem.and.returnValue(of({ ...item, id: 9, kind: 'EQUIPPABLE_ROLE', durationSeconds: null }));
+
+      store.save();
+
+      expect(economy.createItem).toHaveBeenCalledWith('1', jasmine.objectContaining({
+        kind: 'EQUIPPABLE_ROLE', roleId: '10', allowMultiple: false, stockTotal: 20, durationSeconds: null
+      }));
+    });
+
+    it('asks for the role of an equippable item', () => {
+      store.newItem();
+      Object.assign(store.form!, { kind: 'EQUIPPABLE_ROLE', name: 'Cor', price: 10, roleId: '' });
+      store.save();
+      expect(store.formError).toContain('cargo');
+      expect(economy.createItem).not.toHaveBeenCalled();
+    });
+
     it('validates before calling the API', () => {
       store.newItem();
       Object.assign(store.form!, { kind: 'TEMPORARY_ROLE', name: 'Cargo', price: 10, roleId: '' });

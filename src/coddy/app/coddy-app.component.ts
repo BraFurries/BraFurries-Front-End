@@ -24,6 +24,9 @@ type Layout = 'full' | 'app' | 'bare';
           <div class="flex items-center gap-1 text-sm font-bold sm:gap-3">
             <a routerLink="/docs" class="rounded-xl px-3 py-2 text-white/80 no-underline hover:text-braCyan">Documentação</a>
             <a routerLink="/servidores" routerLinkActive="text-braCyan" class="rounded-xl px-3 py-2 text-white/80 no-underline hover:text-braCyan">Servidores</a>
+            @if (users.user$ | async) {
+              <a routerLink="/meus-cargos" routerLinkActive="text-braCyan" class="hidden rounded-xl px-3 py-2 text-white/80 no-underline hover:text-braCyan sm:inline">Meus cargos</a>
+            }
             @if (users.user$ | async; as user) {
               <span class="hidden max-w-[10rem] truncate text-white/60 md:inline" [title]="user.name">{{ user.name }}</span>
               <button type="button" (click)="logout()" class="rounded-xl border border-white/30 px-3 py-2 hover:border-braYellow hover:text-braYellow">Sair</button>
