@@ -36,7 +36,11 @@ export class InscricoesComponent implements OnInit, OnDestroy {
 
   refreshView(): void {
     if (this.busy || this.loading || this.receiptsLoading || this.selected || this.examNavigationLocked) return;
-    if (this.candidateView === 'applications') this.loadReceipts();
+    if (this.candidateView === 'applications') {
+      // One refresh covers the whole card: stages, available exam and grades.
+      this.loadReceipts();
+      this.examPanels?.forEach(panel => panel.refresh());
+    }
     else {
       this.list();
       this.loadReceipts();

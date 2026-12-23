@@ -38,9 +38,12 @@ describe('RecruitmentPendingDecisionsComponent', () => {
 
   it('returns to a fresh list after a decision', () => {
     component.ngOnChanges();
-    component.selected = item;
+    const open: boolean[] = [];
+    component.caseOpen.subscribe(value => open.push(value));
+    component.open(item);
     service.pending.and.returnValue(of({items: [], nextBeforeId: null}));
     component.resolved('Decisão registrada.');
+    expect(open).toEqual([true, false]);
     expect(component.selected).toBeNull();
     expect(component.items).toEqual([]);
     expect(component.notice).toBe('Decisão registrada.');

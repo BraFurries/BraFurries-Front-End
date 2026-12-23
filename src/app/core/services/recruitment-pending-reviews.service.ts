@@ -8,6 +8,8 @@ export interface PendingReview {
   processId: number;
   processTitle: string;
   candidateUserId: number;
+  /** Optional so an older API keeps working. */
+  candidateName?: string | null;
   stageId: number;
   stageName: string;
   submittedAt: string;

@@ -39,6 +39,8 @@ export interface ReviewQueueItem {
   processTitle: string;
   internalStatus: string;
   submittedAt: string;
+  /** Optional so an older API keeps working. */
+  candidateName?: string | null;
 }
 
 export interface ReviewStage {

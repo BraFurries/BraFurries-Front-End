@@ -1,12 +1,12 @@
-import { recruitmentApplicationStatusLabel, recruitmentStageStatusLabel, recruitmentAnswerEntries, recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from '../recrutamento/recruitment-labels';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { recruitmentApplicationStatusLabel, recruitmentStageStatusLabel, recruitmentAnswerEntries, recruitmentApplicationStatusClass } from '../recrutamento/recruitment-labels';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { CommunityContextService } from '../../../core/services/community-context.service';
 import {
   RecruitmentTrackingService, ReviewableRecruitmentProcess,
-  HistoryStage, ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment, ReviewStageProgress
+  HistoryStage, ReviewApplication, ReviewQueueItem, ReviewStage, StaffAssessmentForm, OwnStaffAssessment
 } from '../../../core/services/recruitment-tracking.service';
-
+import { RecruitmentStageStep } from '../recrutamento/recruitment-stage-steps.component';
 
 @Component({
   selector: 'app-triagem',
@@ -14,6 +14,7 @@ import {
   templateUrl: './triagem.component.html'
 })
 export class TriagemComponent implements OnInit, OnDestroy {
+  @ViewChild('pageTop') private pageTop?: ElementRef<HTMLElement>;
   readonly applicationStatusLabel = recruitmentApplicationStatusLabel;
   readonly stageStatusLabel = recruitmentStageStatusLabel;
   communityId: number | null = null;
@@ -21,6 +22,8 @@ export class TriagemComponent implements OnInit, OnDestroy {
   canManage = false;
   /** Bumped by the header refresh so the pending lists reload too. */
   refreshKey = 0;
+  /** A decision case is open: it takes the whole page. */
+  decisionOpen = false;
   processId: number | null = null;
   queue: ReviewQueueItem[] = [];
   selected: ReviewApplication | null = null;
@@ -55,7 +58,10 @@ export class TriagemComponent implements OnInit, OnDestroy {
     this.context.state$.pipe(takeUntil(this.destroyed$)).subscribe(state => {
       const id = state.status === 'ready' && this.context.canAccessFeature('triagem', state)
         ? state.activeCommunity?.communityId ?? null : null;
-      this.canManage = !!state.activeAccess?.capabilities.includes('RECRUITMENT_MANAGE_PROCESSES');
+      const canManage = !!state.activeAccess?.capabilities.includes('RECRUITMENT_MANAGE_PROCESSES');
+      // Either change makes the pending list drop the open case.
+      if (id !== this.communityId || canManage !== this.canManage) this.decisionOpen = false;
+      this.canManage = canManage;
       if (id === this.communityId) return;
       this.communityId = id;
       this.generation++;
@@ -155,9 +161,12 @@ export class TriagemComponent implements OnInit, OnDestroy {
       next: value => {
         if (current !== this.generation) return;
         this.selected = value;
+        this.showTop();
         this.busy = false;
         this.loadHistory(id, value.application.id, current);
-        const stage = value.stages.find(candidate => candidate.stageId === stageId);
+        // The reviewer comes here to assess: the open stage is ready without another click.
+        const stage = value.stages.find(candidate => candidate.stageId === stageId)
+          ?? value.stages.find(candidate => this.canAssess(candidate));
         if (stage) this.openAssessment(stage);
       },
       error: error => {
@@ -194,7 +203,19 @@ export class TriagemComponent implements OnInit, OnDestroy {
   }
 
   get visibleHistory(): HistoryStage[] {
-    return this.selected && this.historyFor === this.selected.application.id ? this.history : [];
+    // A stage still open has nothing to show yet.
+    return this.selected && this.historyFor === this.selected.application.id
+      ? this.history.filter(item => item.content !== 'NOT_CLOSED') : [];
+  }
+
+  setDecisionOpen(open: boolean): void {
+    this.decisionOpen = open;
+    if (open) this.showTop();
+  }
+
+  /** A case opened from far down the list must start at its beginning. */
+  private showTop(): void {
+    setTimeout(() => this.pageTop?.nativeElement.scrollIntoView({block: 'start'}));
   }
 
   closeDetail(): void {
@@ -210,27 +231,22 @@ export class TriagemComponent implements OnInit, OnDestroy {
     return recruitmentAnswerEntries(this.selected?.candidateAnswers,this.selected?.candidateQuestions).map(entry=>({question:entry.question,answer:entry.value}));
   }
 
-  get progressEntries(): { progress: ReviewStageProgress; assessment: ReviewStage | null }[] {
-    const stages = this.selected?.stages ?? [];
-    const progress = this.selected?.stageProgress ?? stages;
-    return progress.map(item => ({
-      progress: item,
-      assessment: stages.find(stage => stage.stageId === item.stageId) ?? null
+  get steps(): RecruitmentStageStep[] {
+    return (this.selected?.stageProgress ?? this.selected?.stages ?? []).map(item => ({
+      stageId: item.stageId, position: item.position, publicName: item.publicName, status: this.displayStatus(item)
     }));
   }
 
-  get completedStageCount(): number {
-    return this.progressEntries.filter(entry => entry.progress.internalStatus === 'COMPLETED').length;
+  /** Stages this reviewer may still assess; usually one. */
+  get assessableStages(): ReviewStage[] {
+    return this.selected?.stages.filter(stage => this.canAssess(stage)) ?? [];
   }
 
-  get stageCompletionPercent(): number {
-    const total = this.progressEntries.length;
-    return total ? Math.round(this.completedStageCount * 100 / total) : 0;
+  candidateName(item: ReviewQueueItem): string {
+    return item.candidateName?.trim() || 'Pessoa #' + item.candidateUserId;
   }
 
   readonly applicationStatusClass = recruitmentApplicationStatusClass;
-  readonly stageStatusClass = recruitmentStageStatusClass;
-  readonly stageMarkerClass = recruitmentStageMarkerClass;
 
   displayStatus(progress: { internalStatus: string | null; examClosed?: boolean }): string {
     return progress.examClosed ? 'AWAITING_CONSOLIDATION' : progress.internalStatus ?? '';
@@ -327,12 +343,6 @@ export class TriagemComponent implements OnInit, OnDestroy {
         this.assessmentError = this.assessmentFailure(err);
       }
     });
-  }
-
-  closeAssessment(): void {
-    if (this.assessmentBusy) return;
-    this.generation++;
-    this.resetAssessment();
   }
 
   private resetAssessment(): void {

@@ -201,21 +201,28 @@ describe('RecruitmentDecisionDeskComponent', () => {
 
 
 
-  it('loads a scoped manager queue and detail, without prematurely fetching staff evidence',()=>{
+  it('loads a scoped manager queue and detail, and fetches evidence only when a decision depends on it',()=>{
     expect(service.queue).toHaveBeenCalledOnceWith(11,70,undefined);
     component.open(applicant);
     expect(service.detail).toHaveBeenCalledOnceWith(11,70,100);
     expect(component.candidateAnswerEntries[0].value).toBe('Quero ajudar');
+    expect(service.evidence).toHaveBeenCalledOnceWith(11,70,100,501);
+    expect(component.nextAction.title).toBe('Aprovar ou reprovar nesta etapa');
+    expect(component.steps.map(step=>step.status)).toEqual(['AWAITING_DECISION','PENDING']);
+    service.evidence.calls.reset();
+    service.detail.and.returnValue(of({...detail,stages:[{...detail.stages[0],
+      policy:{...detail.stages[0].policy,minimumAssessments:3}},detail.stages[1]]}));
+    component.open(applicant);
     expect(service.evidence).not.toHaveBeenCalled();
+    expect(component.nextAction).toEqual({title:'Aguardando pareceres',text:'Faltam 2 pareceres da equipe para liberar a decisão.'});
+    expect(component.displayStatus(component.currentStage!)).toBe('AWAITING_ASSESSMENTS');
   });
 
   it('opens only available stages and displays confidential assessments explicitly',()=>{
     component.open(applicant);
     component.openEvidence(detail.stages[1]);
-    expect(service.evidence).not.toHaveBeenCalled();
-    component.openEvidence(detail.stages[0]);
     expect(service.evidence).toHaveBeenCalledOnceWith(11,70,100,501);
-    expect(component.assessmentAnswers(component.evidence!.assessments[0].staffAnswers)[0].value)
+    expect(component.assessmentAnswers(component.evidence!.assessments[0].staffAnswers,component.evidence!)[0].value)
       .toBe('Clara');
     expect(component.canDecide).toBeTrue();
   });
@@ -227,27 +234,33 @@ describe('RecruitmentDecisionDeskComponent', () => {
     expect(component.applicationStatusLabel('IN_PROGRESS')).toBe('Em andamento');
     expect(component.stageTypeLabel('APPLICATION')).toBe('Inscrição');
     component.openEvidence(detail.stages[0]);
-    expect(component.assessmentAnswers(component.evidence!.assessments[0].staffAnswers)).toEqual([{question:'Comunicação',value:'Clara'}]);
+    expect(component.assessmentAnswers(component.evidence!.assessments[0].staffAnswers,component.evidence!)).toEqual([{question:'Comunicação',value:'Clara'}]);
   });
 
-  it('collapses stage evidence and ignores a late private response',()=>{
+  it('opens past assessments without losing the decision and ignores late responses',()=>{
+    const past={...detail.stages[0],stageId:500,internalStatus:'COMPLETED',decisionOutcome:'APPROVE' as const};
+    service.detail.and.returnValue(of({...detail,stages:[past,...detail.stages]}));
     component.open(applicant);
+    expect(component.pastStages.map(stage=>stage.stageId)).toEqual([500]);
     const pending=new Subject<DecisionStageEvidence>();
     service.evidence.and.returnValue(pending);
-    component.toggleEvidence(detail.stages[0]);
-    expect(component.expandedStageId).toBe(501);
-    component.toggleEvidence(detail.stages[0]);
-    pending.next(evidence);
-    expect(component.expandedStageId).toBeNull();
-    expect(component.evidence).toBeNull();
-    expect(component.evidenceLoading).toBeFalse();
+    component.togglePast(past);
+    expect(component.past[500].loading).toBeTrue();
+    expect(component.canDecide).toBeTrue();
+    component.togglePast(past);
+    pending.next({...evidence,stage:past});
+    expect(component.past[500]).toBeUndefined();
+    component.togglePast(past);
+    component.close();
+    pending.next({...evidence,stage:past});
+    expect(component.past).toEqual({});
   });
 
   it('requires deliberate confirmation and rejection justification',()=>{
     component.open(applicant);
     component.openEvidence(detail.stages[0]);
+    expect(component.canSubmit).toBeFalse();
     component.outcome='REJECT';
-    component.confirmed=true;
     component.reason='curta';
     expect(component.canSubmit).toBeFalse();
     component.reason='Critérios não atendidos';
@@ -263,7 +276,7 @@ describe('RecruitmentDecisionDeskComponent', () => {
     service.decide.and.returnValue(of({...receipt,applicationStatus:'AWAITING_PUBLICATION'}));
     component.open(applicant);
     component.openEvidence(detail.stages[0]);
-    component.confirmed=true;
+    component.outcome='APPROVE';
     component.submit();
     expect(component.notice).toContain('publicação manual pendente');
     expect(component.evidence).toBeNull();
@@ -289,7 +302,7 @@ describe('RecruitmentDecisionDeskComponent', () => {
     component.open(applicant);
     component.openEvidence(detail.stages[0]);
     component.evidence!.truncated=true;
-    component.confirmed=true;
+    component.outcome='APPROVE';
     expect(component.canDecide).toBeFalse();
     expect(component.canSubmit).toBeFalse();
     component.submit();
@@ -324,10 +337,10 @@ describe('RecruitmentDecisionDeskComponent', () => {
     service.decide.and.returnValue(throwError(()=>({status:409})));
     component.open(applicant);
     component.openEvidence(detail.stages[0]);
-    component.confirmed=true;
+    component.outcome='APPROVE';
     component.submit();
     expect(component.detailError).toContain('Reabra');
-    expect(component.confirmed).toBeFalse();
+    expect(component.outcome).toBeNull();
     expect(component.selected).not.toBeNull();
   });
 

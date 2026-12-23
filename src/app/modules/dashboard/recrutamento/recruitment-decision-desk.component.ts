@@ -1,5 +1,6 @@
 import { recruitmentAnswerEntries, recruitmentApplicationStatusLabel, recruitmentStageStatusLabel, recruitmentStageTypeLabel,
-  recruitmentApplicationStatusClass, recruitmentStageStatusClass, recruitmentStageMarkerClass } from './recruitment-labels';
+  recruitmentApplicationStatusClass, recruitmentStageStatusClass } from './recruitment-labels';
+import { RecruitmentStageStep } from './recruitment-stage-steps.component';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { Observable, Subject, takeUntil } from 'rxjs';
 import { RecruitmentVotingDecision } from '../../../core/services/recruitment-collective-voting.service';
@@ -48,20 +49,62 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   publicationError='';
   objectiveChoice: 'APPROVE'|'REJECT'|null=null;
   objectiveReason='';
-  expandedStageId:number|null=null;
+  /** Assessments of finished stages, opened one by one from the history. */
+  past:Record<number,{data:DecisionStageEvidence|null;loading:boolean;error:string}>={};
   readonly applicationStatusLabel=recruitmentApplicationStatusLabel;
   readonly stageStatusLabel=recruitmentStageStatusLabel;
   readonly stageTypeLabel=recruitmentStageTypeLabel;
   readonly applicationStatusClass=recruitmentApplicationStatusClass;
   readonly stageStatusClass=recruitmentStageStatusClass;
-  readonly stageMarkerClass=recruitmentStageMarkerClass;
 
-  get completedStages():number { return this.selected?.stages.filter(stage=>stage.internalStatus==='COMPLETED').length ?? 0; }
-  get progressPercent():number { const total=this.selected?.stages.length ?? 0; return total ? Math.round(this.completedStages*100/total) : 0; }
+  /** The stage the case is stopped at. Null once the selection ended for this person. */
+  get currentStage():DecisionStageSummary|null {
+    if (!this.selected || !['IN_PROGRESS','ON_HOLD'].includes(this.selected.application.internalStatus)) return null;
+    return this.selected.stages.find(stage=>!['COMPLETED','SKIPPED'].includes(stage.internalStatus)) ?? null;
+  }
+
+  get pastStages():DecisionStageSummary[] {
+    const current=this.currentStage?.stageId;
+    return this.selected?.stages.filter(stage=>stage.stageId!==current && stage.internalStatus!=='PENDING') ?? [];
+  }
+
+  get steps():RecruitmentStageStep[] {
+    return this.selected?.stages.map(stage=>({stageId:stage.stageId,position:stage.position,
+      publicName:stage.publicName,status:this.displayStatus(stage)})) ?? [];
+  }
+
+  /** What the person looking at the case has to do now, in one sentence. */
+  get nextAction():{title:string;text:string} {
+    const stage=this.currentStage;
+    if (!stage) return {title:'Nada a fazer agora',text:'A seleção já terminou para esta pessoa.'};
+    if (this.selected?.application.internalStatus==='ON_HOLD')
+      return {title:'Candidatura em espera',text:'Nenhuma ação está disponível enquanto ela estiver pausada.'};
+    if (stage.stageType==='AUTO_EVALUATION') {
+      const exam=this.exams[stage.stageId];
+      if (this.objectiveInBand && exam?.summary?.finalizationStatus==='READY')
+        return {title:'Aprovar ou reprovar na prova',text:'A nota não decide sozinha: escolha o resultado desta etapa.'};
+      if (exam?.summary?.finalizationStatus==='READY') return this.closesSelection
+        ? {title:'Encerrar a candidatura',text:'A seleção termina aqui para esta pessoa. Ela só vê o resultado quando for publicado.'}
+        : {title:'Confirmar o avanço',text:'A pessoa passou na prova. Confirme para liberar a próxima etapa.'};
+      if (exam?.loading || exam?.error) return {title:'Prova',text:'O resultado aparece abaixo.'};
+      return {title:'Aguardando a prova',text:'A prova ainda não terminou. Nada a fazer por enquanto.'};
+    }
+    if (stage.internalStatus==='AWAITING_CANDIDATE')
+      return {title:'Aguardando a pessoa',text:'A etapa depende de quem se candidatou. Nada a fazer por enquanto.'};
+    const missing=stage.policy.minimumAssessments-stage.assessmentCount;
+    if (missing>0) return {title:'Aguardando pareceres',
+      text:(missing===1?'Falta 1 parecer':'Faltam '+missing+' pareceres')+' da equipe para liberar a decisão.'};
+    if (stage.policy.decisionMode==='AUTOMATIC_VOTE')
+      return {title:'Encerrar a votação',text:'Confira os votos e confirme o resultado desta etapa.'};
+    if (stage.internalStatus==='AWAITING_REVIEW')
+      return {title:'Aprovar ou reprovar nesta etapa',text:'Leia os pareceres e as respostas e registre a decisão.'};
+    return {title:'Etapa em andamento',text:'Ainda não há decisão a tomar.'};
+  }
+
   candidateName(item:DecisionQueueItem):string { return item.candidateName?.trim() || 'Pessoa #'+item.candidateUserId; }
-  reviewModeLabel(stage:DecisionStageSummary):string { return stage.policy.reviewMode==='COLLECTIVE'?'Coletiva':stage.policy.reviewMode==='INDIVIDUAL'?'Individual':'Não reconhecida'; }
   decisionAuthorLabel(stage:DecisionStageSummary):string {
     if (stage.decisionActorType==='SYSTEM') return 'Sistema';
+    if (stage.decidedByName?.trim()) return stage.decidedByName.trim();
     if (stage.decidedByUserId!=null) return 'Usuário #'+stage.decidedByUserId;
     return 'Autoria não informada';
   }
@@ -77,8 +120,6 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     }
   }
 
-  decisionModeLabel(stage:DecisionStageSummary):string { return stage.policy.decisionMode==='AUTOMATIC_VOTE'?'Por votação':stage.policy.decisionMode==='MANUAL'?'Manual':'Não reconhecida'; }
-  assessmentPercent(stage:DecisionStageSummary):number { return stage.policy.minimumAssessments>0?Math.min(100,Math.round(stage.assessmentCount*100/stage.policy.minimumAssessments)):0; }
   loading=false;
   detailLoading=false;
   evidenceLoading=false;
@@ -88,9 +129,8 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   detailError='';
   evidenceError='';
   notice='';
-  outcome: 'APPROVE'|'REJECT'='APPROVE';
+  outcome: 'APPROVE'|'REJECT'|null=null;
   reason='';
-  confirmed=false;
 
   private readonly destroyed$=new Subject<void>();
   private contextGeneration=0;
@@ -230,6 +270,9 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
           this.detailLoading=false;
           data.stages.filter(stage=>this.canInspectObjective(stage))
             .forEach(stage=>this.openObjective(stage));
+          // Loaded without a click only when the decision depends on reading it.
+          const current=this.currentStage;
+          if (current && this.displayStatus(current)==='AWAITING_DECISION') this.openEvidence(current);
         },
         error: err => {
           if (context!==this.contextGeneration || request!==this.detailGeneration) return;
@@ -247,14 +290,29 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     if (this.focused) this.closed.emit();
   }
 
-  toggleEvidence(stage:DecisionStageSummary):void {
-    if (this.deciding) return;
-    if (this.expandedStageId===stage.stageId) {
-      this.evidenceGeneration++;
-      this.clearEvidence();
-      return;
-    }
-    this.openEvidence(stage);
+  togglePast(stage:DecisionStageSummary):void {
+    if (this.past[stage.stageId]) { delete this.past[stage.stageId]; return; }
+    this.loadPast(stage);
+  }
+
+  loadPast(stage:DecisionStageSummary):void {
+    if (this.communityId===null || this.processId===null || !this.selected || !this.canInspect(stage)) return;
+    const detail=this.detailGeneration,entry={data:null as DecisionStageEvidence|null,loading:true,error:''};
+    this.past[stage.stageId]=entry;
+    this.service.evidence(this.communityId,this.processId,this.selected.application.id,stage.stageId)
+      .pipe(takeUntil(this.destroyed$)).subscribe({
+        next: data=>{
+          if (detail!==this.detailGeneration) return;
+          entry.loading=false;
+          if (data.stage.stageId===stage.stageId) entry.data=data;
+          else entry.error='Pareceres indisponíveis para esta etapa.';
+        },
+        error: err=>{
+          if (detail!==this.detailGeneration) return;
+          entry.loading=false;
+          entry.error=this.failure(err);
+        }
+      });
   }
 
   openEvidence(stage: DecisionStageSummary): void {
@@ -267,7 +325,6 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     const detail=this.detailGeneration;
     const request=++this.evidenceGeneration;
     this.clearEvidence();
-    this.expandedStageId=stage.stageId;
     this.evidenceLoading=true;
     this.service.evidence(communityId,processId,applicationId,stage.stageId)
       .pipe(takeUntil(this.destroyed$)).subscribe({
@@ -336,7 +393,9 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
 
   displayStatus(stage:DecisionStageSummary):string {
     return this.exams[stage.stageId]?.summary?.finalizationStatus==='READY'
-      ? 'AWAITING_CONSOLIDATION' : stage.internalStatus;
+      ? 'AWAITING_CONSOLIDATION'
+      : stage.internalStatus!=='AWAITING_REVIEW' || stage.stageType==='AUTO_EVALUATION' ? stage.internalStatus
+      : stage.assessmentCount<stage.policy.minimumAssessments ? 'AWAITING_ASSESSMENTS' : 'AWAITING_DECISION';
   }
 
   objectiveStatusLabel(status:string):string {
@@ -522,13 +581,13 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
   }
 
   get canSubmit(): boolean {
-    return this.canDecide && this.confirmed &&
+    return this.canDecide && this.outcome!==null &&
       (this.outcome==='APPROVE' || this.reason.trim().length>=10) &&
       this.reason.trim().length<=2000;
   }
 
   submit(): void {
-    if (!this.canSubmit || !this.selected || !this.evidence ||
+    if (!this.canSubmit || !this.outcome || !this.selected || !this.evidence ||
         this.communityId===null || this.processId===null) return;
     const communityId=this.communityId;
     const context=this.contextGeneration;
@@ -553,7 +612,7 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
         error: err => {
           if (context!==this.contextGeneration || detail!==this.detailGeneration) return;
           this.deciding=false;
-          this.confirmed=false;
+          this.outcome=null;
           this.detailError=err.status===409
             ? 'Etapa alterada ou pareceres insuficientes. Reabra a candidatura para atualizar.'
             : this.failure(err);
@@ -599,18 +658,16 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     return recruitmentAnswerEntries(this.selected?.candidateAnswers,this.selected?.candidateQuestions);
   }
 
-  assessmentAnswers(answers: Record<string,unknown>|null): {question:string;value:string}[] {
-    return recruitmentAnswerEntries(answers,this.evidence?.staffQuestions);
+  assessmentAnswers(answers: Record<string,unknown>|null,from:DecisionStageEvidence): {question:string;value:string}[] {
+    return recruitmentAnswerEntries(answers,from.staffQuestions);
   }
 
   private clearEvidence(): void {
-    this.expandedStageId=null;
     this.evidence=null;
     this.evidenceLoading=false;
     this.evidenceError='';
-    this.outcome='APPROVE';
+    this.outcome=null;
     this.reason='';
-    this.confirmed=false;
   }
 
   private clearDetail(): void {
@@ -619,6 +676,7 @@ export class RecruitmentDecisionDeskComponent implements OnChanges,OnDestroy {
     this.detailError='';
     this.deciding=false;
     this.exams={};
+    this.past={};
     this.closingError='';
     this.objectiveConfirmed=false;
     this.archiveConfirmed=false;

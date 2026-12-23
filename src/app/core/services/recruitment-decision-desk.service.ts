@@ -27,6 +27,7 @@ export interface DecisionStageSummary {
   decisionOutcome: 'APPROVE' | 'REJECT' | null;
   decisionReason: string | null;
   decidedByUserId: number | null;
+  decidedByName?: string | null;
   decidedAt: string | null;
   decisionSource?: string | null;
   decisionActorType?: 'HUMAN' | 'SYSTEM' | null;

@@ -1,5 +1,5 @@
-<section class="mx-auto min-w-0 max-w-7xl space-y-2 pb-4 md:space-y-3 md:p-4 xl:p-6">
-  <app-dashboard-navigation *ngIf="!selected" title="Triagem de candidaturas"
+<section #pageTop class="scroll-mt-20 mx-auto min-w-0 max-w-7xl space-y-2 pb-4 md:space-y-3 md:p-4 xl:p-6">
+  <app-dashboard-navigation *ngIf="!selected && !decisionOpen" title="Triagem de candidaturas"
     [showRefresh]="communityId !== null" [disabled]="loading || busy"
     refreshLabel="Atualizar candidaturas" (refresh)="refreshAll()">
   </app-dashboard-navigation>
@@ -9,11 +9,13 @@
   </p>
 
   <ng-container *ngIf="communityId !== null">
-    <app-recruitment-pending-reviews *ngIf="!selected" class="block px-2 md:px-0" [communityId]="communityId" [refreshKey]="refreshKey"
+    <app-recruitment-pending-reviews *ngIf="!selected && !decisionOpen" class="block px-2 md:px-0" [communityId]="communityId" [refreshKey]="refreshKey"
       (review)="detail({id: $event.applicationId}, $event.stageId)">
     </app-recruitment-pending-reviews>
-    <app-recruitment-pending-decisions *ngIf="!selected" class="block px-2 md:px-0" [communityId]="communityId" [refreshKey]="refreshKey" [limitedAccess]="!canManage">
+    <app-recruitment-pending-decisions *ngIf="!selected" class="block px-2 md:px-0" [communityId]="communityId" [refreshKey]="refreshKey" [limitedAccess]="!canManage"
+      (caseOpen)="setDecisionOpen($event)">
     </app-recruitment-pending-decisions>
+    <ng-container *ngIf="!decisionOpen">
     <p *ngIf="error" role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{{ error }}</p>
     <p *ngIf="loading" role="status" class="mb-3 text-sm text-gray-500">Consultando candidaturas...</p>
 
@@ -39,7 +41,7 @@
               class="group flex min-h-20 min-w-0 items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 text-left transition hover:border-braPurple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-braPurple disabled:opacity-60 md:p-4">
               <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-braPurple"><svg aria-hidden="true" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></span>
               <span class="min-w-0 flex-1">
-                <span class="block break-words font-archivo text-sm font-bold text-braDark md:text-base">Candidato #{{ item.candidateUserId }}</span>
+                <span class="block break-words font-archivo text-sm font-bold text-braDark md:text-base">{{ candidateName(item) }}</span>
                 <span class="mt-0.5 block text-xs text-gray-500">Candidatura #{{ item.id }}</span>
                 <span class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span [ngClass]="applicationStatusClass(item.internalStatus)" class="inline-flex rounded-md px-2 py-1 text-xs font-semibold">{{ applicationStatusLabel(item.internalStatus) }}</span>
@@ -59,22 +61,20 @@
         </section>
 
         <section *ngIf="selected as application" class="min-w-0 space-y-3">
+          <button type="button" (click)="closeDetail()" [disabled]="assessmentBusy" class="min-h-11 text-sm font-bold text-braPurple disabled:opacity-50">← Voltar à lista</button>
           <header class="rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="min-w-0 break-words text-xs font-semibold text-gray-500">{{ application.application.processTitle }} · Candidatura #{{ application.application.id }}</p>
-              <button type="button" (click)="closeDetail()" [disabled]="assessmentBusy" class="min-h-11 rounded-lg border border-purple-200 px-3 py-2 text-sm font-bold text-braPurple disabled:opacity-50">← Voltar à lista</button>
-            </div>
-            <div class="mt-2 flex flex-wrap items-center gap-3">
-              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-braPurple"><svg aria-hidden="true" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></span>
-              <div class="min-w-0 flex-1">
-                <h1 class="break-words font-amaranth text-xl font-bold leading-tight text-braDark">Candidato #{{ application.application.candidateUserId }}</h1>
-                <p class="mt-1 flex items-center gap-1 text-xs text-gray-500"><svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg> Inscrito em {{ application.application.submittedAt | date:'dd/MM/yyyy HH:mm' }}</p>
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="break-words text-xs font-semibold text-gray-500">Seleção: {{ application.application.processTitle }}</p>
+                <h1 class="mt-0.5 break-words font-amaranth text-xl font-bold leading-tight text-braDark">{{ candidateName(application.application) }}</h1>
+                <p class="mt-1 text-xs text-gray-500">Candidatura #{{ application.application.id }} · inscrição em {{ application.application.submittedAt | date:'dd/MM/yyyy HH:mm' }}</p>
               </div>
-              <span [ngClass]="applicationStatusClass(application.application.internalStatus)" class="rounded-lg px-3 py-1.5 text-xs font-semibold">{{ applicationStatusLabel(application.application.internalStatus) }}</span>
+              <span [ngClass]="applicationStatusClass(application.application.internalStatus)" class="rounded-full px-2.5 py-1 text-xs font-semibold">{{ applicationStatusLabel(application.application.internalStatus) }}</span>
             </div>
+            <app-recruitment-stage-steps *ngIf="steps.length" class="mt-3" [steps]="steps" [currentId]="assessmentStage?.stageId ?? null"></app-recruitment-stage-steps>
           </header>
 
-          <div class="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
+          <div class="grid min-w-0 items-start gap-3 lg:grid-cols-2">
             <section class="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
               <header class="flex items-center gap-2 border-b border-gray-100 bg-gray-50 px-3 py-3 md:px-4">
                 <span class="text-braPurple"><svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8m-8 4h6"/></svg></span>
@@ -95,108 +95,22 @@
               <p *ngIf="!answerEntries.length" class="p-4 text-sm text-gray-500">Nenhuma resposta de inscrição disponível.</p>
             </section>
 
-            <section class="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-              <header class="flex items-center gap-2 border-b border-gray-100 bg-gray-50 px-3 py-3 md:px-4">
-                <span class="text-braPurple"><svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v3m0 4v3m6-12h8m-8 7h8m-8 7h8"/></svg></span>
-                <h2 class="font-archivo text-sm font-bold text-braDark md:text-base">Andamento da seleção</h2>
-              </header>
-              <div *ngIf="application.stageProgress && progressEntries.length" class="border-b border-gray-100 px-3 py-3 md:px-4">
-                <div class="mb-2 flex items-center justify-between gap-2 text-xs">
-                  <span class="font-semibold text-braDark">{{ completedStageCount }} de {{ progressEntries.length }} etapas concluídas</span>
-                  <span class="font-semibold tabular-nums text-braPurple">{{ stageCompletionPercent }}%</span>
-                </div>
-                <div role="progressbar" aria-label="Etapas concluídas" [attr.aria-valuenow]="stageCompletionPercent" aria-valuemin="0" aria-valuemax="100"
-                  class="h-2 overflow-hidden rounded-full bg-gray-100">
-                  <div class="h-full rounded-full bg-braPurple" [style.width.%]="stageCompletionPercent"></div>
-                </div>
-              </div>
-              <p *ngIf="!application.stageProgress" class="px-3 pt-3 text-xs text-gray-500 md:px-4">Andamento parcial · etapas autorizadas.</p>
-              <ol class="space-y-0 px-3 py-3 md:px-4">
-                <li *ngFor="let entry of progressEntries; let last = last" class="relative flex min-w-0 items-start gap-3" [class.pb-4]="!last">
-                  <span *ngIf="!last" aria-hidden="true" class="absolute bottom-0 left-[15px] top-8 w-px bg-gray-200"></span>
-                  <span [ngClass]="stageMarkerClass(entry.progress.internalStatus)" class="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold">
-                    <ng-container *ngIf="entry.progress.internalStatus === 'COMPLETED'; else notCompleted"><svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></ng-container>
-                    <ng-template #notCompleted>
-                      <ng-container *ngIf="entry.progress.internalStatus === 'SKIPPED'; else position"><svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></ng-container>
-                      <ng-template #position>{{ entry.progress.position }}</ng-template>
-                    </ng-template>
-                  </span>
-                  <div class="min-w-0 flex-1 pt-1">
-                    <div class="flex flex-wrap items-start justify-between gap-1.5">
-                      <strong class="min-w-0 break-words text-sm text-braDark">{{ entry.progress.publicName }}</strong>
-                      <span [ngClass]="stageStatusClass(displayStatus(entry.progress))" class="rounded-md px-2 py-1 text-xs font-semibold">{{ stageStatusLabel(displayStatus(entry.progress)) }}</span>
-                    </div>
-                    <ng-container *ngIf="entry.assessment as stage">
-                      <button *ngIf="canAssess(stage)" type="button" (click)="openAssessment(stage)"
-                        [disabled]="assessmentBusy" class="mt-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-purple-50 px-3 py-2 text-sm font-semibold text-braPurple disabled:opacity-50">
-                        Meu parecer <svg aria-hidden="true" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                      </button>
-                    </ng-container>
-                  </div>
-                </li>
-              </ol>
-              <p *ngIf="!progressEntries.length" class="px-4 pb-4 text-sm text-gray-500">Nenhuma etapa disponível.</p>
+            <section *ngIf="!assessmentStage" class="min-w-0 rounded-xl border border-gray-200 bg-white p-3 shadow-sm md:p-4">
+              <h2 class="font-archivo text-lg font-bold text-braDark">Nada a fazer agora</h2>
+              <p class="mt-1 text-sm text-gray-600">Nenhuma etapa desta candidatura espera o seu parecer.</p>
             </section>
-          </div>
-
-          <section *ngIf="historyLoading || historyError || visibleHistory.length" aria-label="Histórico das etapas" class="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-            <header class="border-b border-gray-100 bg-gray-50 px-3 py-3 md:px-4">
-              <h2 class="font-archivo text-sm font-bold text-braDark md:text-base">Histórico das etapas</h2>
-              <p class="mt-0.5 text-xs text-gray-500">Somente equipe. Pareceres anônimos, nunca exibidos ao candidato.</p>
-            </header>
-            <p *ngIf="historyLoading" role="status" class="px-4 py-3 text-sm text-gray-500">Carregando histórico...</p>
-            <p *ngIf="historyError" role="alert" class="px-4 py-3 text-sm text-red-700">{{ historyError }}</p>
-            <details *ngFor="let item of visibleHistory" class="border-b border-gray-100 last:border-b-0">
-              <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm md:px-4">
-                <span class="min-w-0 break-words font-semibold text-braDark">{{ item.position }}. {{ item.publicName }}</span>
-                <span class="shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">
-                  {{ item.content === 'ASSESSMENTS' ? (item.assessments.length + (item.assessments.length === 1 ? ' parecer' : ' pareceres')) :
-                     item.content === 'WITHHELD_OWN_PENDING' ? 'Oculto' : item.content === 'NOT_CLOSED' ? 'Em andamento' :
-                     item.examResult ? (item.examResult.passed ? 'Aprovado' : 'Reprovado') : 'Sem nota' }}
-                </span>
-              </summary>
-              <div class="space-y-3 px-3 pb-3 md:px-4">
-                <p *ngIf="item.content === 'WITHHELD_OWN_PENDING'" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Conteúdo oculto até você enviar seu parecer nesta etapa, para que a sua avaliação não seja influenciada por outras.</p>
-                <p *ngIf="item.content === 'NOT_CLOSED'" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Etapa ainda não encerrada. Os pareceres aparecem aqui depois da conclusão.</p>
-                <div *ngIf="item.content === 'EXAM_RESULT'" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
-                  <ng-container *ngIf="item.examResult as exam; else noExamResult">
-                    <p><strong>{{ exam.earnedPoints }}/{{ exam.possiblePoints }} pontos</strong> · {{ exam.correctQuestions }} de {{ exam.totalQuestions }} questões corretas · {{ exam.passed ? 'Aprovado' : 'Reprovado' }}</p>
-                    <p class="mt-1 text-xs text-gray-500">Apenas o resultado. Perguntas e respostas da prova não são exibidas.</p>
-                  </ng-container>
-                  <ng-template #noExamResult>Resultado da prova indisponível.</ng-template>
-                </div>
-                <p *ngIf="item.content === 'ASSESSMENTS' && !item.assessments.length" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Nenhum parecer registrado nesta etapa.</p>
-                <article *ngFor="let assessment of item.assessments" class="min-w-0 rounded-lg border border-gray-100 bg-gray-50 p-3">
-                  <header class="flex items-center justify-between gap-2 text-xs font-semibold text-gray-600">
-                    <span>Avaliador {{ assessment.number }}</span>
-                    <span *ngIf="assessment.score !== null">Nota {{ assessment.score }}</span>
-                    <span *ngIf="assessment.verdict">{{ assessment.verdict === 'APPROVE' ? 'Aprovou' : 'Reprovou' }}</span>
-                  </header>
-                  <p *ngIf="assessment.opinion" class="mt-2 whitespace-pre-wrap break-words text-sm text-braDark">{{ assessment.opinion }}</p>
-                  <dl class="mt-2 space-y-2">
-                    <div *ngFor="let answer of historyAnswers(item, assessment.staffAnswers)">
-                      <dt class="break-words text-xs font-semibold text-gray-600">{{ answer.question }}</dt>
-                      <dd class="whitespace-pre-wrap break-words text-sm text-braDark">{{ answer.value }}</dd>
-                    </div>
-                  </dl>
-                </article>
-              </div>
-            </details>
-          </section>
-
-          <section *ngIf="assessmentStage as stage" class="min-w-0 rounded-xl border border-braPurple/40 bg-white p-3 shadow-sm sm:p-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <h3 class="font-amaranth text-xl font-bold">Meu parecer · {{ stage.publicName }}</h3>
-              <button type="button" (click)="closeAssessment()"
-                [disabled]="assessmentBusy" class="min-h-11 rounded-lg border px-3 py-2 text-sm disabled:opacity-50">Fechar</button>
-            </div>
-            <p class="mt-2 text-sm text-gray-600">
-              Esta avaliação é individual, confidencial e não equivale a uma decisão.
-              Uma vez enviada, ela não pode ser editada nesta versão.
-            </p>
+          <section *ngIf="assessmentStage as stage" class="min-w-0 rounded-xl border-2 border-braPurple/50 bg-white p-3 shadow-sm sm:p-4">
+            <p class="break-words text-xs font-semibold text-braPurple">Etapa {{ stage.position }}: {{ stage.publicName }}</p>
+            <h2 class="mt-0.5 font-archivo text-lg font-bold leading-snug text-braDark">{{ savedAssessment ? 'Você já avaliou esta etapa' : 'Registrar seu parecer' }}</h2>
+            <p class="mt-1 text-sm text-gray-600">{{ savedAssessment ? 'Se a etapa tiver votação, vote abaixo.' : 'Leia as respostas da inscrição e avalie. Depois de enviado, o parecer não pode ser alterado.' }}</p>
+            <label *ngIf="assessableStages.length > 1" class="mt-3 block text-sm font-bold">Etapa avaliada
+              <select [ngModel]="stage" (ngModelChange)="openAssessment($event)" [disabled]="assessmentBusy" class="mt-1 block min-h-11 w-full rounded-lg border bg-white px-3 text-base font-normal">
+                <option *ngFor="let option of assessableStages" [ngValue]="option">{{ option.publicName }}</option>
+              </select>
+            </label>
             <p *ngIf="assessmentError" role="alert" class="mt-3 text-sm text-red-700">{{ assessmentError }}</p>
             <p *ngIf="assessmentMessage" role="status" class="mt-3 text-sm text-green-700">{{ assessmentMessage }}</p>
-            <p *ngIf="assessmentBusy" class="mt-3 text-sm text-gray-500">Processando avaliação...</p>
+            <p *ngIf="assessmentBusy" class="mt-3 text-sm text-gray-500">{{ assessmentForm ? 'Enviando...' : 'Carregando avaliação...' }}</p>
 
             <ng-container *ngIf="savedAssessment as saved; else assessmentDraft">
               <p class="mt-4 font-bold">Parecer enviado</p>
@@ -288,7 +202,7 @@
                 </label>
                 <button type="submit" [disabled]="assessmentBusy || assessmentInputMissing"
                   class="min-h-[44px] w-full rounded-lg bg-braPurple px-4 py-3 font-bold text-white disabled:opacity-50 sm:w-auto">
-                  Enviar parecer definitivo
+                  Enviar parecer
                 </button>
               </form>
             </ng-template>
@@ -300,11 +214,54 @@
               [assessmentSubmitted]="true">
             </app-recruitment-own-ballot>
           </section>
-          <p *ngIf="assessmentStage" class="px-1 text-xs text-gray-500">
-            Pareceres não modificam o andamento da seleção nem divulgam resultados.
-          </p>
+          </div>
+
+          <section *ngIf="historyLoading || historyError || visibleHistory.length" aria-label="Histórico das etapas" class="min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            <header class="border-b border-gray-100 bg-gray-50 px-3 py-3 md:px-4">
+              <h2 class="font-archivo text-sm font-bold text-braDark md:text-base">O que já aconteceu</h2>
+              <p class="mt-0.5 text-xs text-gray-500">Somente equipe. Pareceres anônimos, nunca exibidos ao candidato.</p>
+            </header>
+            <p *ngIf="historyLoading" role="status" class="px-4 py-3 text-sm text-gray-500">Carregando histórico...</p>
+            <p *ngIf="historyError" role="alert" class="px-4 py-3 text-sm text-red-700">{{ historyError }}</p>
+            <details *ngFor="let item of visibleHistory" class="border-b border-gray-100 last:border-b-0">
+              <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm md:px-4">
+                <span class="min-w-0 break-words font-semibold text-braDark">{{ item.position }}. {{ item.publicName }}</span>
+                <span class="shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">
+                  {{ item.content === 'ASSESSMENTS' ? (item.assessments.length + (item.assessments.length === 1 ? ' parecer' : ' pareceres')) :
+                     item.content === 'WITHHELD_OWN_PENDING' ? 'Oculto' :
+                     item.examResult ? (item.examResult.passed ? 'Aprovado' : 'Reprovado') : 'Sem nota' }}
+                </span>
+              </summary>
+              <div class="space-y-3 px-3 pb-3 md:px-4">
+                <p *ngIf="item.content === 'WITHHELD_OWN_PENDING'" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Conteúdo oculto até você enviar seu parecer nesta etapa, para que a sua avaliação não seja influenciada por outras.</p>
+                <div *ngIf="item.content === 'EXAM_RESULT'" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+                  <ng-container *ngIf="item.examResult as exam; else noExamResult">
+                    <p><strong>{{ exam.earnedPoints }}/{{ exam.possiblePoints }} pontos</strong> · {{ exam.correctQuestions }} de {{ exam.totalQuestions }} questões corretas · {{ exam.passed ? 'Aprovado' : 'Reprovado' }}</p>
+                    <p class="mt-1 text-xs text-gray-500">Apenas o resultado. Perguntas e respostas da prova não são exibidas.</p>
+                  </ng-container>
+                  <ng-template #noExamResult>Resultado da prova indisponível.</ng-template>
+                </div>
+                <p *ngIf="item.content === 'ASSESSMENTS' && !item.assessments.length" class="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Nenhum parecer registrado nesta etapa.</p>
+                <article *ngFor="let assessment of item.assessments" class="min-w-0 rounded-lg border border-gray-100 bg-gray-50 p-3">
+                  <header class="flex items-center justify-between gap-2 text-xs font-semibold text-gray-600">
+                    <span>Avaliador {{ assessment.number }}</span>
+                    <span *ngIf="assessment.score !== null">Nota {{ assessment.score }}</span>
+                    <span *ngIf="assessment.verdict">{{ assessment.verdict === 'APPROVE' ? 'Aprovou' : 'Reprovou' }}</span>
+                  </header>
+                  <p *ngIf="assessment.opinion" class="mt-2 whitespace-pre-wrap break-words text-sm text-braDark">{{ assessment.opinion }}</p>
+                  <dl class="mt-2 space-y-2">
+                    <div *ngFor="let answer of historyAnswers(item, assessment.staffAnswers)">
+                      <dt class="break-words text-xs font-semibold text-gray-600">{{ answer.question }}</dt>
+                      <dd class="whitespace-pre-wrap break-words text-sm text-braDark">{{ answer.value }}</dd>
+                    </div>
+                  </dl>
+                </article>
+              </div>
+            </details>
+          </section>
         </section>
       </div>
     </div>
+    </ng-container>
   </ng-container>
 </section>
