@@ -104,6 +104,7 @@ jobs:
           --include=**/membros.component.spec.ts
           --include=**/perfil-usuario.component.spec.ts
           --include=**/servidores.component.spec.ts
+          --include=**/unsaved-changes-dialog.component.spec.ts
           --include=**/portaria-clarification-settings.component.spec.ts
           --include=**/temporary-roles-panel.component.spec.ts
           --include=**/webhooks-panel.component.spec.ts
