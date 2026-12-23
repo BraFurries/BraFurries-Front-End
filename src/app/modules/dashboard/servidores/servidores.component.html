@@ -1312,6 +1312,12 @@
             (dirtyChange)="xpDirty = $event"
             (savingChange)="xpSaving = $event"
           ></app-xp-leveling-panel>
+          <app-level-rewards-panel class="mt-5"
+            [guildId]="selectedServerId"
+            [resources]="resources"
+            (dirtyChange)="levelsDirty = $event"
+            (savingChange)="levelsSaving = $event"
+          ></app-level-rewards-panel>
         } @else if (activeSection === 'economy') {
           <app-economy-panel
             [guildId]="selectedServerId"
@@ -1368,7 +1374,7 @@
           <app-operation-modal [state]="operationModal.state" [title]="operationModal.title" [message]="operationModal.message" [details]="operationModal.details" (close)="closeOperationModal()"></app-operation-modal>
         }
         @if (pendingNavigation) {
-          <app-unsaved-changes-dialog [busy]="mutationInFlight || bumpMutationInFlight || xpSaving || aiSaving || vipSaving || rafflesSaving || formsSaving || webhooksSaving || backupSaving" (keep)="continueEditing()" (discard)="discardAndNavigate()"></app-unsaved-changes-dialog>
+          <app-unsaved-changes-dialog [busy]="mutationInFlight || bumpMutationInFlight || xpSaving || levelsSaving || aiSaving || vipSaving || rafflesSaving || formsSaving || webhooksSaving || backupSaving" (keep)="continueEditing()" (discard)="discardAndNavigate()"></app-unsaved-changes-dialog>
         }
       }
       @if (showUnifiedSaveBar && unifiedSaveError) { <p class="error-message mt-2" role="alert">{{ unifiedSaveError }}</p> }

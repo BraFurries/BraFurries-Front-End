@@ -113,6 +113,8 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   logsError = '';
   xpDirty = false;
   xpSaving = false;
+  levelsDirty = false;
+  levelsSaving = false;
   aiDirty = false;
   aiSaving = false;
   vipDirty = false;
@@ -338,7 +340,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   selectToolTab(tab: ToolTab): void {
     if (this.activeSection !== 'tools' || ![...this.toolTabs, ...this.roleToolTabs].some(item => item.id === tab)
       || this.unifiedBusy || this.channelCopyApplying
-      || this.xpSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving
+      || this.xpSaving || this.levelsSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving
       || this.themeSaving) return;
     if (tab === this.activeToolTab) {
       this.roleToolsDropdownOpen = false;
@@ -1237,7 +1239,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   get channelsDirty(): boolean { return this.channelsBaseline !== undefined && this.channelsSnapshot() !== this.channelsBaseline; }
   get collaborativeDirty(): boolean { return !!this.collaborativeDraft && this.collaborativeBaseline !== undefined && JSON.stringify(this.collaborativeDraft) !== this.collaborativeBaseline; }
   get bypassDraftDirty(): boolean { return JSON.stringify(this.bypassDraft) !== this.bypassDraftBaseline; }
-  hasUnsavedChanges(): boolean { return !!this.clarificationPanel?.dirty || this.xpDirty || this.aiDirty || this.vipDirty || this.economyDirty || this.automationsDirty || this.rafflesDirty || this.formsDirty || this.webhooksDirty || this.backupDirty || this.themeDirty || this.partnerDiscordDirty || this.channelsDirty || this.staffRolesDirty || this.collaborativeDirty || this.bypassDraftDirty || this.portariaRolesDirty || this.portariaDirty || this.portariaWizardDirty || this.privateAreaDirty || this.publicationDraftDirty || (['processing', 'warning', 'individual', 'monthly'] as BumpCard[]).some(card => this.isBumpCardDirty(card)) || this.orderedLogs.some(log => this.isLogDirty(log)); }
+  hasUnsavedChanges(): boolean { return !!this.clarificationPanel?.dirty || this.xpDirty || this.levelsDirty || this.aiDirty || this.vipDirty || this.economyDirty || this.automationsDirty || this.rafflesDirty || this.formsDirty || this.webhooksDirty || this.backupDirty || this.themeDirty || this.partnerDiscordDirty || this.channelsDirty || this.staffRolesDirty || this.collaborativeDirty || this.bypassDraftDirty || this.portariaRolesDirty || this.portariaDirty || this.portariaWizardDirty || this.privateAreaDirty || this.publicationDraftDirty || (['processing', 'warning', 'individual', 'monthly'] as BumpCard[]).some(card => this.isBumpCardDirty(card)) || this.orderedLogs.some(log => this.isLogDirty(log)); }
 
   get showUnifiedSaveBar(): boolean {
     return (['bump', 'portaria', 'moderation-access', 'partners', 'logs'] as ServerSection[])
@@ -1588,7 +1590,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   }
   continueEditing(): void { this.pendingNavigation = undefined; }
   discardAndNavigate(): void {
-    if (this.unifiedSaving || this.mutationInFlight || this.channelCopyApplying || this.bumpMutationInFlight || this.xpSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving || this.themeSaving || this.partnerDiscordSaving) return;
+    if (this.unifiedSaving || this.mutationInFlight || this.channelCopyApplying || this.bumpMutationInFlight || this.xpSaving || this.levelsSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving || this.themeSaving || this.partnerDiscordSaving) return;
     const target = this.pendingNavigation;
     this.pendingNavigation = undefined;
     if (!target) return;
@@ -1708,7 +1710,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     this.configurationLoading = false;
     this.configurationError = '';
     this.unifiedSaving = false; this.unifiedSaveError = ''; this.unifiedSaveMessage = '';
-    this.xpDirty = false; this.xpSaving = false; this.aiDirty = false; this.aiSaving = false; this.vipDirty = false; this.vipSaving = false; this.economyDirty = false; this.economySaving = false; this.automationsDirty = false; this.automationsSaving = false; this.rafflesDirty = false; this.rafflesSaving = false; this.formsDirty = false; this.formsSaving = false; this.webhooksDirty = false; this.webhooksSaving = false; this.backupDirty = false; this.backupSaving = false; this.themeDirty = false; this.themeSaving = false; this.partnerDiscordDirty = false; this.partnerDiscordSaving = false;
+    this.xpDirty = false; this.xpSaving = false; this.levelsDirty = false; this.levelsSaving = false; this.aiDirty = false; this.aiSaving = false; this.vipDirty = false; this.vipSaving = false; this.economyDirty = false; this.economySaving = false; this.automationsDirty = false; this.automationsSaving = false; this.rafflesDirty = false; this.rafflesSaving = false; this.formsDirty = false; this.formsSaving = false; this.webhooksDirty = false; this.webhooksSaving = false; this.backupDirty = false; this.backupSaving = false; this.themeDirty = false; this.themeSaving = false; this.partnerDiscordDirty = false; this.partnerDiscordSaving = false;
     this.mutationInFlight = false; this.saveState = 'idle'; this.saveError = ''; this.lastSave = undefined;
   }
   private resolveRoute(): void {
@@ -1761,12 +1763,12 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     this.router.navigate(this.serverRoutes.serverList(communityId));
   }
   private requestNavigation(guildId: string, section: ServerSection): void {
-    if (this.unifiedSaving || this.partnerDiscordSaving || this.mutationInFlight || this.channelCopyApplying || this.bumpMutationInFlight || this.xpSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving || this.themeSaving || (guildId === this.selectedServerId && section === this.activeSection)) return;
+    if (this.unifiedSaving || this.partnerDiscordSaving || this.mutationInFlight || this.channelCopyApplying || this.bumpMutationInFlight || this.xpSaving || this.levelsSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving || this.themeSaving || (guildId === this.selectedServerId && section === this.activeSection)) return;
     if (this.hasUnsavedChanges()) { this.pendingNavigation = { kind: 'route', guildId, section }; return; }
     this.navigateTo(guildId, section);
   }
   private requestFlowChange(flowId: number): void {
-    if (this.unifiedSaving || this.partnerDiscordSaving || this.mutationInFlight || this.bumpMutationInFlight || this.xpSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving || this.themeSaving || flowId === this.selectedFlow?.id) return;
+    if (this.unifiedSaving || this.partnerDiscordSaving || this.mutationInFlight || this.bumpMutationInFlight || this.xpSaving || this.levelsSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving || this.themeSaving || flowId === this.selectedFlow?.id) return;
     if (this.hasUnsavedChanges()) { this.pendingNavigation = { kind: 'flow', flowId }; return; }
     this.loadConfiguration(flowId);
   }

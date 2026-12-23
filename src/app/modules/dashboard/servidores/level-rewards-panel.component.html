@@ -1,0 +1,137 @@
+@if (loading || !setup) {
+  <section class="card">
+    <h3>Cargos e recompensas por nível</h3>
+    @if (loading) { <p class="help" role="status">Carregando…</p> }
+    @if (error) {
+      <p class="error-message" role="alert">{{ error }}</p>
+      <div><button type="button" class="secondary-button" (click)="load()">Tentar novamente</button></div>
+    }
+  </section>
+} @else {
+  @if (error) { <p class="error-message" role="alert">{{ error }}</p> }
+  @if (success) { <p class="success" role="status">{{ success }}</p> }
+
+  <section class="card">
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Níveis</p>
+        <h3>Cargos por nível</h3>
+        <p class="help">Cada pessoa fica só com o cargo do maior nível que atingiu. O Coddy troca sozinho.</p>
+      </div>
+      @if (grantableRoles.length) { <button type="button" class="secondary-button" [disabled]="busy || roles.length >= 50" (click)="addRole()">Adicionar cargo</button> }
+    </div>
+    @if (!grantableRoles.length) { <p class="warning">O Coddy precisa da permissão Gerenciar Cargos e de um cargo acima dos que vai entregar.</p> }
+    @if (roles.length) {
+      <ul class="item-list">
+        @for (line of roles; track line; let index = $index) {
+          <li>
+            <label class="level-field"><span class="field-label">Nível mínimo</span>
+              <input class="field-control" type="number" min="1" max="1000" [name]="'level' + index" [disabled]="busy" [(ngModel)]="line.minLevel" (ngModelChange)="changed()"></label>
+            <label class="link-field"><span class="field-label">Cargo</span>
+              <select class="field-control" [name]="'role' + index" [disabled]="busy" [(ngModel)]="line.roleId" (ngModelChange)="changed()">
+                <option value="" disabled>Escolha um cargo</option>
+                @for (role of rolesFor(line); track role.id) { <option [value]="role.id">{{ role.name }}</option> }
+              </select></label>
+            <button type="button" class="text-button" [disabled]="busy" [attr.aria-label]="'Remover cargo do nível ' + (line.minLevel ?? '')" (click)="removeRole(line)">Remover</button>
+          </li>
+        }
+      </ul>
+    } @else if (grantableRoles.length) { <p class="help">Nenhum cargo de nível ainda.</p> }
+    @if (setup.pendingRemoval) { <p class="help">O Coddy está tirando dos membros {{ setup.pendingRemoval === 1 ? '1 cargo que saiu' : setup.pendingRemoval + ' cargos que saíram' }} da lista.</p> }
+    @if (rolesDirty) {
+      <p class="warning">
+        Ao salvar, quem tiver um cargo desta lista sem estar no nível dele perde o cargo, mesmo que tenha recebido à mão.
+        @if (removedRoles.length) { Cargos que saem da lista são tirados de todos: {{ removedNames }}. }
+      </p>
+      @if (rolesError) { <p class="help">{{ rolesError }}</p> }
+      <div class="actions">
+        <button type="button" class="primary-button" [disabled]="busy || !!rolesError" (click)="saveRoles()">{{ busy ? 'Salvando…' : 'Salvar cargos' }}</button>
+        <button type="button" class="text-button" [disabled]="busy" (click)="discardRoles()">Descartar</button>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Níveis</p>
+        <h3>Recompensas</h3>
+        <p class="help">Entregues pelo Coddy ao atingir o nível e citadas na mensagem de nível, se ela estiver ativada.</p>
+      </div>
+      @if (!form) { <button type="button" class="secondary-button" [disabled]="busy" (click)="openForm()">Nova recompensa</button> }
+    </div>
+
+    @if (form; as f) {
+      <form class="reward-form" (ngSubmit)="createReward()">
+        <div class="form-grid">
+          <label><span class="field-label">Quando</span>
+            <select class="field-control" name="trigger" [(ngModel)]="f.trigger">
+              <option value="LEVEL">Ao chegar em um nível</option>
+              <option value="EVERY">A cada X níveis</option>
+            </select></label>
+          <label><span class="field-label">{{ f.trigger === 'LEVEL' ? 'Nível' : 'Intervalo de níveis' }}</span>
+            <input class="field-control" type="number" name="level" min="1" max="1000" [(ngModel)]="f.level">
+            @if (f.trigger === 'EVERY' && f.level) { <span class="help">Níveis {{ f.level }}, {{ f.level * 2 }}, {{ f.level * 3 }}…</span> }</label>
+          @if (economy?.enabled) {
+            <label><span class="field-label">{{ economy?.currencyName || 'Moedas' }}</span>
+              <input class="field-control" type="number" name="coins" min="0" max="1000000" [(ngModel)]="f.coins"></label>
+          }
+          @if (items.length) {
+            <label><span class="field-label">Item da loja</span>
+              <select class="field-control" name="item" [(ngModel)]="f.storeItemId">
+                <option [ngValue]="null">Nenhum</option>
+                @for (item of items; track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }
+              </select>
+              <span class="help">Não gasta o estoque. Quem já tem um item de unidade única não recebe outro.</span></label>
+          }
+          @if (prizeRoles.length) {
+            <label><span class="field-label">Cargo temporário</span>
+              <select class="field-control" name="roleId" [(ngModel)]="f.roleId">
+                <option [ngValue]="null">Nenhum</option>
+                @for (role of prizeRoles; track role.id) { <option [ngValue]="role.id">{{ role.name }}</option> }
+              </select></label>
+          }
+          @if (f.roleId) {
+            <div class="form-grid">
+              <label><span class="field-label">Duração</span>
+                <input class="field-control" type="number" name="roleAmount" min="1" [(ngModel)]="roleDuration.amount"></label>
+              <label><span class="field-label">Unidade</span>
+                <select class="field-control" name="roleUnit" [(ngModel)]="roleDuration.unit">
+                  <option [ngValue]="24">Dias</option>
+                  <option [ngValue]="1">Horas</option>
+                </select></label>
+            </div>
+          }
+        </div>
+        @if (formError) { <p class="help">{{ formError }}</p> }
+        <div class="actions">
+          <button type="submit" class="primary-button" [disabled]="busy || !!formError">{{ busy ? 'Salvando…' : 'Criar recompensa' }}</button>
+          <button type="button" class="text-button" [disabled]="busy" (click)="closeForm()">Descartar</button>
+        </div>
+      </form>
+    }
+
+    @if (setup.rewards.length) {
+      <ul class="item-list">
+        @for (reward of setup.rewards; track reward.id) {
+          <li>
+            <div class="item-text">
+              <strong>{{ when(reward) }}</strong>
+              <small>{{ prizes(reward) }}</small>
+              @if (reward.itemName && !reward.itemAvailable) { <small class="problem">O item saiu da loja e não é mais entregue</small> }
+              @if (reward.createdByName) { <small>Criada por {{ reward.createdByName }}</small> }
+            </div>
+            <div class="actions">
+              @if (confirmingId === reward.id) {
+                <button type="button" class="danger-button" [disabled]="busy" (click)="removeReward(reward)">Remover recompensa</button>
+                <button type="button" class="text-button" (click)="confirmingId = null">Voltar</button>
+              } @else {
+                <button type="button" class="text-button" [disabled]="busy" (click)="confirmingId = reward.id">Remover</button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else if (!form) { <p class="help">Nenhuma recompensa ainda. Quem já passou de um nível não recebe por ele.</p> }
+  </section>
+}

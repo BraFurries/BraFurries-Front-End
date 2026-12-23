@@ -20,6 +20,7 @@ import { OperationModalComponent } from './operation-modal.component';
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PartnerPostingComponent } from './partner-posting.component';
 import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
+import { LevelRewardsPanelComponent } from './level-rewards-panel.component';
 import { RafflesPanelComponent } from './raffles-panel.component';
 import { RoleSelectionComponent } from './role-selection.component';
 import { UnsavedChangesDialogComponent } from './unsaved-changes-dialog.component';
@@ -57,6 +58,7 @@ const COMPONENTS = [
   ThemeScheduleCardComponent,
   OperationModalComponent,
   UnsavedChangesDialogComponent,
+  LevelRewardsPanelComponent,
   RafflesPanelComponent,
   GuildFormsPanelComponent,
   GuildFormEditorComponent,
