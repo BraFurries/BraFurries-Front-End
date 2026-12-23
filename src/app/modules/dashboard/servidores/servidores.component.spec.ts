@@ -188,7 +188,7 @@ describe('ServidoresComponent', () => {
         of({ kind: 'ready', state: contextState$.value })
       )
     };
-    service = jasmine.createSpyObj('ManagedServersService', ['getManagedServers','getResources','previewChannelPermissionCopy','applyChannelPermissionCopy','getServerChannels','getBump','getStaffRoles','getModerationAccess','getPortariaBypasses','getVipRoles','getPortaria','getAutoJoinRoles','getLogs','updateLog','testLog','addAutoJoinRole','removeAutoJoinRole','updateAutoJoinEnabled','updateStaffRoles','updateModerationStaffRoles','updateCollaborativeModeration','createPortariaBypass','updatePortariaBypass','removePortariaBypass','updateVipRoles','updateBirthdayChannel','updatePortariaRoles','updatePortariaEnabled','updatePortariaEntry','updatePortariaForm','updatePortariaResult','createPortariaFlow','publishPortariaFlow','updateBumpProcessing','updateBumpWarning','updateBumpIndividualReward','updateBumpMonthlyRanking','previewBulkRole','startBulkRole','previewRoleMigration','startRoleMigration','scanRecoveryRoles','applyRecoveryRole','getRoleToolOperation','listRoleToolOperations','cancelPendingRoleTool']);
+    service = jasmine.createSpyObj('ManagedServersService', ['getManagedServers','getResources','previewChannelPermissionCopy','applyChannelPermissionCopy','getServerChannels','getBump','getStaffRoles','getModerationAccess','getPortariaBypasses','getVipRoles','getPortaria','getAutoJoinRoles','getLogs','updateLog','testLog','addAutoJoinRole','removeAutoJoinRole','updateAutoJoinEnabled','updateStaffRoles','updateModerationStaffRoles','updateCollaborativeModeration','createPortariaBypass','updatePortariaBypass','removePortariaBypass','updateVipRoles','updateBirthdayChannel','updatePortariaRoles','updatePortariaEnabled','updatePortariaEntry','updatePortariaApprovalWelcome','updatePortariaForm','updatePortariaResult','createPortariaFlow','publishPortariaFlow','updateBumpProcessing','updateBumpWarning','updateBumpIndividualReward','updateBumpMonthlyRanking','previewBulkRole','startBulkRole','previewRoleMigration','startRoleMigration','scanRecoveryRoles','applyRecoveryRole','getRoleToolOperation','listRoleToolOperations','cancelPendingRoleTool']);
     service.getManagedServers.and.returnValue(of(servers)); service.getResources.and.returnValue(of(resources)); service.getServerChannels.and.returnValue(of(serverChannels)); service.getBump.and.returnValue(of(bump)); service.getStaffRoles.and.returnValue(of(staff)); service.getModerationAccess.and.returnValue(of(moderationAccess)); service.getPortariaBypasses.and.returnValue(of({ portariaEnabled: true, bypasses: [] })); service.getVipRoles.and.returnValue(of({ roleIds: ['1'], roles: [resources.roles[0]] })); service.getPortaria.and.returnValue(of(portaria)); service.getAutoJoinRoles.and.returnValue(of(autoJoinRoles));
     service.addAutoJoinRole.and.returnValue(of(autoJoinRoles)); service.removeAutoJoinRole.and.returnValue(of(autoJoinRoles)); service.updateAutoJoinEnabled.and.returnValue(of(autoJoinRoles)); service.updateModerationStaffRoles.and.returnValue(of(moderationAccess)); service.updateCollaborativeModeration.and.returnValue(of(moderationAccess)); service.updatePortariaEntry.and.returnValue(of(portaria)); service.updatePortariaForm.and.returnValue(of(portaria)); service.updatePortariaResult.and.returnValue(of(portaria)); service.createPortariaFlow.and.returnValue(of(portaria));
     service.updateVipRoles.and.returnValue(of({ roleIds: ['1'], roles: [resources.roles[0]] }));
@@ -237,6 +237,38 @@ describe('ServidoresComponent', () => {
     component.portaria!.config.cooldownReprovacaoAtivo = true;
     component.portaria!.config.cooldownReprovacaoHoras = 48;
     expect(component.portariaDirty).toBeTrue();
+  });
+
+  it('saves the approval welcome through its own endpoint without touching entry rules', fakeAsync(() => {
+    const welcomeOff = { ...portaria.config, boasVindasAprovacaoAtiva: false, boasVindasAprovacaoCanalId: null, boasVindasAprovacaoMensagem: null };
+    service.getPortaria.and.returnValue(of({ ...portaria, config: welcomeOff }));
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'portaria' });
+    expect(fixture.nativeElement.querySelector('[data-testid="approval-welcome"]')).not.toBeNull();
+    component.portaria!.config.boasVindasAprovacaoAtiva = true;
+    fixture.detectChanges();
+    expect(component.approvalWelcomeInvalid).toBeTrue();
+    component.portaria!.config.boasVindasAprovacaoCanalId = '42';
+    component.portaria!.config.boasVindasAprovacaoMensagem = '  Bem-vindo(a), {membro}, ao {servidor}!  ';
+    fixture.detectChanges();
+    expect(component.approvalWelcomeInvalid).toBeFalse();
+    expect(component.portariaApprovalWelcomeDirty).toBeTrue();
+    expect(fixture.nativeElement.querySelector('[data-testid="approval-welcome-preview"]')?.textContent).toContain('Bem-vindo(a), @NovoMembro, ao');
+    const saved = { ...welcomeOff, boasVindasAprovacaoAtiva: true, boasVindasAprovacaoCanalId: '42', boasVindasAprovacaoMensagem: 'Bem-vindo(a), {membro}, ao {servidor}!' };
+    service.updatePortariaApprovalWelcome.and.returnValue(of({ ...portaria, config: saved }));
+
+    component.saveActiveSection();
+    flushMicrotasks();
+
+    expect(service.updatePortariaApprovalWelcome.calls.mostRecent().args[1]).toEqual({ enabled: true, channelId: '42', message: 'Bem-vindo(a), {membro}, ao {servidor}!' });
+    expect(service.updatePortariaEntry).not.toHaveBeenCalled();
+    expect(component.portariaApprovalWelcomeDirty).toBeFalse();
+  }));
+
+  it('hides the approval welcome while the API does not support it yet', () => {
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'portaria' });
+    expect(fixture.nativeElement.querySelector('[data-testid="approval-welcome"]')).toBeNull();
   });
 
   it('hides the rejection wait while the API does not support it yet', () => {

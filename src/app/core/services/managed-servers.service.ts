@@ -110,6 +110,7 @@ export interface PortariaConfig {
   idadeMinimaEntradaServidorAtiva: boolean; idadeMinimaEntradaServidorAnos: number;
   /** Wait after a staff rejection before a new form (optional while the API rolls out). */
   cooldownReprovacaoAtivo?: boolean; cooldownReprovacaoHoras?: number;
+  boasVindasAprovacaoAtiva?: boolean; boasVindasAprovacaoCanalId?: string | null; boasVindasAprovacaoMensagem?: string | null;
 }
 /** Web controls ONLY configuration; ticket operations and forms remain in Discord. */
 export interface TemporaryRoleGrant {
@@ -649,6 +650,10 @@ export class ManagedServersService {
   updatePortariaEntry(guildId: string, config: PortariaConfig, flowId?: number): Observable<PortariaState> {
     const suffix = flowId == null ? 'portaria/entry' : `portaria/entry?flowId=${flowId}`;
     return this.http.patch<PortariaState>(this.guildUrl(guildId, suffix), config);
+  }
+  updatePortariaApprovalWelcome(guildId: string, request: { enabled: boolean; channelId: string | null; message: string | null }, flowId?: number): Observable<PortariaState> {
+    const suffix = flowId == null ? 'portaria/approval-welcome' : `portaria/approval-welcome?flowId=${flowId}`;
+    return this.http.put<PortariaState>(this.guildUrl(guildId, suffix), request);
   }
   updatePortariaForm(guildId: string, flowId: number, formularioPortariaAtivo: boolean, questions: PortariaQuestion[]): Observable<PortariaState> {
     return this.http.patch<PortariaState>(this.guildUrl(guildId, `portaria/flows/${flowId}/form`), { formularioPortariaAtivo, questions });
