@@ -1,0 +1,197 @@
+@if (!form) {
+  <article class="card">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="eyebrow">Escolha dos membros</p>
+        <h3>Painéis de cargos</h3>
+        <p class="help">Mensagens com botões ou um menu onde cada pessoa escolhe os próprios cargos, como pronomes, cores ou avisos.</p>
+      </div>
+      @if (panels.length) {
+        <button type="button" class="primary-button" [disabled]="loading" (click)="newPanel()">+ Novo painel</button>
+      }
+    </div>
+    @if (!canManageRoles) {
+      <p class="error-message mt-3">O Coddy precisa da permissão Gerenciar Cargos para os painéis funcionarem.</p>
+    }
+    @if (message) { <p class="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ message }}</p> }
+  </article>
+
+  @if (loading) {
+    <p class="help" role="status">Carregando painéis…</p>
+  } @else if (loadError) {
+    <article class="card" role="alert">
+      <p>{{ loadError }}</p>
+      <button type="button" class="secondary-button mt-3" (click)="load()">Tentar de novo</button>
+    </article>
+  } @else if (!panels.length) {
+    <article class="card text-center" data-testid="role-panels-empty">
+      <div class="text-4xl" aria-hidden="true">🏷️</div>
+      <h3 class="mt-2">Nenhum painel ainda</h3>
+      <p class="help mx-auto max-w-md">Crie o primeiro: escolha o canal, os cargos e se a pessoa pode ter vários ou só um.</p>
+      <button type="button" class="primary-button mt-4" (click)="newPanel()">Criar painel</button>
+    </article>
+  } @else {
+    @for (panel of panels; track panel.id) {
+      <article class="card" data-testid="role-panel-card">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="truncate">{{ panel.title }}</h3>
+            <p class="help !mt-1">
+              {{ channelName(panel.channelId) }} · {{ panel.style === 'BUTTONS' ? 'Botões' : 'Menu' }} · {{ choiceText(panel) }}
+              @if (requirementText(panel); as requirement) { · 🔒 {{ requirement }} }
+            </p>
+          </div>
+          @switch (panel.status) {
+            @case ('PUBLISHED') { <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Publicado</span> }
+            @case ('PENDING') { <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">Publicando…</span> }
+            @case ('FAILED') { <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700">Não publicado</span> }
+          }
+        </div>
+        <ul class="mt-3 flex flex-wrap gap-2" aria-label="Cargos do painel">
+          @for (option of panel.options; track option.roleId) {
+            <li class="rounded-full border border-gray-200 px-3 py-1 text-sm">@if (option.emoji) { <span class="mr-1">{{ option.emoji.startsWith('<') ? '🙂' : option.emoji }}</span> }{{ option.label }}</li>
+          }
+        </ul>
+        @if (panel.status === 'FAILED') {
+          <p class="error-message mt-3">{{ sentence(panel.lastError || 'O Coddy não conseguiu publicar') }} Ele tenta de novo sozinho; você também pode pedir agora.</p>
+        }
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button type="button" class="secondary-button" (click)="edit(panel)">Editar</button>
+          @if (panel.status !== 'PENDING') {
+            <button type="button" class="secondary-button" (click)="republish(panel)">{{ panel.status === 'FAILED' ? 'Tentar publicar de novo' : 'Publicar de novo' }}</button>
+          }
+          <button type="button" class="px-2 text-sm font-bold text-red-700 hover:underline" (click)="remove(panel)">Remover</button>
+        </div>
+      </article>
+    }
+  }
+} @else {
+  <article class="card" data-testid="role-panel-editor">
+    <p class="eyebrow">{{ form.id == null ? 'Novo painel' : 'Editar painel' }}</p>
+    <h3>{{ form.title || 'Painel de cargos' }}</h3>
+
+    <div class="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="grid gap-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label><span class="field-label">Título</span>
+            <input class="field-control" name="title" maxlength="100" [(ngModel)]="form.title" placeholder="Escolha seus pronomes" /></label>
+          <label><span class="field-label">Canal</span>
+            <select class="field-control" name="channelId" [(ngModel)]="form.channelId" [disabled]="form.published">
+              <option value="">Escolha um canal</option>
+              @for (channel of textChannels; track channel.id) { <option [value]="channel.id">#{{ channel.name }}</option> }
+            </select>
+            @if (form.published) { <span class="help block !mt-1">Para mudar o canal, remova este painel e crie outro.</span> }
+          </label>
+        </div>
+        <label><span class="field-label">Descrição <span class="font-normal text-gray-400">(opcional)</span></span>
+          <textarea class="field-control" name="description" rows="2" maxlength="1000" [(ngModel)]="form.description"></textarea></label>
+
+        <fieldset class="grid gap-3 sm:grid-cols-2">
+          <legend class="field-label">Formato</legend>
+          <label class="flex cursor-pointer gap-3 rounded-2xl border p-3" [class.border-braPurple]="form.style === 'BUTTONS'">
+            <input type="radio" name="style" value="BUTTONS" class="mt-1 accent-braPurple" [(ngModel)]="form.style" />
+            <span><strong class="text-sm">Botões</strong><span class="help block !mt-0">Um clique dá ou tira o cargo. Bom para poucas opções.</span></span>
+          </label>
+          <label class="flex cursor-pointer gap-3 rounded-2xl border p-3" [class.border-braPurple]="form.style === 'SELECT'">
+            <input type="radio" name="style" value="SELECT" class="mt-1 accent-braPurple" [(ngModel)]="form.style" />
+            <span><strong class="text-sm">Menu</strong><span class="help block !mt-0">Uma lista com descrição em cada opção. Bom para muitas.</span></span>
+          </label>
+        </fieldset>
+
+        <fieldset class="grid gap-2">
+          <legend class="field-label">Quantos cargos cada pessoa pode ter deste painel</legend>
+          <div class="flex flex-wrap items-center gap-4 text-sm">
+            <label class="flex items-center gap-2"><input type="radio" name="choice" value="many" class="accent-braPurple" [(ngModel)]="form.choice" /> Quantos quiser</label>
+            <label class="flex items-center gap-2"><input type="radio" name="choice" value="one" class="accent-braPurple" [(ngModel)]="form.choice" /> Só um (escolher outro troca)</label>
+            <label class="flex items-center gap-2"><input type="radio" name="choice" value="limit" class="accent-braPurple" [(ngModel)]="form.choice" /> Até</label>
+            @if (form.choice === 'limit') {
+              <input class="field-control !w-24" name="limit" type="number" min="1" [max]="form.options.length || 1" aria-label="Limite de cargos" [(ngModel)]="form.limit" />
+            }
+          </div>
+        </fieldset>
+
+        <div class="grid gap-2">
+          <span class="field-label">Cargos ({{ form.options.length }} de 25)</span>
+          @for (option of form.options; track option.roleId; let i = $index) {
+            <div class="grid gap-2 rounded-2xl border border-gray-100 p-3 sm:grid-cols-[minmax(0,1fr)_120px_auto]" data-testid="role-panel-option">
+              <div class="grid gap-2">
+                <span class="text-xs font-bold text-gray-500">{{ roleName(option.roleId) }}</span>
+                <input class="field-control" [name]="'label' + i" maxlength="80" aria-label="Nome no painel" [(ngModel)]="option.label" />
+                @if (form.style === 'SELECT') {
+                  <input class="field-control" [name]="'description' + i" maxlength="100" placeholder="Descrição (opcional)" aria-label="Descrição da opção" [(ngModel)]="option.description" />
+                }
+              </div>
+              <input class="field-control self-end" [name]="'emoji' + i" maxlength="64" placeholder="Emoji" aria-label="Emoji" [(ngModel)]="option.emoji" />
+              <div class="flex items-end gap-1">
+                <button type="button" class="secondary-button !px-3" [disabled]="i === 0" (click)="move(i, -1)" aria-label="Subir">↑</button>
+                <button type="button" class="secondary-button !px-3" [disabled]="i === form.options.length - 1" (click)="move(i, 1)" aria-label="Descer">↓</button>
+                <button type="button" class="px-2 text-sm font-bold text-red-700 hover:underline" (click)="removeOption(i)">Tirar</button>
+              </div>
+            </div>
+          }
+          @if (form.options.length < 25) {
+            <div class="flex flex-wrap gap-2">
+              <select class="field-control flex-1" name="addRoleId" aria-label="Cargo para adicionar" [(ngModel)]="addRoleId">
+                <option value="">Escolha um cargo para adicionar</option>
+                @for (role of addableRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }
+              </select>
+              <button type="button" class="secondary-button" [disabled]="!addRoleId" (click)="addOption()">Adicionar</button>
+            </div>
+          }
+          <p class="help !mt-0">Use cargos só deste painel: quem desmarca perde o cargo. Cargos da Portaria, automáticos, da loja, de nível ou da staff não são aceitos.</p>
+        </div>
+
+        <fieldset class="grid gap-3 rounded-2xl border border-gray-100 p-4">
+          <legend class="px-1 text-sm font-bold">Quem pode usar <span class="font-normal text-gray-400">(opcional)</span></legend>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-2">
+              <label class="flex items-center gap-2 text-sm font-bold">
+                <input type="checkbox" name="requireRole" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.requireRole" /> Exigir um cargo
+              </label>
+              @if (form.requireRole) {
+                <select class="field-control" name="requiredRoleId" aria-label="Cargo exigido" [(ngModel)]="form.requiredRoleId">
+                  <option value="">Escolha um cargo</option>
+                  @for (role of requirementRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }
+                </select>
+              }
+            </div>
+            <div class="grid gap-2">
+              <label class="flex items-center gap-2 text-sm font-bold">
+                <input type="checkbox" name="requireLevel" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.requireLevel" /> Exigir nível mínimo
+              </label>
+              @if (form.requireLevel) {
+                <input class="field-control" name="requiredMinLevel" type="number" min="1" max="1000" aria-label="Nível mínimo" [(ngModel)]="form.requiredMinLevel" />
+              }
+            </div>
+          </div>
+        </fieldset>
+      </div>
+
+      <aside aria-label="Prévia no Discord">
+        <p class="field-label">Prévia</p>
+        <div class="rounded-2xl bg-[#313338] p-4 text-sm text-gray-100" data-testid="role-panel-preview">
+          <div class="border-l-4 border-braPurple pl-3">
+            <p class="font-bold text-white">{{ form.title || 'Título do painel' }}</p>
+            @if (form.description) { <p class="mt-1 whitespace-pre-line text-gray-300">{{ form.description }}</p> }
+            <p class="mt-2 text-gray-300">{{ choiceText({ maxChoices: form.choice === 'one' ? 1 : form.choice === 'limit' ? form.limit : null, options: form.options }) }}.</p>
+          </div>
+          @if (form.style === 'BUTTONS') {
+            <div class="mt-3 flex flex-wrap gap-2">
+              @for (option of form.options; track option.roleId) {
+                <span class="rounded bg-[#4e5058] px-3 py-1.5 font-medium">@if (option.emoji && !option.emoji.startsWith('<')) { {{ option.emoji }} }{{ option.label || roleName(option.roleId) }}</span>
+              } @empty { <span class="text-gray-400">Os botões aparecem aqui.</span> }
+            </div>
+          } @else {
+            <div class="mt-3 rounded bg-[#1e1f22] px-3 py-2 text-gray-400">Escolha seus cargos ▾</div>
+          }
+        </div>
+      </aside>
+    </div>
+
+    @if (formError) { <p class="error-message mt-4" role="alert">{{ formError }}</p> }
+    <div class="mt-5 flex flex-wrap justify-end gap-3">
+      <button type="button" class="secondary-button" [disabled]="saving" (click)="cancel()">Cancelar</button>
+      <button type="button" class="primary-button" [disabled]="saving" (click)="save()">{{ saving ? 'Salvando…' : form.id == null ? 'Criar e publicar' : 'Salvar e atualizar' }}</button>
+    </div>
+  </article>
+}

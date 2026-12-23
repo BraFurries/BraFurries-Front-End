@@ -12,6 +12,12 @@ import { RoleSelectionComponent } from './role-selection.component';
 import { CODDY_SERVER_LAYOUT, CoddyServerLayout } from './coddy-server-routes';
 import { ServidoresComponent } from './servidores.component';
 
+@Component({ selector: 'app-role-panels-panel', template: '', standalone: false })
+class MockRolePanelsPanelComponent {
+  @Input() guildId = '';
+  @Input() resources: unknown;
+}
+
 @Component({ selector: 'app-temporary-roles-panel', standalone: false, template: '' })
 class MockTemporaryRolesPanelComponent {
   @Input() guildId = '';
@@ -206,7 +212,7 @@ describe('ServidoresComponent', () => {
     service.publishPortariaFlow.and.returnValue(of({ flowId: 1, channelId: '888888888888888888', messageId: '123456789012345678', created: true, reused: false, updated: false }));
     service.listRoleToolOperations.and.returnValue(of([]));
     service.getLogs.and.returnValue(of(logs)); service.updateLog.and.returnValue(of(logs)); service.testLog.and.returnValue(of(void 0));
-    await TestBed.configureTestingModule({ declarations: [ServidoresComponent, MockTemporaryRolesPanelComponent, UnsavedChangesDialogComponent, RoleSelectionComponent, MockPortariaClarificationSettingsComponent, MockXpLevelingPanelComponent, MockAiConfigurationPanelComponent, MockVipConfigurationPanelComponent, MockBackupManagementPanelComponent, MockThemeManagementPanelComponent], imports: [FormsModule], providers: [provideRouter([]), { provide: CODDY_SERVER_LAYOUT, useFactory: () => layoutUnderTest }, { provide: ActivatedRoute, useValue: route }, { provide: ManagedServersService, useValue: service }, { provide: CommunityContextService, useValue: communityContext }, { provide: PartnerDiscordService, useValue: { getSettings: () => throwError(() => new Error('not a partner manager')) } }] }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [ServidoresComponent, MockTemporaryRolesPanelComponent, MockRolePanelsPanelComponent, UnsavedChangesDialogComponent, RoleSelectionComponent, MockPortariaClarificationSettingsComponent, MockXpLevelingPanelComponent, MockAiConfigurationPanelComponent, MockVipConfigurationPanelComponent, MockBackupManagementPanelComponent, MockThemeManagementPanelComponent], imports: [FormsModule], providers: [provideRouter([]), { provide: CODDY_SERVER_LAYOUT, useFactory: () => layoutUnderTest }, { provide: ActivatedRoute, useValue: route }, { provide: ManagedServersService, useValue: service }, { provide: CommunityContextService, useValue: communityContext }, { provide: PartnerDiscordService, useValue: { getSettings: () => throwError(() => new Error('not a partner manager')) } }] }).compileComponents();
     router = TestBed.inject(Router);
   });
   function create(): void { fixture = TestBed.createComponent(ServidoresComponent); component = fixture.componentInstance; fixture.detectChanges(); }
@@ -1059,7 +1065,9 @@ describe('ServidoresComponent', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const temporary = root.querySelector('#role-panel-temporarios') as HTMLElement;
-    expect(Array.from(root.querySelectorAll('[id^="role-tab-"]')).map(tab => tab.textContent?.trim())).toEqual(['Entrada', 'Temporários', 'Em massa']);
+    expect(Array.from(root.querySelectorAll('[id^="role-tab-"]')).map(tab => tab.textContent?.trim())).toEqual(['Entrada', 'Temporários', 'Painéis', 'Em massa']);
+    expect((root.querySelector('#role-panel-paineis') as HTMLElement).hidden).toBeTrue();
+    expect(root.querySelector('#role-panel-paineis app-role-panels-panel')).not.toBeNull();
     expect(root.querySelector('#role-panel-entrada')).not.toBeNull();
     expect(temporary.hidden).toBeTrue();
 
@@ -1342,7 +1350,7 @@ describe('ServidoresComponent', () => {
 
   it('keeps staff roles out of Cargos and exposes Moderação & Acesso as its own route', () => {
     create();
-    expect(component.rolePanes.map(pane => pane.id)).toEqual(['entrada', 'temporarios', 'massa']);
+    expect(component.rolePanes.map(pane => pane.id)).toEqual(['entrada', 'temporarios', 'paineis', 'massa']);
     expect(component.sections.find(section => section.label === 'Moderação & Acesso')?.id).toBe('moderation-access');
   });
   it('saves only the submitted birthday channel value', () => {

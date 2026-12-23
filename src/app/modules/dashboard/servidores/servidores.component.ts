@@ -13,7 +13,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 type BumpCard = 'processing' | 'warning' | 'individual' | 'monthly';
 interface ServerSectionLink { id: ServerSection; label: string; icon: string; status?: 'coming-soon'; group?: string; }
 interface ServerSectionGroup { label: string | null; sections: ServerSectionLink[]; }
-type RolePane = 'entrada' | 'temporarios' | 'massa';
+type RolePane = 'entrada' | 'temporarios' | 'paineis' | 'massa';
 type ToolTab = 'private-area' | 'channel-permissions' | 'bulk-roles' | 'role-migrate' | 'recovery';
 interface ToolTabLink { id: ToolTab; label: string; icon: string; }
 interface LogDraft { enabled: boolean; targetId: string | null; saving: boolean; testing: boolean; error: string; }
@@ -86,6 +86,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   readonly rolePanes: ReadonlyArray<{ id: RolePane; label: string }> = [
     { id: 'entrada', label: 'Entrada' },
     { id: 'temporarios', label: 'Temporários' },
+    { id: 'paineis', label: 'Painéis' },
     { id: 'massa', label: 'Em massa' }
   ];
   rolePane: RolePane = 'entrada';
