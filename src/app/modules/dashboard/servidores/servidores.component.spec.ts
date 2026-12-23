@@ -12,6 +12,13 @@ import { RoleSelectionComponent } from './role-selection.component';
 import { CODDY_SERVER_LAYOUT, CoddyServerLayout } from './coddy-server-routes';
 import { ServidoresComponent } from './servidores.component';
 
+@Component({ selector: 'app-temporary-roles-panel', standalone: false, template: '' })
+class MockTemporaryRolesPanelComponent {
+  @Input() guildId = '';
+  @Input() roles: unknown[] = [];
+  @Input() canManageRoles = false;
+}
+
 @Component({
   selector: 'app-portaria-clarification-settings',
   standalone: false,
@@ -199,7 +206,7 @@ describe('ServidoresComponent', () => {
     service.publishPortariaFlow.and.returnValue(of({ flowId: 1, channelId: '888888888888888888', messageId: '123456789012345678', created: true, reused: false, updated: false }));
     service.listRoleToolOperations.and.returnValue(of([]));
     service.getLogs.and.returnValue(of(logs)); service.updateLog.and.returnValue(of(logs)); service.testLog.and.returnValue(of(void 0));
-    await TestBed.configureTestingModule({ declarations: [ServidoresComponent, UnsavedChangesDialogComponent, RoleSelectionComponent, MockPortariaClarificationSettingsComponent, MockXpLevelingPanelComponent, MockAiConfigurationPanelComponent, MockVipConfigurationPanelComponent, MockBackupManagementPanelComponent, MockThemeManagementPanelComponent], imports: [FormsModule], providers: [provideRouter([]), { provide: CODDY_SERVER_LAYOUT, useFactory: () => layoutUnderTest }, { provide: ActivatedRoute, useValue: route }, { provide: ManagedServersService, useValue: service }, { provide: CommunityContextService, useValue: communityContext }, { provide: PartnerDiscordService, useValue: { getSettings: () => throwError(() => new Error('not a partner manager')) } }] }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [ServidoresComponent, MockTemporaryRolesPanelComponent, UnsavedChangesDialogComponent, RoleSelectionComponent, MockPortariaClarificationSettingsComponent, MockXpLevelingPanelComponent, MockAiConfigurationPanelComponent, MockVipConfigurationPanelComponent, MockBackupManagementPanelComponent, MockThemeManagementPanelComponent], imports: [FormsModule], providers: [provideRouter([]), { provide: CODDY_SERVER_LAYOUT, useFactory: () => layoutUnderTest }, { provide: ActivatedRoute, useValue: route }, { provide: ManagedServersService, useValue: service }, { provide: CommunityContextService, useValue: communityContext }, { provide: PartnerDiscordService, useValue: { getSettings: () => throwError(() => new Error('not a partner manager')) } }] }).compileComponents();
     router = TestBed.inject(Router);
   });
   function create(): void { fixture = TestBed.createComponent(ServidoresComponent); component = fixture.componentInstance; fixture.detectChanges(); }
@@ -347,7 +354,7 @@ describe('ServidoresComponent', () => {
     const priorityOrder: Array<(typeof component.sections)[number]['id']> = [
       'overview',
       'moderation-access', 'portaria', 'logs', 'backups',
-      'cargos-automaticos', 'leveling', 'vip', 'economy', 'raffles', 'forms', 'cargos-temporarios',
+      'cargos', 'leveling', 'vip', 'economy', 'raffles', 'forms',
       'bump', 'ai', 'partners',
       'tools', 'webhooks', 'automations', 'themes', 'channels',
       'tickets',
@@ -1045,28 +1052,58 @@ describe('ServidoresComponent', () => {
     expect(component.operationModal?.message).toBe('Mensagem de acesso publicada com sucesso.');
   });
 
-  it('groups role tools into one expandable Cargos tab with all three actions', () => {
+  it('unifies entry, temporary and bulk role tools as tabs of Cargos', () => {
     create();
-    setRoute({ guildId: resources.guildId, section: 'tools' });
+    setRoute({ guildId: resources.guildId, section: 'cargos' });
+    component.autoJoinRoles = autoJoinRoles;
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
-    const button = root.querySelector('#coddy-role-tool-dropdown') as HTMLButtonElement;
-    expect(button).toBeTruthy();
-    expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(root.querySelector('#coddy-tool-tab-role-migrate')).toBeNull();
-    button.click();
+    const temporary = root.querySelector('#role-panel-temporarios') as HTMLElement;
+    expect(Array.from(root.querySelectorAll('[id^="role-tab-"]')).map(tab => tab.textContent?.trim())).toEqual(['Entrada', 'Temporários', 'Em massa']);
+    expect(root.querySelector('#role-panel-entrada')).not.toBeNull();
+    expect(temporary.hidden).toBeTrue();
+
+    (root.querySelector('#role-tab-temporarios') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(button.getAttribute('aria-expanded')).toBe('true');
-    const options = root.querySelector('#coddy-role-tool-options') as HTMLElement;
-    expect(options.textContent).toContain('Adicionar a todos');
-    expect(options.textContent).toContain('Migrar membros');
-    expect(options.textContent).toContain('Recuperar estado');
-    const migrationTab = root.querySelector('#coddy-tool-tab-role-migrate') as HTMLButtonElement;
-    migrationTab.click();
+    expect(temporary.hidden).toBeFalse();
+    expect(root.querySelector('#role-panel-entrada')).toBeNull();
+
+    (root.querySelector('#role-tab-massa') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(component.activeToolTab).toBe('role-migrate');
-    expect(component.roleToolsDropdownOpen).toBeFalse();
+    expect(root.querySelector('#coddy-tool-panel-bulk-roles')).not.toBeNull();
+    (root.querySelector('#coddy-tool-tab-role-migrate') as HTMLButtonElement).click();
+    fixture.detectChanges();
     expect(root.querySelector('#coddy-tool-panel-role-migrate')).not.toBeNull();
+    expect(root.querySelector('#coddy-tool-tab-recovery')).toBeNull();
+  });
+
+  it('keeps old role links working and opens the matching tab', () => {
+    create();
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+    for (const [legacy, pane] of [['cargos-temporarios', 'temporarios'], ['cargos-automaticos', 'entrada']]) {
+      setRoute({ guildId: resources.guildId, section: 'overview' });
+      setRoute({ guildId: resources.guildId, section: legacy });
+      expect(navigate).toHaveBeenCalledWith(['/painel/comunidades', 10, 'coddy', resources.guildId, 'cargos'], { replaceUrl: true });
+      setRoute({ guildId: resources.guildId, section: 'cargos' });
+      expect(component.rolePane as string).toBe(pane);
+    }
+  });
+
+  it('separates recovery history from bulk history but always shows a running operation', () => {
+    create();
+    setRoute({ guildId: resources.guildId, section: 'cargos' });
+    const bulk = { id: 1, type: 'BULK_ADD', status: 'SUCCEEDED' } as RoleToolOperation;
+    const scan = { id: 2, type: 'RECOVERY_SCAN', status: 'READY' } as RoleToolOperation;
+    component.roleToolHistory = [bulk, scan];
+    component.roleToolOperation = scan;
+    expect(component.visibleRoleToolHistory).toEqual([bulk]);
+    expect(component.visibleRoleToolOperation).toBeNull();
+    component.roleToolOperation = { ...scan, status: 'RUNNING' };
+    expect(component.visibleRoleToolOperation?.id).toBe(2);
+
+    setRoute({ guildId: resources.guildId, section: 'tools' });
+    component.selectToolTab('recovery');
+    expect(component.visibleRoleToolHistory.every(item => item.type === 'RECOVERY_SCAN')).toBeTrue();
   });
 
   it('requires reviewed migration preview and confirmation before moving members', () => {
@@ -1088,7 +1125,8 @@ describe('ServidoresComponent', () => {
     service.previewRoleMigration.and.returnValue(of(preview));
     service.startRoleMigration.and.returnValue(of(done));
     create();
-    setRoute({ guildId: resources.guildId, section: 'tools' });
+    setRoute({ guildId: resources.guildId, section: 'cargos' });
+    component.selectRolePane('massa');
     component.selectToolTab('role-migrate');
     component.migrationSourceRoleId = preview.sourceRoleId;
     component.migrationTargetRoleId = preview.sourceRoleId;
@@ -1114,8 +1152,8 @@ describe('ServidoresComponent', () => {
   it('offers permission copying only under Ferramentas and requires explicit preview and confirmation', () => {
     create();
     setRoute({ guildId: resources.guildId, section: 'tools' });
-    expect(component.toolTabs.map(tab => tab.id)).toEqual(['private-area', 'channel-permissions']);
-    expect(component.roleToolTabs.map(tab => tab.id)).toEqual(['bulk-roles', 'role-migrate', 'recovery']);
+    expect(component.toolTabs.map(tab => tab.id)).toEqual(['private-area', 'channel-permissions', 'recovery']);
+    expect(component.roleToolTabs.map(tab => tab.id)).toEqual(['bulk-roles', 'role-migrate']);
     component.selectToolTab('channel-permissions');
     fixture.detectChanges();
 
@@ -1233,8 +1271,8 @@ describe('ServidoresComponent', () => {
     create();
     expect(component.sections.some(section => section.id === 'tools' && section.label === 'Ferramentas')).toBeTrue();
     expect(component.sections.some(section => section.id === ('private-area' as any))).toBeFalse();
-    expect(component.toolTabs.map(tab => tab.id)).toEqual(['private-area', 'channel-permissions']);
-    expect(component.roleToolTabs.map(tab => tab.id)).toEqual(['bulk-roles', 'role-migrate', 'recovery']);
+    expect(component.toolTabs.map(tab => tab.id)).toEqual(['private-area', 'channel-permissions', 'recovery']);
+    expect(component.roleToolTabs.map(tab => tab.id)).toEqual(['bulk-roles', 'role-migrate']);
 
     setRoute({ guildId: resources.guildId, section: 'tools' });
     expect(component.activeSection).toBe('tools');
@@ -1302,9 +1340,9 @@ describe('ServidoresComponent', () => {
     );
   });
 
-  it('removes the Cargos tab and exposes Moderação & Acesso as its own route', () => {
+  it('keeps staff roles out of Cargos and exposes Moderação & Acesso as its own route', () => {
     create();
-    expect(component.sections.find(section => section.label === 'Cargos')).toBeUndefined();
+    expect(component.rolePanes.map(pane => pane.id)).toEqual(['entrada', 'temporarios', 'massa']);
     expect(component.sections.find(section => section.label === 'Moderação & Acesso')?.id).toBe('moderation-access');
   });
   it('saves only the submitted birthday channel value', () => {
@@ -1641,7 +1679,7 @@ describe('ServidoresComponent', () => {
   });
   it('blocks deactivation but permits repair activation while Portaria depends on Visitante', () => {
     create();
-    component.activeSection = 'cargos-automaticos'; component.autoJoinRoles = autoJoinRoles;
+    component.activeSection = 'cargos'; component.autoJoinRoles = autoJoinRoles;
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector('.secondary-button') as HTMLButtonElement;
     expect(button.textContent).toContain('Desativar'); expect(button.disabled).toBeTrue();
@@ -1650,7 +1688,7 @@ describe('ServidoresComponent', () => {
   });
   it('refreshes automatic roles when entering their section and ignores an old guild response', () => {
     const delayed = new Subject<AutoJoinRolesState>(); service.getAutoJoinRoles.and.returnValue(delayed); create();
-    setRoute({ guildId: '1480343896461545606', section: 'cargos-automaticos' });
+    setRoute({ guildId: '1480343896461545606', section: 'cargos' });
     expect(service.getAutoJoinRoles).toHaveBeenCalledWith('1480343896461545606');
     setRoute({ guildId: '20', section: 'overview' });
     delayed.next({ ...autoJoinRoles, portariaVisitorRoleId: '456' });
@@ -1905,7 +1943,8 @@ describe('ServidoresComponent', () => {
     };
     service.startBulkRole.and.returnValue(of(completed));
     create();
-    setRoute({ guildId: resources.guildId, section: 'tools' });
+    setRoute({ guildId: resources.guildId, section: 'cargos' });
+    component.selectRolePane('massa');
     component.selectToolTab('bulk-roles');
     component.bulkRoleId = '1';
     component.previewBulkRole();

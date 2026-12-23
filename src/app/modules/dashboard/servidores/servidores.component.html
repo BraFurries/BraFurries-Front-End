@@ -221,7 +221,7 @@
           </section>
           <section class="overview-section"><p class="eyebrow">Configurações do Coddy</p><div class="overview-cards">
             <button type="button" class="overview-card" (click)="requestOverviewSection('portaria')"><strong>🚪 Portaria</strong><span>{{ portaria.ambiguous ? 'Atenção · múltiplas Portarias encontradas' : portaria.configured ? 'Configurada' : 'Não configurada' }}</span></button>
-            <button type="button" class="overview-card" (click)="requestOverviewSection('cargos-automaticos')"><strong>⚙️ Cargos automáticos</strong><span>{{ autoJoinRoles?.enabled ? 'Ativados' : 'Desativados' }} · {{ autoJoinRoles?.roles?.length ?? 0 }} cargos configurados@if (autoJoinRoles?.warnings?.length) { · Atenção }</span></button>
+            <button type="button" class="overview-card" (click)="requestOverviewSection('cargos')"><strong>🏷️ Cargos</strong><span>Automáticos {{ autoJoinRoles?.enabled ? 'ativados' : 'desativados' }} · {{ autoJoinRoles?.roles?.length ?? 0 }} na entrada@if (autoJoinRoles?.warnings?.length) { · Atenção }</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('logs')"><strong>📜 Logs</strong><span>@if (logsError) { Não foi possível verificar } @else if (logs) { {{ activeLogsCount }} de {{ logs.logs.length }} ativos@if (logsHaveProblems) { · Atenção } } @else { Verificando… }</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('moderation-access')"><strong>🛡️ Moderação & Acesso</strong><span>{{ staff.roleIds.length }} cargos da staff · moderação colaborativa</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('backups')"><strong>💾 Backups</strong><span>Snapshots estruturais, retenção e restore com preflight</span></button>
@@ -319,28 +319,176 @@
               </div>
             </article>
           </section>
-        } @else if (activeSection === "cargos-automaticos" && autoJoinRoles) {
-          <section class="space-y-5">
-            <article class="card">
-              <p class="eyebrow">Configuração do Coddy</p>
-              <h3>Cargos automáticos</h3>
-              <p class="help">Estes cargos são adicionados automaticamente aos novos membros quando eles entram no servidor.</p>
-              <div class="mt-4 flex flex-wrap items-center gap-3">
-                <strong>Atribuição automática: {{ autoJoinRoles.enabled ? 'Ativada' : 'Desativada' }}</strong>
-                <button type="button" class="secondary-button" [disabled]="mutationInFlight || (autoJoinRoles.enabled && !!autoJoinRoles.portariaVisitorRoleId)" (click)="updateAutomaticEnabled(!autoJoinRoles.enabled)">
-                  {{ autoJoinRoles.enabled ? 'Desativar' : 'Ativar' }}
-                </button>
-              </div>
-              @if (autoJoinRoles.enabled && autoJoinRoles.portariaVisitorRoleId) { <p class="warning mt-3">Não é possível desativar enquanto o cargo Visitante estiver sendo usado pela Portaria.</p> }
-            </article>
-            @for (warning of autoJoinRoles.warnings; track warning.code) {
-              <article class="card warning-card"><h3>Configuração da Portaria incompleta</h3><p class="help">{{ warning.message }}</p>
-                @if (warning.code === 'PORTARIA_VISITOR_NOT_AUTO_JOIN' && autoJoinRoles.portariaVisitorRoleId) { <button type="button" class="primary-button mt-3" [disabled]="mutationInFlight" (click)="repairPortariaVisitorAutoJoin()">{{ portariaVisitorAlreadyAutoJoined ? 'Ativar atribuição automática' : 'Adicionar e ativar' }}</button> }
-              </article>
+        } @else if (activeSection === "cargos") {
+          <nav class="my-5 flex flex-wrap gap-2 border-b border-gray-200 pb-3" role="tablist" aria-label="Seções de Cargos">
+            @for (pane of rolePanes; track pane.id) {
+              <button type="button" role="tab" [id]="'role-tab-' + pane.id"
+                [attr.aria-selected]="rolePane === pane.id" [attr.aria-controls]="'role-panel-' + pane.id"
+                [ngClass]="rolePane === pane.id ? 'border-purple-300 bg-purple-50 text-braPurple' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
+                class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-braPurple"
+                (click)="selectRolePane(pane.id)">{{ pane.label }}</button>
             }
-            <article class="card"><h3>Adicionar cargo automático</h3><div class="flex flex-wrap gap-3 mt-3"><select class="field-control flex-1" [(ngModel)]="autoJoinRoleId"><option value="">Selecione um cargo</option>@for (role of availableAutoJoinRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }</select><button type="button" class="primary-button" [disabled]="mutationInFlight || !autoJoinRoleId" (click)="addAutomaticRole()">+ Adicionar</button></div></article>
-            <article class="card"><h3>Cargos configurados</h3><div class="space-y-3 mt-4">@for (role of autoJoinRoles.roles; track role.id) { <div class="rounded-xl border border-gray-200 p-4 flex flex-wrap items-center gap-3"><div class="flex-1"><strong>{{ role.missing ? 'Cargo removido do Discord' : role.name }}</strong><p class="help">@if (role.missing) { ID: {{ role.id }} } @else if (role.protectedRole) { Protegido pela Portaria. Este cargo é necessário para o fluxo de entrada. } @else { Adicionado automaticamente quando alguém entra. }</p></div>@if (role.protectedRole) { <span class="warning">🔒 Protegido pela Portaria</span> } @else { <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="removeAutomaticRole(role.id)">Remover da entrada</button> }</div> } @empty { <p class="help">Nenhum cargo automático configurado.</p> }</div></article>
-          </section>
+          </nav>
+          @if (rolePane === 'entrada' && autoJoinRoles) {
+            <div role="tabpanel" id="role-panel-entrada" aria-labelledby="role-tab-entrada" class="space-y-5">
+              <article class="card">
+                <p class="eyebrow">Configuração do Coddy</p>
+                <h3>Cargos automáticos</h3>
+                <p class="help">Estes cargos são adicionados automaticamente aos novos membros quando eles entram no servidor.</p>
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                  <strong>Atribuição automática: {{ autoJoinRoles.enabled ? 'Ativada' : 'Desativada' }}</strong>
+                  <button type="button" class="secondary-button" [disabled]="mutationInFlight || (autoJoinRoles.enabled && !!autoJoinRoles.portariaVisitorRoleId)" (click)="updateAutomaticEnabled(!autoJoinRoles.enabled)">
+                    {{ autoJoinRoles.enabled ? 'Desativar' : 'Ativar' }}
+                  </button>
+                </div>
+                @if (autoJoinRoles.enabled && autoJoinRoles.portariaVisitorRoleId) { <p class="warning mt-3">Não é possível desativar enquanto o cargo Visitante estiver sendo usado pela Portaria.</p> }
+              </article>
+              @for (warning of autoJoinRoles.warnings; track warning.code) {
+                <article class="card warning-card"><h3>Configuração da Portaria incompleta</h3><p class="help">{{ warning.message }}</p>
+                  @if (warning.code === 'PORTARIA_VISITOR_NOT_AUTO_JOIN' && autoJoinRoles.portariaVisitorRoleId) { <button type="button" class="primary-button mt-3" [disabled]="mutationInFlight" (click)="repairPortariaVisitorAutoJoin()">{{ portariaVisitorAlreadyAutoJoined ? 'Ativar atribuição automática' : 'Adicionar e ativar' }}</button> }
+                </article>
+              }
+              <article class="card"><h3>Adicionar cargo automático</h3><div class="flex flex-wrap gap-3 mt-3"><select class="field-control flex-1" [(ngModel)]="autoJoinRoleId"><option value="">Selecione um cargo</option>@for (role of availableAutoJoinRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }</select><button type="button" class="primary-button" [disabled]="mutationInFlight || !autoJoinRoleId" (click)="addAutomaticRole()">+ Adicionar</button></div></article>
+              <article class="card"><h3>Cargos configurados</h3><div class="space-y-3 mt-4">@for (role of autoJoinRoles.roles; track role.id) { <div class="rounded-xl border border-gray-200 p-4 flex flex-wrap items-center gap-3"><div class="flex-1"><strong>{{ role.missing ? 'Cargo removido do Discord' : role.name }}</strong><p class="help">@if (role.missing) { ID: {{ role.id }} } @else if (role.protectedRole) { Protegido pela Portaria. Este cargo é necessário para o fluxo de entrada. } @else { Adicionado automaticamente quando alguém entra. }</p></div>@if (role.protectedRole) { <span class="warning">🔒 Protegido pela Portaria</span> } @else { <button type="button" class="secondary-button" [disabled]="mutationInFlight" (click)="removeAutomaticRole(role.id)">Remover da entrada</button> }</div> } @empty { <p class="help">Nenhum cargo automático configurado.</p> }</div></article>
+            </div>
+          }
+          <div role="tabpanel" id="role-panel-temporarios" aria-labelledby="role-tab-temporarios" [hidden]="rolePane !== 'temporarios'">
+            <app-temporary-roles-panel
+              [guildId]="selectedServerId"
+              [roles]="resources.roles"
+              [canManageRoles]="resources.botCapabilities.canManageRoles"
+            ></app-temporary-roles-panel>
+          </div>
+          @if (rolePane === 'massa') {
+            <div role="tabpanel" id="role-panel-massa" aria-labelledby="role-tab-massa" class="space-y-5">
+              <div class="flex flex-wrap gap-2" role="tablist" aria-label="Ações em massa">
+                @for (tool of roleToolTabs; track tool.id) {
+                  <button type="button" role="tab" [id]="'coddy-tool-tab-' + tool.id"
+                    [attr.aria-selected]="activeToolTab === tool.id" [attr.aria-controls]="'coddy-tool-panel-' + tool.id"
+                    [ngClass]="activeToolTab === tool.id ? 'bg-braPurple text-white' : 'bg-white text-gray-600 hover:bg-gray-50'"
+                    class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-braPurple"
+                    (click)="selectToolTab(tool.id)"><span aria-hidden="true">{{ tool.icon }}</span>{{ tool.label }}</button>
+                }
+              </div>
+              @if (activeToolTab === 'bulk-roles') {
+                <div role="tabpanel" id="coddy-tool-panel-bulk-roles"
+                     aria-labelledby="coddy-tool-tab-bulk-roles" class="space-y-5">
+                  <article class="card">
+                    <p class="eyebrow">Distribuição em massa</p>
+                    <h3>Adicionar cargo a todos os membros</h3>
+                    <p class="help">A operação adiciona o cargo apenas a pessoas que ainda não o possuem. Bots são ignorados. Somente administradores do servidor podem executar.</p>
+                    <label class="block mt-4">
+                      <span class="field-label">Cargo de destino</span>
+                      <select class="field-control" [(ngModel)]="bulkRoleId"
+                              (ngModelChange)="invalidateBulkPreview()" [disabled]="roleToolBusy || roleToolActive">
+                        <option value="">Selecione um cargo que o Coddy pode atribuir</option>
+                        @for (role of roleToolAssignableRoles; track role.id) {
+                          <option [value]="role.id">{{ role.name }}</option>
+                        }
+                      </select>
+                    </label>
+                    @if (!resources.botCapabilities.canManageRoles) {
+                      <p class="warning mt-4" role="alert">O Coddy precisa de Gerenciar cargos para executar esta ferramenta.</p>
+                    }
+                    <button type="button" class="secondary-button mt-5"
+                            [disabled]="!bulkRoleId || roleToolBusy || roleToolActive"
+                            (click)="previewBulkRole()">
+                      {{ roleToolBusy ? 'Analisando…' : 'Visualizar membros elegíveis' }}
+                    </button>
+                  </article>
+                  @if (bulkRolePreview; as preview) {
+                    <article class="card">
+                      <p class="eyebrow">Prévia do servidor</p>
+                      <h3>{{ preview.roleName }}</h3>
+                      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div class="rounded-xl bg-gray-50 p-4"><p class="help">Pessoas analisadas</p><strong>{{ preview.humanMembers }}</strong></div>
+                        <div class="rounded-xl bg-gray-50 p-4"><p class="help">Receberão cargo</p><strong>{{ preview.eligible }}</strong></div>
+                        <div class="rounded-xl bg-gray-50 p-4"><p class="help">Já possuem</p><strong>{{ preview.alreadyAssigned }}</strong></div>
+                        <div class="rounded-xl bg-gray-50 p-4"><p class="help">Bots ignorados</p><strong>{{ preview.excludedBots }}</strong></div>
+                      </div>
+                      <p class="help mt-4">O Coddy validará novamente a quantidade de membros, a hierarquia e as permissões no momento da execução. Caso os dados mudem, será necessária uma nova prévia.</p>
+                      <label class="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                        <input type="checkbox" class="mt-1" [(ngModel)]="bulkRoleConfirmed" />
+                        <span>Confirmo atribuir <strong>{{ preview.roleName }}</strong> aos {{ preview.eligible }} membros elegíveis deste servidor.</span>
+                      </label>
+                      <button type="button" class="primary-button mt-4" (click)="startBulkRole()"
+                              [disabled]="!bulkRoleConfirmed || roleToolBusy || roleToolActive">
+                        {{ roleToolBusy ? 'Iniciando…' : 'Confirmar distribuição de cargos' }}
+                      </button>
+                    </article>
+                  }
+                </div>
+              }
+              @if (activeToolTab === 'role-migrate') {
+                <div role="tabpanel" id="coddy-tool-panel-role-migrate"
+                     aria-labelledby="coddy-tool-tab-role-migrate" class="space-y-5">
+                  <article class="card">
+                    <p class="eyebrow">Cargos em massa</p>
+                    <h3>Migrar membros entre cargos</h3>
+                    <p class="help">Transfira os membros de um cargo para outro. Para cada pessoa, o Coddy atribui primeiro o cargo novo e, somente após isso, remove o antigo. Bots são ignorados.</p>
+                    <div class="form-grid mt-4">
+                      <label>
+                        <span class="field-label">Cargo de origem (será removido)</span>
+                        <select class="field-control" [(ngModel)]="migrationSourceRoleId"
+                                (ngModelChange)="invalidateMigrationPreview()"
+                                [disabled]="roleToolBusy || roleToolActive">
+                          <option value="">Selecione o cargo atual</option>
+                          @for (role of roleToolAssignableRoles; track role.id) {
+                            <option [value]="role.id">{{ role.name }}</option>
+                          }
+                        </select>
+                      </label>
+                      <label>
+                        <span class="field-label">Cargo de destino (será adicionado)</span>
+                        <select class="field-control" [(ngModel)]="migrationTargetRoleId"
+                                (ngModelChange)="invalidateMigrationPreview()"
+                                [disabled]="roleToolBusy || roleToolActive">
+                          <option value="">Selecione o cargo novo</option>
+                          @for (role of roleToolAssignableRoles; track role.id) {
+                            <option [value]="role.id">{{ role.name }}</option>
+                          }
+                        </select>
+                      </label>
+                    </div>
+                    @if (migrationSourceRoleId && migrationTargetRoleId && migrationSourceRoleId === migrationTargetRoleId) {
+                      <p role="alert" class="warning mt-3">Escolha cargos diferentes para origem e destino.</p>
+                    }
+                    <button type="button" class="secondary-button mt-5" (click)="previewRoleMigration()"
+                            [disabled]="!migrationSourceRoleId || !migrationTargetRoleId || migrationSourceRoleId === migrationTargetRoleId || roleToolBusy || roleToolActive">
+                      {{ roleToolBusy ? 'Analisando membros…' : 'Visualizar prévia da migração' }}
+                    </button>
+                  </article>
+                  @if (migrationPreview; as preview) {
+                    <article class="card">
+                      <p class="eyebrow">Prévia · Nenhum cargo modificado ainda</p>
+                      <h3>{{ preview.sourceRoleName }} → {{ preview.targetRoleName }}</h3>
+                      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <div class="rounded-xl bg-gray-50 p-4"><p class="help">Pessoas a migrar</p><strong>{{ preview.sourceMembers }}</strong></div>
+                        <div class="rounded-xl bg-gray-50 p-4"><p class="help">Receberão destino</p><strong>{{ preview.needsAddition }}</strong></div>
+                        <div class="rounded-xl bg-gray-50 p-4"><p class="help">Já possuem destino</p><strong>{{ preview.alreadyHasDestination }}</strong></div>
+                        <div class="rounded-xl bg-gray-50 p-4"><p class="help">Bots ignorados</p><strong>{{ preview.excludedBots }}</strong></div>
+                      </div>
+                      <p class="help mt-4">Os {{ preview.sourceMembers }} membros perderão o cargo de origem após a atribuição do destino. Quem já possui o destino terá apenas o cargo antigo removido. O Coddy verificará os membros e permissões novamente antes de começar.</p>
+                      @if (preview.sourceMembers === 0) {
+                        <p class="help mt-4">Nenhuma pessoa encontrada com o cargo de origem. Nada será alterado.</p>
+                      } @else {
+                        <label class="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+                          <input type="checkbox" class="mt-1" [(ngModel)]="migrationConfirmed"
+                                 [disabled]="roleToolBusy || roleToolActive"/>
+                          <span>Confirmo migrar {{ preview.sourceMembers }} membros de <strong>{{ preview.sourceRoleName }}</strong> para <strong>{{ preview.targetRoleName }}</strong>, removendo o cargo original de cada membro após conceder o destino.</span>
+                        </label>
+                        <button type="button" class="primary-button mt-4" (click)="startRoleMigration()"
+                                [disabled]="!migrationConfirmed || roleToolBusy || roleToolActive">
+                          {{ roleToolBusy ? 'Iniciando…' : 'Confirmar migração de membros' }}
+                        </button>
+                      }
+                    </article>
+                  }
+                </div>
+              }
+              <ng-container *ngTemplateOutlet="roleToolStatusTemplate"></ng-container>
+            </div>
+          }
         } @else if (activeSection === "portaria") {
           <section class="space-y-5" [attr.inert]="unifiedBusy ? '' : null">
             @if (portaria.configured && !portaria.ambiguous && selectedFlow) {
@@ -890,38 +1038,6 @@
                     <span aria-hidden="true">{{ tool.icon }}</span>{{ tool.label }}
                   </button>
                 }
-                <div class="relative">
-                  <button type="button" id="coddy-role-tool-dropdown"
-                    [attr.aria-expanded]="roleToolsDropdownOpen"
-                    aria-haspopup="true" aria-controls="coddy-role-tool-options"
-                    class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-braPurple"
-                    [ngClass]="roleToolGroupActive
-                      ? 'border-purple-300 bg-purple-50 text-braPurple'
-                      : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
-                    (click)="toggleRoleToolsDropdown()">
-                    <span aria-hidden="true">👥</span>
-                    Cargos
-                    @if (roleToolGroupActive) {
-                      <span class="font-normal text-xs">· {{ selectedRoleToolLabel }}</span>
-                    }
-                    <span aria-hidden="true">{{ roleToolsDropdownOpen ? '▴' : '▾' }}</span>
-                  </button>
-                  @if (roleToolsDropdownOpen) {
-                    <div id="coddy-role-tool-options" role="group" aria-label="Ferramentas de cargos"
-                      class="absolute left-0 top-full z-30 mt-2 min-w-56 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
-                      @for (tool of roleToolTabs; track tool.id) {
-                        <button type="button" role="tab" [id]="'coddy-tool-tab-' + tool.id"
-                          [attr.aria-selected]="activeToolTab === tool.id"
-                          [attr.aria-controls]="'coddy-tool-panel-' + tool.id"
-                          [ngClass]="activeToolTab === tool.id ? 'bg-purple-50 text-braPurple' : 'text-gray-600 hover:bg-gray-50'"
-                          class="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold"
-                          (click)="selectToolTab(tool.id)">
-                          <span aria-hidden="true">{{ tool.icon }}</span>{{ tool.label }}
-                        </button>
-                      }
-                    </div>
-                  }
-                </div>
               </nav>
             </article>
             @if (activeToolTab === 'private-area') {
@@ -960,125 +1076,9 @@
                 <ng-container *ngTemplateOutlet="previewTemplate; context: { $implicit: privateAreaPreview }"></ng-container>
               </div>
             }
-            @if (activeToolTab === 'bulk-roles') {
-              <div role="tabpanel" id="coddy-tool-panel-bulk-roles"
-                   aria-labelledby="coddy-role-tool-dropdown" class="space-y-5">
-                <article class="card">
-                  <p class="eyebrow">Distribuição em massa</p>
-                  <h3>Adicionar cargo a todos os membros</h3>
-                  <p class="help">A operação adiciona o cargo apenas a pessoas que ainda não o possuem. Bots são ignorados. Somente administradores do servidor podem executar.</p>
-                  <label class="block mt-4">
-                    <span class="field-label">Cargo de destino</span>
-                    <select class="field-control" [(ngModel)]="bulkRoleId"
-                            (ngModelChange)="invalidateBulkPreview()" [disabled]="roleToolBusy || roleToolActive">
-                      <option value="">Selecione um cargo que o Coddy pode atribuir</option>
-                      @for (role of roleToolAssignableRoles; track role.id) {
-                        <option [value]="role.id">{{ role.name }}</option>
-                      }
-                    </select>
-                  </label>
-                  @if (!resources.botCapabilities.canManageRoles) {
-                    <p class="warning mt-4" role="alert">O Coddy precisa de Gerenciar cargos para executar esta ferramenta.</p>
-                  }
-                  <button type="button" class="secondary-button mt-5"
-                          [disabled]="!bulkRoleId || roleToolBusy || roleToolActive"
-                          (click)="previewBulkRole()">
-                    {{ roleToolBusy ? 'Analisando…' : 'Visualizar membros elegíveis' }}
-                  </button>
-                </article>
-                @if (bulkRolePreview; as preview) {
-                  <article class="card">
-                    <p class="eyebrow">Prévia do servidor</p>
-                    <h3>{{ preview.roleName }}</h3>
-                    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                      <div class="rounded-xl bg-gray-50 p-4"><p class="help">Pessoas analisadas</p><strong>{{ preview.humanMembers }}</strong></div>
-                      <div class="rounded-xl bg-gray-50 p-4"><p class="help">Receberão cargo</p><strong>{{ preview.eligible }}</strong></div>
-                      <div class="rounded-xl bg-gray-50 p-4"><p class="help">Já possuem</p><strong>{{ preview.alreadyAssigned }}</strong></div>
-                      <div class="rounded-xl bg-gray-50 p-4"><p class="help">Bots ignorados</p><strong>{{ preview.excludedBots }}</strong></div>
-                    </div>
-                    <p class="help mt-4">O Coddy validará novamente a quantidade de membros, a hierarquia e as permissões no momento da execução. Caso os dados mudem, será necessária uma nova prévia.</p>
-                    <label class="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
-                      <input type="checkbox" class="mt-1" [(ngModel)]="bulkRoleConfirmed" />
-                      <span>Confirmo atribuir <strong>{{ preview.roleName }}</strong> aos {{ preview.eligible }} membros elegíveis deste servidor.</span>
-                    </label>
-                    <button type="button" class="primary-button mt-4" (click)="startBulkRole()"
-                            [disabled]="!bulkRoleConfirmed || roleToolBusy || roleToolActive">
-                      {{ roleToolBusy ? 'Iniciando…' : 'Confirmar distribuição de cargos' }}
-                    </button>
-                  </article>
-                }
-              </div>
-            }
-            @if (activeToolTab === 'role-migrate') {
-              <div role="tabpanel" id="coddy-tool-panel-role-migrate"
-                   aria-labelledby="coddy-role-tool-dropdown" class="space-y-5">
-                <article class="card">
-                  <p class="eyebrow">Ferramentas · Cargos</p>
-                  <h3>Migrar membros entre cargos</h3>
-                  <p class="help">Transfira os membros de um cargo para outro. Para cada pessoa, o Coddy atribui primeiro o cargo novo e, somente após isso, remove o antigo. Bots são ignorados.</p>
-                  <div class="form-grid mt-4">
-                    <label>
-                      <span class="field-label">Cargo de origem (será removido)</span>
-                      <select class="field-control" [(ngModel)]="migrationSourceRoleId"
-                              (ngModelChange)="invalidateMigrationPreview()"
-                              [disabled]="roleToolBusy || roleToolActive">
-                        <option value="">Selecione o cargo atual</option>
-                        @for (role of roleToolAssignableRoles; track role.id) {
-                          <option [value]="role.id">{{ role.name }}</option>
-                        }
-                      </select>
-                    </label>
-                    <label>
-                      <span class="field-label">Cargo de destino (será adicionado)</span>
-                      <select class="field-control" [(ngModel)]="migrationTargetRoleId"
-                              (ngModelChange)="invalidateMigrationPreview()"
-                              [disabled]="roleToolBusy || roleToolActive">
-                        <option value="">Selecione o cargo novo</option>
-                        @for (role of roleToolAssignableRoles; track role.id) {
-                          <option [value]="role.id">{{ role.name }}</option>
-                        }
-                      </select>
-                    </label>
-                  </div>
-                  @if (migrationSourceRoleId && migrationTargetRoleId && migrationSourceRoleId === migrationTargetRoleId) {
-                    <p role="alert" class="warning mt-3">Escolha cargos diferentes para origem e destino.</p>
-                  }
-                  <button type="button" class="secondary-button mt-5" (click)="previewRoleMigration()"
-                          [disabled]="!migrationSourceRoleId || !migrationTargetRoleId || migrationSourceRoleId === migrationTargetRoleId || roleToolBusy || roleToolActive">
-                    {{ roleToolBusy ? 'Analisando membros…' : 'Visualizar prévia da migração' }}
-                  </button>
-                </article>
-                @if (migrationPreview; as preview) {
-                  <article class="card">
-                    <p class="eyebrow">Prévia · Nenhum cargo modificado ainda</p>
-                    <h3>{{ preview.sourceRoleName }} → {{ preview.targetRoleName }}</h3>
-                    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                      <div class="rounded-xl bg-gray-50 p-4"><p class="help">Pessoas a migrar</p><strong>{{ preview.sourceMembers }}</strong></div>
-                      <div class="rounded-xl bg-gray-50 p-4"><p class="help">Receberão destino</p><strong>{{ preview.needsAddition }}</strong></div>
-                      <div class="rounded-xl bg-gray-50 p-4"><p class="help">Já possuem destino</p><strong>{{ preview.alreadyHasDestination }}</strong></div>
-                      <div class="rounded-xl bg-gray-50 p-4"><p class="help">Bots ignorados</p><strong>{{ preview.excludedBots }}</strong></div>
-                    </div>
-                    <p class="help mt-4">Os {{ preview.sourceMembers }} membros perderão o cargo de origem após a atribuição do destino. Quem já possui o destino terá apenas o cargo antigo removido. O Coddy verificará os membros e permissões novamente antes de começar.</p>
-                    @if (preview.sourceMembers === 0) {
-                      <p class="help mt-4">Nenhuma pessoa encontrada com o cargo de origem. Nada será alterado.</p>
-                    } @else {
-                      <label class="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
-                        <input type="checkbox" class="mt-1" [(ngModel)]="migrationConfirmed"
-                               [disabled]="roleToolBusy || roleToolActive"/>
-                        <span>Confirmo migrar {{ preview.sourceMembers }} membros de <strong>{{ preview.sourceRoleName }}</strong> para <strong>{{ preview.targetRoleName }}</strong>, removendo o cargo original de cada membro após conceder o destino.</span>
-                      </label>
-                      <button type="button" class="primary-button mt-4" (click)="startRoleMigration()"
-                              [disabled]="!migrationConfirmed || roleToolBusy || roleToolActive">
-                        {{ roleToolBusy ? 'Iniciando…' : 'Confirmar migração de membros' }}
-                      </button>
-                    }
-                  </article>
-                }
-              </div>
-            }
             @if (activeToolTab === 'recovery') {
               <div role="tabpanel" id="coddy-tool-panel-recovery"
-                   aria-labelledby="coddy-role-tool-dropdown" class="space-y-5">
+                   aria-labelledby="coddy-tool-tab-recovery" class="space-y-5">
                 <article class="card">
                   <p class="eyebrow">Recuperação por logs</p>
                   <h3>Restaurar cargos a partir do último estado registrado</h3>
@@ -1230,61 +1230,10 @@
                 }
               </div>
             }
-            @if (activeToolTab === 'bulk-roles' || activeToolTab === 'role-migrate' || activeToolTab === 'recovery') {
-              @if (roleToolError) {
-                <p class="error-message" role="alert">{{ roleToolError }}</p>
-              }
-              @if (roleToolOperation; as operation) {
-                <article class="card" aria-live="polite">
-                  <p class="eyebrow">Operação #{{ operation.id }}</p>
-                  <h3>{{ roleToolStatusLabel(operation.status) }}</h3>
-                  <p class="help mt-2">Tipo: {{ operation.type === 'BULK_ADD' ? 'Distribuição de cargo' : operation.type === 'ROLE_MIGRATE' ? 'Migração de membros' : operation.type === 'RECOVERY_SCAN' ? 'Análise de logs' : 'Recuperação de cargo' }}</p>
-                  <p class="mt-3 text-sm">
-                    Progresso: <strong>{{ operation.progressCurrent }}</strong> / {{ operation.progressTotal }}
-                    · Adicionados: <strong>{{ operation.addedCount }}</strong>
-                    @if (operation.type === 'ROLE_MIGRATE') {
-                      · Cargos antigos removidos: <strong>{{ operation.removedCount ?? 0 }}</strong>
-                    }
-                    · Ignorados: {{ operation.skippedCount }}
-                    · Falhas: {{ operation.failedCount }}
-                  </p>
-                  @if (operation.errorCode) {
-                    <p class="warning mt-3" role="alert">Código da ocorrência: {{ operation.errorCode }}</p>
-                  }
-                  @if (operation.status === 'PENDING') {
-                    <button type="button" class="secondary-button mt-4"
-                            (click)="cancelPendingRoleTool()" [disabled]="roleToolBusy">
-                      Cancelar operação pendente
-                    </button>
-                  }
-                </article>
-              }
-              @if (roleToolHistory.length) {
-                <article class="card">
-                  <h3>Últimas operações</h3>
-                  <div class="mt-4 space-y-2">
-                    @for (operation of roleToolHistory; track operation.id) {
-                      <button type="button" class="w-full rounded-xl border border-gray-200 p-3 text-left text-sm hover:bg-gray-50"
-                              [disabled]="roleToolActive && roleToolOperation?.id !== operation.id"
-                              (click)="selectRoleToolHistory(operation)">
-                        <strong>#{{ operation.id }}</strong> · {{ roleToolStatusLabel(operation.status) }}
-                        · {{ operation.type === 'RECOVERY_SCAN' ? 'Análise' : operation.type === 'BULK_ADD' ? 'Distribuição' : operation.type === 'ROLE_MIGRATE' ? 'Migração de membros' : 'Recuperação' }}
-                        @if (operation.type === 'RECOVERY_SCAN' && operation.status === 'READY') {
-                          · Ver cargos encontrados
-                        }
-                      </button>
-                    }
-                  </div>
-                </article>
-              }
+            @if (activeToolTab === 'recovery') {
+              <ng-container *ngTemplateOutlet="roleToolStatusTemplate"></ng-container>
             }
           </section>
-        } @else if (activeSection === 'cargos-temporarios') {
-          <app-temporary-roles-panel
-            [guildId]="selectedServerId"
-            [roles]="resources.roles"
-            [canManageRoles]="resources.botCapabilities.canManageRoles"
-          ></app-temporary-roles-panel>
         } @else if (activeSection === 'vip') {
           <app-vip-configuration-panel
             [guildId]="selectedServerId"
@@ -1494,3 +1443,51 @@
     }
   </div>
 </main>
+<ng-template #roleToolStatusTemplate>
+  @if (roleToolError) {
+    <p class="error-message" role="alert">{{ roleToolError }}</p>
+  }
+  @if (visibleRoleToolOperation; as operation) {
+    <article class="card" aria-live="polite">
+      <p class="eyebrow">Operação #{{ operation.id }}</p>
+      <h3>{{ roleToolStatusLabel(operation.status) }}</h3>
+      <p class="help mt-2">Tipo: {{ operation.type === 'BULK_ADD' ? 'Distribuição de cargo' : operation.type === 'ROLE_MIGRATE' ? 'Migração de membros' : operation.type === 'RECOVERY_SCAN' ? 'Análise de logs' : 'Recuperação de cargo' }}</p>
+      <p class="mt-3 text-sm">
+        Progresso: <strong>{{ operation.progressCurrent }}</strong> / {{ operation.progressTotal }}
+        · Adicionados: <strong>{{ operation.addedCount }}</strong>
+        @if (operation.type === 'ROLE_MIGRATE') {
+          · Cargos antigos removidos: <strong>{{ operation.removedCount ?? 0 }}</strong>
+        }
+        · Ignorados: {{ operation.skippedCount }}
+        · Falhas: {{ operation.failedCount }}
+      </p>
+      @if (operation.errorCode) {
+        <p class="warning mt-3" role="alert">Código da ocorrência: {{ operation.errorCode }}</p>
+      }
+      @if (operation.status === 'PENDING') {
+        <button type="button" class="secondary-button mt-4"
+                (click)="cancelPendingRoleTool()" [disabled]="roleToolBusy">
+          Cancelar operação pendente
+        </button>
+      }
+    </article>
+  }
+  @if (visibleRoleToolHistory.length) {
+    <article class="card">
+      <h3>Últimas operações</h3>
+      <div class="mt-4 space-y-2">
+        @for (operation of visibleRoleToolHistory; track operation.id) {
+          <button type="button" class="w-full rounded-xl border border-gray-200 p-3 text-left text-sm hover:bg-gray-50"
+                  [disabled]="roleToolActive && roleToolOperation?.id !== operation.id"
+                  (click)="selectRoleToolHistory(operation)">
+            <strong>#{{ operation.id }}</strong> · {{ roleToolStatusLabel(operation.status) }}
+            · {{ operation.type === 'RECOVERY_SCAN' ? 'Análise' : operation.type === 'BULK_ADD' ? 'Distribuição' : operation.type === 'ROLE_MIGRATE' ? 'Migração de membros' : 'Recuperação' }}
+            @if (operation.type === 'RECOVERY_SCAN' && operation.status === 'READY') {
+              · Ver cargos encontrados
+            }
+          </button>
+        }
+      </div>
+    </article>
+  }
+</ng-template>

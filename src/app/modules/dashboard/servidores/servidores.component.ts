@@ -8,11 +8,12 @@ import { PartnerDiscordService } from '../../../core/services/partner-discord.se
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
 
-type ServerSection = 'partners' | 'overview' | 'vip' | 'channels' | 'ai' | 'bump' | 'portaria' | 'moderation-access' | 'backups' | 'themes' | 'cargos-automaticos' | 'cargos-temporarios' | 'tools' | 'logs' | 'leveling' | 'economy' | 'raffles' | 'forms' | 'tickets' | 'webhooks' | 'automations' | 'incidents';
+type ServerSection = 'partners' | 'overview' | 'vip' | 'channels' | 'ai' | 'bump' | 'portaria' | 'moderation-access' | 'backups' | 'themes' | 'cargos' | 'tools' | 'logs' | 'leveling' | 'economy' | 'raffles' | 'forms' | 'tickets' | 'webhooks' | 'automations' | 'incidents';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 type BumpCard = 'processing' | 'warning' | 'individual' | 'monthly';
 interface ServerSectionLink { id: ServerSection; label: string; icon: string; status?: 'coming-soon'; group?: string; }
 interface ServerSectionGroup { label: string | null; sections: ServerSectionLink[]; }
+type RolePane = 'entrada' | 'temporarios' | 'massa';
 type ToolTab = 'private-area' | 'channel-permissions' | 'bulk-roles' | 'role-migrate' | 'recovery';
 interface ToolTabLink { id: ToolTab; label: string; icon: string; }
 interface LogDraft { enabled: boolean; targetId: string | null; saving: boolean; testing: boolean; error: string; }
@@ -50,13 +51,12 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'backups', label: 'Backups', icon: '💾', group: 'Proteção' },
 
     // Membros, reconhecimento e atividade.
-    { id: 'cargos-automaticos', label: 'Cargos automáticos', icon: '⚙️', group: 'Membros e engajamento' },
+    { id: 'cargos', label: 'Cargos', icon: '🏷️', group: 'Membros e engajamento' },
     { id: 'leveling', label: 'XP & Leveling', icon: '🏆', group: 'Membros e engajamento' },
     { id: 'vip', label: 'VIP', icon: '💎', group: 'Membros e engajamento' },
     { id: 'economy', label: 'Economia', icon: '💰', group: 'Membros e engajamento' },
     { id: 'raffles', label: 'Sorteios', icon: '🎉', group: 'Membros e engajamento' },
     { id: 'forms', label: 'Formulários', icon: '📝', group: 'Membros e engajamento' },
-    { id: 'cargos-temporarios', label: 'Cargos temporários', icon: '⏳', group: 'Membros e engajamento' },
     { id: 'bump', label: 'Bump', icon: '🚀', group: 'Membros e engajamento' },
     { id: 'ai', label: 'IA', icon: '🤖', group: 'Membros e engajamento' },
     { id: 'partners', label: 'Parceiros', icon: '🤝', group: 'Membros e engajamento' },
@@ -76,14 +76,20 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   ];
   readonly toolTabs: ToolTabLink[] = [
     { id: 'private-area', label: 'Área privada', icon: '🔐' },
-    { id: 'channel-permissions', label: 'Permissões de canais', icon: '🔑' }
+    { id: 'channel-permissions', label: 'Permissões de canais', icon: '🔑' },
+    { id: 'recovery', label: 'Recuperar estado', icon: '🛟' }
   ];
   readonly roleToolTabs: ToolTabLink[] = [
     { id: 'bulk-roles', label: 'Adicionar a todos', icon: '👥' },
-    { id: 'role-migrate', label: 'Migrar membros', icon: '🔄' },
-    { id: 'recovery', label: 'Recuperar estado', icon: '🛟' }
+    { id: 'role-migrate', label: 'Migrar membros', icon: '🔄' }
   ];
-  roleToolsDropdownOpen = false;
+  readonly rolePanes: ReadonlyArray<{ id: RolePane; label: string }> = [
+    { id: 'entrada', label: 'Entrada' },
+    { id: 'temporarios', label: 'Temporários' },
+    { id: 'massa', label: 'Em massa' }
+  ];
+  rolePane: RolePane = 'entrada';
+  private requestedRolePane?: RolePane;
   activeToolTab: ToolTab = 'private-area';
   selectedServerId = '';
   activeSection: ServerSection = 'overview';
@@ -348,30 +354,38 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   }
   selectSection(section: ServerSection): void { this.requestNavigation(this.selectedServerId, section); }
   selectToolTab(tab: ToolTab): void {
-    if (this.activeSection !== 'tools' || ![...this.toolTabs, ...this.roleToolTabs].some(item => item.id === tab)
+    const available = this.activeSection === 'tools' ? this.toolTabs : this.activeSection === 'cargos' ? this.roleToolTabs : [];
+    if (!available.some(item => item.id === tab)
       || this.unifiedBusy || this.channelCopyApplying
       || this.xpSaving || this.levelsSaving || this.aiSaving || this.vipSaving || this.economySaving || this.automationsSaving || this.rafflesSaving || this.formsSaving || this.webhooksSaving || this.backupSaving
       || this.themeSaving) return;
-    if (tab === this.activeToolTab) {
-      this.roleToolsDropdownOpen = false;
-      return;
-    }
+    if (tab === this.activeToolTab) return;
     if (this.hasUnsavedChanges()) {
       this.pendingNavigation = { kind: 'tool', tab };
       return;
     }
+    this.openToolTab(tab);
+  }
+  private openToolTab(tab: ToolTab): void {
     this.activeToolTab = tab;
-    this.roleToolsDropdownOpen = false;
-    if (this.roleToolTabs.some(tool => tool.id === tab)) this.loadRoleToolHistory();
+    if (tab === 'recovery' || this.roleToolTabs.some(tool => tool.id === tab)) this.loadRoleToolHistory();
   }
-  toggleRoleToolsDropdown(): void {
-    this.roleToolsDropdownOpen = !this.roleToolsDropdownOpen;
+  selectRolePane(pane: RolePane): void {
+    if (pane === this.rolePane) return;
+    this.rolePane = pane;
+    if (pane === 'massa') this.loadRoleToolHistory();
   }
-  get roleToolGroupActive(): boolean {
-    return this.roleToolTabs.some(tab => tab.id === this.activeToolTab);
+  private belongsToOpenRoleTool(operation: RoleToolOperation): boolean {
+    const recovery = operation.type === 'RECOVERY_SCAN' || operation.type === 'RECOVERY_APPLY';
+    return recovery === (this.activeToolTab === 'recovery');
   }
-  get selectedRoleToolLabel(): string {
-    return this.roleToolTabs.find(tab => tab.id === this.activeToolTab)?.label ?? '';
+  /** An operation still running is always shown, because it blocks the other role tools. */
+  get visibleRoleToolOperation(): RoleToolOperation | null {
+    const operation = this.roleToolOperation;
+    return operation && (this.roleToolActive || this.belongsToOpenRoleTool(operation)) ? operation : null;
+  }
+  get visibleRoleToolHistory(): RoleToolOperation[] {
+    return this.roleToolHistory.filter(operation => this.belongsToOpenRoleTool(operation));
   }
 
   get channelCopyOptions(): { id: string; label: string }[] {
@@ -1622,9 +1636,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     for (const log of this.logs?.logs ?? []) this.logDrafts[log.type] = { enabled: log.enabled, targetId: log.target?.id ?? null, saving: false, testing: false, error: '' };
     if (target.kind === 'flow') this.loadConfiguration(target.flowId);
     else if (target.kind === 'tool') {
-      this.activeToolTab = target.tab;
-      this.roleToolsDropdownOpen = false;
-      if (this.roleToolTabs.some(tab => tab.id === target.tab)) this.loadRoleToolHistory();
+      this.openToolTab(target.tab);
     }
     else this.navigateTo(target.guildId, target.section);
   }
@@ -1689,7 +1701,6 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     this.bypassFormOpen = false;
     this.roleToolPolling?.unsubscribe();
     this.roleToolPolling = undefined;
-    this.roleToolsDropdownOpen = false;
     this.bulkRoleId = '';
     this.bulkRolePreview = null;
     this.migrationSourceRoleId = '';
@@ -1741,6 +1752,12 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       this.navigateTo(guildId, 'tools', true);
       return;
     }
+    // Links sent by the Coddy still point to the sections that became tabs of Cargos.
+    if (requestedSection === 'cargos-automaticos' || requestedSection === 'cargos-temporarios') {
+      this.requestedRolePane = requestedSection === 'cargos-temporarios' ? 'temporarios' : 'entrada';
+      this.navigateTo(guildId, 'cargos', true);
+      return;
+    }
     const section = this.sections.some(item => item.id === requestedSection) ? requestedSection as ServerSection : 'overview';
     if (!requestedSection || section !== requestedSection) { this.navigateTo(guildId, section, true); return; }
     const changedGuild = this.selectedServerId !== guildId;
@@ -1748,8 +1765,12 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     this.selectedServerId = guildId; this.activeSection = section;
     if (section === 'tools' && (changedGuild || changedSection)) {
       this.activeToolTab = 'private-area';
-      this.roleToolsDropdownOpen = false;
     }
+    if (section === 'cargos' && (changedGuild || changedSection)) {
+      this.rolePane = this.requestedRolePane ?? 'entrada';
+      this.activeToolTab = 'bulk-roles';
+    }
+    this.requestedRolePane = undefined;
     if (changedGuild) {
       this.clearConfiguration();
       if (section !== 'backups' && section !== 'themes') {
@@ -1761,7 +1782,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       this.loadConfiguration();
       this.loadLogs();
       if (section === 'portaria') this.loadPortariaBypasses();
-    } else if (changedSection && section === 'cargos-automaticos') {
+    } else if (changedSection && section === 'cargos') {
       this.refreshAutoJoinRoles();
     }
     if (!changedGuild && changedSection && this.resources && section === 'logs') this.loadLogs();
