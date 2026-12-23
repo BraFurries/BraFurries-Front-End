@@ -17,14 +17,29 @@ export interface OwnedStoreRole {
   syncStatus: StoreRoleSyncStatus;
 }
 
+/** A temporary role in effect (store, raffle, birthday, bump or staff). Read only. */
+export interface ActiveTemporaryRole {
+  guildId: string;
+  guildName: string | null;
+  roleId: string;
+  origin: string;
+  expiresAt: string;
+}
+
+export interface MyRolesResponse {
+  roles: OwnedStoreRole[];
+  /** Absent while an older API is live. */
+  temporary?: ActiveTemporaryRole[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class MyStoreRolesService {
   private readonly url = `${environment.apiBaseUrl}/user/me/economy/roles`;
 
   constructor(private readonly http: HttpClient) {}
 
-  list(): Observable<{ roles: OwnedStoreRole[] }> {
-    return this.http.get<{ roles: OwnedStoreRole[] }>(this.url);
+  list(): Observable<MyRolesResponse> {
+    return this.http.get<MyRolesResponse>(this.url);
   }
 
   setEquipped(id: number, equipped: boolean): Observable<OwnedStoreRole> {
