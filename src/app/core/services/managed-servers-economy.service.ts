@@ -22,7 +22,7 @@ export interface EconomyConfig {
 
 export interface EconomyDailyReward { coins: number; streakBonus: number; streakMaxDays: number; }
 
-export type StoreItemKind = 'ITEM' | 'TEMPORARY_ROLE' | 'LEGACY_SERVICE';
+export type StoreItemKind = 'ITEM' | 'TEMPORARY_ROLE' | 'EQUIPPABLE_ROLE' | 'LEGACY_SERVICE';
 
 export interface StoreItem {
   id: number;

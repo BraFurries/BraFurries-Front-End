@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">Loja da comunidade</p>
       <h3>{{ items.length }} {{ items.length === 1 ? 'item' : 'itens' }}</h3>
-      <p class="help">Membros compram com <code>/eco comprar</code> e usam serviços pelo <code>/eco inventario</code>.</p>
+      <p class="help">Membros compram com <code>/eco comprar</code>. Cargos equipáveis são equipados pelo <code>/eco cargos</code> ou no site, em Meus cargos.</p>
     </div>
     <button type="button" class="primary-button" (click)="newItem()" [disabled]="saving">+ Novo item</button>
   </div>
@@ -16,14 +16,18 @@
       <h3>{{ form.id == null ? 'Novo item' : 'Editar item' }}</h3>
 
       @if (form.id == null) {
-        <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Tipo do item">
+        <div class="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Tipo do item">
           <label class="flex cursor-pointer gap-3 rounded-2xl border p-4" [class.border-braPurple]="form.kind === 'ITEM'">
             <input type="radio" name="kind" value="ITEM" class="mt-1 accent-braPurple" [(ngModel)]="form.kind" (ngModelChange)="formChanged()" />
-            <span><span class="field-label">Item</span><span class="help block !mt-0">Colecionável ou recompensa entregue pela equipe.</span></span>
+            <span><span class="field-label">Item comum</span><span class="help block !mt-0">Fica no inventário. Colecionável ou recompensa entregue pela equipe.</span></span>
           </label>
           <label class="flex cursor-pointer gap-3 rounded-2xl border p-4" [class.border-braPurple]="form.kind === 'TEMPORARY_ROLE'">
             <input type="radio" name="kind" value="TEMPORARY_ROLE" class="mt-1 accent-braPurple" [(ngModel)]="form.kind" (ngModelChange)="formChanged()" />
-            <span><span class="field-label">Cargo temporário</span><span class="help block !mt-0">O Coddy dá o cargo ao usar e remove no fim do prazo.</span></span>
+            <span><span class="field-label">Cargo temporário</span><span class="help block !mt-0">Aplicado na hora da compra. Comprar ou ganhar de novo soma o prazo.</span></span>
+          </label>
+          <label class="flex cursor-pointer gap-3 rounded-2xl border p-4" [class.border-braPurple]="form.kind === 'EQUIPPABLE_ROLE'">
+            <input type="radio" name="kind" value="EQUIPPABLE_ROLE" class="mt-1 accent-braPurple" [(ngModel)]="form.kind" (ngModelChange)="formChanged()" />
+            <span><span class="field-label">Cargo equipável</span><span class="help block !mt-0">Comprado uma vez. O membro equipa e desequipa quando quiser.</span></span>
           </label>
         </div>
       } @else if (form.kind === 'LEGACY_SERVICE') {
@@ -75,6 +79,35 @@
             </select></label>
         </div>
         <p class="help !mt-0">Só aparecem cargos que o Coddy consegue dar, sem permissões administrativas e abaixo do seu cargo mais alto. Comprar de novo soma o prazo.</p>
+      } @else if (form.kind === 'EQUIPPABLE_ROLE') {
+        @if (!canManageRoles) {
+          <p class="error-message">O Coddy precisa da permissão Gerenciar Cargos para vender cargos.</p>
+        }
+        <div class="grid gap-4 sm:grid-cols-2">
+          <label><span class="field-label">Cargo</span>
+            @if (form.id == null) {
+              <select class="field-control" name="roleId" [(ngModel)]="form.roleId" (ngModelChange)="formChanged()">
+                <option value="">Escolha um cargo</option>
+                @for (role of sellableRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }
+              </select>
+            } @else {
+              <input class="field-control" name="roleName" [value]="roleName(form.roleId)" disabled />
+            }
+          </label>
+          <div>
+            <label class="flex items-center gap-2 text-sm font-bold">
+              <input type="checkbox" name="limitedStock" class="h-4 w-4 accent-braPurple" [(ngModel)]="form.limitedStock" (ngModelChange)="formChanged()" />
+              Estoque limitado
+            </label>
+            @if (form.limitedStock) {
+              <input class="field-control" name="stockTotal" type="number" min="1" aria-label="Quantidade total" [(ngModel)]="form.stockTotal" (ngModelChange)="formChanged()" />
+            }
+          </div>
+        </div>
+        <p class="help !mt-0">
+          Use um cargo só da loja: desequipar tira o cargo do membro, então cargos da Portaria, automáticos, da staff, do VIP ou ligados a cargos internos não são aceitos.
+          @if (form.id != null) { O cargo não muda depois de criado, porque quem comprou continua com ele. }
+        </p>
       }
 
       <label class="flex items-center gap-2 text-sm font-bold">
@@ -104,19 +137,20 @@
           @if (item.imageUrl) {
             <img [src]="item.imageUrl" alt="" class="h-16 w-16 flex-none rounded-xl object-cover" loading="lazy" />
           } @else {
-            <span class="flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-braPurple/10 text-2xl" aria-hidden="true">{{ item.kind === 'ITEM' ? '🎁' : '⏳' }}</span>
+            <span class="flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-braPurple/10 text-2xl" aria-hidden="true">{{ item.kind === 'ITEM' ? '🎁' : item.kind === 'EQUIPPABLE_ROLE' ? '🎨' : '⏳' }}</span>
           }
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
               <strong class="truncate">{{ item.name }}</strong>
               @if (!item.active) { <span class="badge bg-gray-200 text-gray-600">Pausado</span> }
               @if (item.kind === 'TEMPORARY_ROLE') { <span class="badge bg-braCyan/15 text-braDark">Cargo · {{ duration(item.durationSeconds) }}</span> }
+              @if (item.kind === 'EQUIPPABLE_ROLE') { <span class="badge bg-braPurple/10 text-braPurple">Cargo equipável</span> }
               @if (item.kind === 'LEGACY_SERVICE') { <span class="badge bg-amber-100 text-amber-800">Serviço</span> }
             </div>
             <p class="mt-1 font-bold text-braPurple">{{ coins(item.price) }}</p>
             <p class="help !mt-0 truncate">
-              @if (item.kind === 'TEMPORARY_ROLE') { {{ roleName(item.roleId) }} · }
-              {{ stock(item) }}@if (item.kind === 'ITEM') { · }{{ item.ownersCount }} {{ item.ownersCount === 1 ? 'membro tem' : 'membros têm' }}
+              @if (item.kind === 'TEMPORARY_ROLE' || item.kind === 'EQUIPPABLE_ROLE') { {{ roleName(item.roleId) }} · }
+              {{ stock(item) }}@if (item.kind === 'ITEM' || item.kind === 'EQUIPPABLE_ROLE') { · }{{ item.ownersCount }} {{ item.ownersCount === 1 ? 'membro tem' : 'membros têm' }}
             </p>
             <div class="mt-2 flex flex-wrap gap-2 text-xs">
               <button type="button" class="secondary-button !px-3 !py-1.5 !text-xs" [disabled]="busyItemId === item.id" (click)="edit(item)">Editar</button>

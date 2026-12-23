@@ -40,6 +40,7 @@ const routes: Routes = [
       { path: 'creators/producao/quadro', redirectTo: 'creators', pathMatch: 'full' },
       { path: 'creators/pedido/:id', component: CreatorCommissionDetailsComponent },
       { path: 'minhas-parcerias', component: PartnerPostingComponent },
+      { path: 'meus-cargos', loadComponent: () => import('./meus-cargos/my-store-roles.component').then(m => m.MyStoreRolesComponent) },
       { path: 'gestao-comercial/financeiro', component: CommerceFinanceComponent },
       { path: 'gestao-comercial/catalogo', component: CommerceCatalogComponent },
       { path: 'gestao-comercial', component: CommerceAccessComponent },
