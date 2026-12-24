@@ -22,6 +22,7 @@ import { PartnerPostingComponent } from './partner-posting.component';
 import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
 import { LevelRewardsPanelComponent } from './level-rewards-panel.component';
 import { RolePanelsPanelComponent } from './role-panels-panel.component';
+import { AntiSpamPanelComponent } from './anti-spam-panel.component';
 import { RafflesPanelComponent } from './raffles-panel.component';
 import { RoleClonePanelComponent } from './role-clone-panel.component';
 import { RoleSelectionComponent } from './role-selection.component';
@@ -63,6 +64,7 @@ const COMPONENTS = [
   LevelRewardsPanelComponent,
   RolePanelsPanelComponent,
   RoleClonePanelComponent,
+  AntiSpamPanelComponent,
   RafflesPanelComponent,
   GuildFormsPanelComponent,
   GuildFormEditorComponent,
