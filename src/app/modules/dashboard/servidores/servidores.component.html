@@ -223,7 +223,7 @@
             <button type="button" class="overview-card" (click)="requestOverviewSection('portaria')"><strong>🚪 Portaria</strong><span>{{ portaria.ambiguous ? 'Atenção · múltiplas Portarias encontradas' : portaria.configured ? 'Configurada' : 'Não configurada' }}</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('cargos')"><strong>🏷️ Cargos</strong><span>Automáticos {{ autoJoinRoles?.enabled ? 'ativados' : 'desativados' }} · {{ autoJoinRoles?.roles?.length ?? 0 }} na entrada@if (autoJoinRoles?.warnings?.length) { · Atenção }</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('logs')"><strong>📜 Logs</strong><span>@if (logsError) { Não foi possível verificar } @else if (logs) { {{ activeLogsCount }} de {{ logs.logs.length }} ativos@if (logsHaveProblems) { · Atenção } } @else { Verificando… }</span></button>
-            <button type="button" class="overview-card" (click)="requestOverviewSection('moderation-access')"><strong>🛡️ Moderação & Acesso</strong><span>{{ staff.roleIds.length }} cargos da staff · moderação colaborativa</span></button>
+            <button type="button" class="overview-card" (click)="requestOverviewSection('moderation-access')"><strong>🛡️ Moderação e Proteção</strong><span>{{ staff.roleIds.length }} cargos da staff · moderação colaborativa · anti-spam</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('backups')"><strong>💾 Backups</strong><span>Snapshots estruturais, retenção e restore com preflight</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('vip')"><strong>💎 VIP</strong><span>Cargos, prefixo, faixa e proteção de cores</span></button>
             <button type="button" class="overview-card" (click)="requestOverviewSection('channels')"><strong>#️⃣ Canais</strong><span>{{ textChannels.length }} canais textuais disponíveis</span></button>
@@ -269,9 +269,24 @@
             </article>
           </section>
         } @else if (activeSection === "moderation-access" && moderationAccess && collaborativeDraft) {
-          <section class="space-y-5" [attr.inert]="unifiedBusy ? '' : null">
+          <nav class="my-5 flex flex-wrap gap-2 border-b border-gray-200 pb-3" role="tablist" aria-label="Seções de Moderação e Proteção">
+            @for (pane of moderationPanes; track pane.id) {
+              <button type="button" role="tab" [id]="'moderation-tab-' + pane.id"
+                [attr.aria-selected]="moderationPane === pane.id" [attr.aria-controls]="'moderation-panel-' + pane.id"
+                [ngClass]="moderationPane === pane.id ? 'border-purple-300 bg-purple-50 text-braPurple' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'"
+                class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-braPurple"
+                (click)="moderationPane = pane.id">{{ pane.label }}
+                @if ((pane.id === 'antispam' && antiSpamDirty) || (pane.id === 'staff' && (staffRolesDirty || collaborativeDirty))) { <span class="h-2 w-2 rounded-full bg-amber-500" role="img" aria-label="alterações não salvas"></span> }
+              </button>
+            }
+          </nav>
+          <!-- Kept in the DOM: unsaved anti-spam edits survive switching tabs. -->
+          <div role="tabpanel" id="moderation-panel-antispam" aria-labelledby="moderation-tab-antispam" class="space-y-5" [hidden]="moderationPane !== 'antispam'">
+            <app-anti-spam-panel [guildId]="selectedServerId" [resources]="resources" (dirtyChange)="antiSpamDirty = $event"></app-anti-spam-panel>
+          </div>
+          <section role="tabpanel" id="moderation-panel-staff" aria-labelledby="moderation-tab-staff" class="space-y-5" [hidden]="moderationPane !== 'staff'" [attr.inert]="unifiedBusy ? '' : null">
             <article class="card">
-              <p class="eyebrow">Moderação & Acesso</p>
+              <p class="eyebrow">Moderação e Proteção</p>
               <h3>Cargos da staff</h3>
               <p class="help">Cargos reais do Discord considerados staff pelo Coddy. Os cargos internos da área Equipes continuam independentes.</p>
               <app-role-selection
