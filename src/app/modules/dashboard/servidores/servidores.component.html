@@ -359,6 +359,10 @@
               [canManageRoles]="resources.botCapabilities.canManageRoles"
             ></app-temporary-roles-panel>
           </div>
+          <!-- Kept in the DOM: a panel being edited survives switching tabs. -->
+          <div role="tabpanel" id="role-panel-paineis" aria-labelledby="role-tab-paineis" class="space-y-5" [hidden]="rolePane !== 'paineis'">
+            <app-role-panels-panel [guildId]="selectedServerId" [resources]="resources"></app-role-panels-panel>
+          </div>
           @if (rolePane === 'massa') {
             <div role="tabpanel" id="role-panel-massa" aria-labelledby="role-tab-massa" class="space-y-5">
               <div class="flex flex-wrap gap-2" role="tablist" aria-label="Ações em massa">
