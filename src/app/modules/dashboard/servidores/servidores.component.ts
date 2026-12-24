@@ -15,6 +15,7 @@ type BumpCard = 'processing' | 'warning' | 'individual' | 'monthly';
 interface ServerSectionLink { id: ServerSection; label: string; icon: string; status?: 'coming-soon'; group?: string; }
 interface ServerSectionGroup { label: string | null; sections: ServerSectionLink[]; }
 type RolePane = 'entrada' | 'temporarios' | 'paineis' | 'massa';
+type ModerationPane = 'staff' | 'antispam';
 type ToolTab = 'private-area' | 'channel-permissions' | 'bulk-roles' | 'role-migrate' | 'recovery';
 interface ToolTabLink { id: ToolTab; label: string; icon: string; }
 interface LogDraft { enabled: boolean; targetId: string | null; saving: boolean; testing: boolean; error: string; }
@@ -46,7 +47,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'overview', label: 'Visão geral', icon: '✨' },
 
     // Operação e proteção da comunidade.
-    { id: 'moderation-access', label: 'Moderação & Acesso', icon: '🛡️', group: 'Proteção' },
+    { id: 'moderation-access', label: 'Moderação e Proteção', icon: '🛡️', group: 'Proteção' },
     { id: 'portaria', label: 'Portaria', icon: '🚪', group: 'Proteção' },
     { id: 'logs', label: 'Logs', icon: '📜', group: 'Proteção' },
     { id: 'backups', label: 'Backups', icon: '💾', group: 'Proteção' },
@@ -91,6 +92,12 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'massa', label: 'Em massa' }
   ];
   rolePane: RolePane = 'entrada';
+  readonly moderationPanes: ReadonlyArray<{ id: ModerationPane; label: string }> = [
+    { id: 'staff', label: 'Staff e reações' },
+    { id: 'antispam', label: 'Anti-spam' }
+  ];
+  moderationPane: ModerationPane = 'staff';
+  antiSpamDirty = false;
   private requestedRolePane?: RolePane;
   activeToolTab: ToolTab = 'private-area';
   selectedServerId = '';
@@ -1266,7 +1273,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   get channelsDirty(): boolean { return this.channelsBaseline !== undefined && this.channelsSnapshot() !== this.channelsBaseline; }
   get collaborativeDirty(): boolean { return !!this.collaborativeDraft && this.collaborativeBaseline !== undefined && JSON.stringify(this.collaborativeDraft) !== this.collaborativeBaseline; }
   get bypassDraftDirty(): boolean { return JSON.stringify(this.bypassDraft) !== this.bypassDraftBaseline; }
-  hasUnsavedChanges(): boolean { return !!this.clarificationPanel?.dirty || this.xpDirty || this.levelsDirty || this.aiDirty || this.vipDirty || this.economyDirty || this.automationsDirty || this.rafflesDirty || this.formsDirty || this.webhooksDirty || this.backupDirty || this.themeDirty || this.partnerDiscordDirty || this.channelsDirty || this.staffRolesDirty || this.collaborativeDirty || this.bypassDraftDirty || this.portariaRolesDirty || this.portariaDirty || this.portariaWizardDirty || this.privateAreaDirty || this.publicationDraftDirty || (['processing', 'warning', 'individual', 'monthly'] as BumpCard[]).some(card => this.isBumpCardDirty(card)) || this.orderedLogs.some(log => this.isLogDirty(log)); }
+  hasUnsavedChanges(): boolean { return !!this.clarificationPanel?.dirty || this.antiSpamDirty || this.xpDirty || this.levelsDirty || this.aiDirty || this.vipDirty || this.economyDirty || this.automationsDirty || this.rafflesDirty || this.formsDirty || this.webhooksDirty || this.backupDirty || this.themeDirty || this.partnerDiscordDirty || this.channelsDirty || this.staffRolesDirty || this.collaborativeDirty || this.bypassDraftDirty || this.portariaRolesDirty || this.portariaDirty || this.portariaWizardDirty || this.privateAreaDirty || this.publicationDraftDirty || (['processing', 'warning', 'individual', 'monthly'] as BumpCard[]).some(card => this.isBumpCardDirty(card)) || this.orderedLogs.some(log => this.isLogDirty(log)); }
 
   get showUnifiedSaveBar(): boolean {
     return (['bump', 'portaria', 'moderation-access', 'partners', 'logs'] as ServerSection[])
@@ -1735,6 +1742,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     this.configurationLoading = false;
     this.configurationError = '';
     this.unifiedSaving = false; this.unifiedSaveError = ''; this.unifiedSaveMessage = '';
+    this.antiSpamDirty = false; this.moderationPane = 'staff';
     this.xpDirty = false; this.xpSaving = false; this.levelsDirty = false; this.levelsSaving = false; this.aiDirty = false; this.aiSaving = false; this.vipDirty = false; this.vipSaving = false; this.economyDirty = false; this.economySaving = false; this.automationsDirty = false; this.automationsSaving = false; this.rafflesDirty = false; this.rafflesSaving = false; this.formsDirty = false; this.formsSaving = false; this.webhooksDirty = false; this.webhooksSaving = false; this.backupDirty = false; this.backupSaving = false; this.themeDirty = false; this.themeSaving = false; this.partnerDiscordDirty = false; this.partnerDiscordSaving = false;
     this.mutationInFlight = false; this.saveState = 'idle'; this.saveError = ''; this.lastSave = undefined;
   }

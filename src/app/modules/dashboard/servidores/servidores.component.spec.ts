@@ -12,6 +12,13 @@ import { RoleSelectionComponent } from './role-selection.component';
 import { CODDY_SERVER_LAYOUT, CoddyServerLayout } from './coddy-server-routes';
 import { ServidoresComponent } from './servidores.component';
 
+@Component({ selector: 'app-anti-spam-panel', template: '', standalone: false })
+class MockAntiSpamPanelComponent {
+  @Input() guildId = '';
+  @Input() resources: unknown;
+  @Output() dirtyChange = new EventEmitter<boolean>();
+}
+
 @Component({ selector: 'app-role-panels-panel', template: '', standalone: false })
 class MockRolePanelsPanelComponent {
   @Input() guildId = '';
@@ -212,7 +219,7 @@ describe('ServidoresComponent', () => {
     service.publishPortariaFlow.and.returnValue(of({ flowId: 1, channelId: '888888888888888888', messageId: '123456789012345678', created: true, reused: false, updated: false }));
     service.listRoleToolOperations.and.returnValue(of([]));
     service.getLogs.and.returnValue(of(logs)); service.updateLog.and.returnValue(of(logs)); service.testLog.and.returnValue(of(void 0));
-    await TestBed.configureTestingModule({ declarations: [ServidoresComponent, MockTemporaryRolesPanelComponent, MockRolePanelsPanelComponent, UnsavedChangesDialogComponent, RoleSelectionComponent, MockPortariaClarificationSettingsComponent, MockXpLevelingPanelComponent, MockAiConfigurationPanelComponent, MockVipConfigurationPanelComponent, MockBackupManagementPanelComponent, MockThemeManagementPanelComponent], imports: [FormsModule], providers: [provideRouter([]), { provide: CODDY_SERVER_LAYOUT, useFactory: () => layoutUnderTest }, { provide: ActivatedRoute, useValue: route }, { provide: ManagedServersService, useValue: service }, { provide: CommunityContextService, useValue: communityContext }, { provide: PartnerDiscordService, useValue: { getSettings: () => throwError(() => new Error('not a partner manager')) } }] }).compileComponents();
+    await TestBed.configureTestingModule({ declarations: [ServidoresComponent, MockTemporaryRolesPanelComponent, MockRolePanelsPanelComponent, MockAntiSpamPanelComponent, UnsavedChangesDialogComponent, RoleSelectionComponent, MockPortariaClarificationSettingsComponent, MockXpLevelingPanelComponent, MockAiConfigurationPanelComponent, MockVipConfigurationPanelComponent, MockBackupManagementPanelComponent, MockThemeManagementPanelComponent], imports: [FormsModule], providers: [provideRouter([]), { provide: CODDY_SERVER_LAYOUT, useFactory: () => layoutUnderTest }, { provide: ActivatedRoute, useValue: route }, { provide: ManagedServersService, useValue: service }, { provide: CommunityContextService, useValue: communityContext }, { provide: PartnerDiscordService, useValue: { getSettings: () => throwError(() => new Error('not a partner manager')) } }] }).compileComponents();
     router = TestBed.inject(Router);
   });
   function create(): void { fixture = TestBed.createComponent(ServidoresComponent); component = fixture.componentInstance; fixture.detectChanges(); }
@@ -299,7 +306,7 @@ describe('ServidoresComponent', () => {
     expect(fixture.nativeElement.querySelector('#portaria-tab-entrada [aria-label="alterações não salvas"]')).not.toBeNull();
   });
 
-  it('lists Portaria bypasses in their own Portaria tab instead of Moderação & Acesso', () => {
+  it('lists Portaria bypasses in their own Portaria tab instead of Moderação e Proteção', () => {
     create();
     setRoute({ guildId: '1480343896461545606', section: 'moderation-access' });
     expect(service.getPortariaBypasses).not.toHaveBeenCalled();
@@ -309,6 +316,27 @@ describe('ServidoresComponent', () => {
     const panel = fixture.nativeElement.querySelector('#portaria-panel-bypasses') as HTMLElement;
     expect(panel.textContent).toContain('Bypasses da Portaria');
     expect(component.portariaBypassSummary).toBe('Nenhum ativo');
+  });
+
+  it('splits Moderação e Proteção into Staff e reações and Anti-spam, keeping both in the page', () => {
+    create();
+    setRoute({ guildId: '1480343896461545606', section: 'moderation-access' });
+    const el: HTMLElement = fixture.nativeElement;
+    expect(Array.from(el.querySelectorAll('[role="tab"][id^="moderation-tab-"]')).map(tab => tab.textContent?.trim()))
+      .toEqual(['Staff e reações', 'Anti-spam']);
+    const staff = el.querySelector('#moderation-panel-staff') as HTMLElement;
+    const antiSpam = el.querySelector('#moderation-panel-antispam') as HTMLElement;
+    expect(staff.hidden).toBeFalse();
+    expect(antiSpam.hidden).toBeTrue();
+    (el.querySelector('#moderation-tab-antispam') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(staff.hidden).toBeTrue();
+    expect(antiSpam.hidden).toBeFalse();
+    expect(antiSpam.querySelector('app-anti-spam-panel')).not.toBeNull();
+    component.antiSpamDirty = true;
+    fixture.detectChanges();
+    expect(component.hasUnsavedChanges()).toBeTrue();
+    expect(el.querySelector('#moderation-tab-antispam [aria-label="alterações não salvas"]')).not.toBeNull();
   });
 
   it('shows the bypass form only when there are no bypasses or when asked for a new one', () => {
@@ -1348,10 +1376,10 @@ describe('ServidoresComponent', () => {
     );
   });
 
-  it('keeps staff roles out of Cargos and exposes Moderação & Acesso as its own route', () => {
+  it('keeps staff roles out of Cargos and exposes Moderação e Proteção as its own route', () => {
     create();
     expect(component.rolePanes.map(pane => pane.id)).toEqual(['entrada', 'temporarios', 'paineis', 'massa']);
-    expect(component.sections.find(section => section.label === 'Moderação & Acesso')?.id).toBe('moderation-access');
+    expect(component.sections.find(section => section.label === 'Moderação e Proteção')?.id).toBe('moderation-access');
   });
   it('saves only the submitted birthday channel value', () => {
     create();
