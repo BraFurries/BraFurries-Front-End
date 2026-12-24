@@ -26,7 +26,7 @@ import { CreatorProductionComponent } from './creators/creator-production.compon
 import { CreatorCommissionDetailsComponent } from './creators/creator-commission-details.component';
 import { CreatorStageBoardComponent } from './creators/creator-stage-board.component';
 import { CreatorCalendarComponent } from './creators/creator-calendar.component';
-import { CommunitiesComponent } from './communities/communities.component';
+import { MemberSyncComponent } from './membros/member-sync/member-sync.component';
 import { CommunityActivityComponent } from './community-activity/community-activity.component';
 import { CommunityContextLayoutComponent } from './community-context/community-context-layout.component';
 import { RecrutamentoComponent } from './recrutamento/recrutamento.component';
@@ -83,8 +83,7 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     RecruitmentVoteTallyComponent,
     RecruitmentCandidateExamComponent,
     RecruitmentExamPolicyComponent,
-    RecruitmentExamReviewComponent,
-    CommunitiesComponent
+    RecruitmentExamReviewComponent
   ],
   imports: [
     CommerceArtworkPreviewComponent,
@@ -93,6 +92,7 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     MatMenuModule,
     DragDropModule,
     CreatorCalendarComponent,
+    MemberSyncComponent,
     CoddyServerModule,
     DashboardRoutingModule
   ]

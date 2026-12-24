@@ -29,6 +29,7 @@ export class InicioComponent implements OnInit, OnDestroy {
   readonly coddyInviteUrl = CODDY_INVITE_URL;
   dashboardData: DashboardResponse | null = null;
   communityState: CommunityContextState | null = null;
+  communitiesExpanded = false;
   isLoading = true;
   dashboardError = '';
   userName = 'visitante';
@@ -250,14 +251,16 @@ export class InicioComponent implements OnInit, OnDestroy {
     return this.communityState?.status === 'ready' ? this.communityState.communities : [];
   }
 
+  /** The active Community first, limited until the person asks for the rest. */
   get communityPreview() {
     const communities = this.visibleCommunities;
     const activeId = this.activeCommunity?.communityId;
     const activeIndex = communities.findIndex(community => community.communityId === activeId);
-    if (activeIndex <= 0) return communities.slice(0, MAX_COMMUNITY_PREVIEW);
+    const limit = this.communitiesExpanded ? communities.length : MAX_COMMUNITY_PREVIEW;
+    if (activeIndex <= 0) return communities.slice(0, limit);
     // Prioritize the confirmed active Community, without mutating or widening the visible list.
-    return [communities[activeIndex], ...communities.slice(0, MAX_COMMUNITY_PREVIEW)
-      .filter(community => community.communityId !== activeId).slice(0, MAX_COMMUNITY_PREVIEW - 1)];
+    return [communities[activeIndex], ...communities
+      .filter(community => community.communityId !== activeId).slice(0, limit - 1)];
   }
 
   get showCoddyInvite(): boolean {
