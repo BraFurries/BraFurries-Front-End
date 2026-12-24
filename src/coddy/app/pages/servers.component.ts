@@ -1,11 +1,10 @@
 import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { CODDY_INVITE_URL } from '../../../app/core/constants/coddy-invite';
 import {
   CommunityContextService,
   ManagedServerTarget
 } from '../../../app/core/services/community-context.service';
-
-const ADD_BOT_URL = 'https://discord.com/oauth2/authorize?client_id=1106756281420759051';
 
 /**
  * Entry point of the Coddy panel: the Discord servers the person manages. The
@@ -68,7 +67,7 @@ const ADD_BOT_URL = 'https://discord.com/oauth2/authorize?client_id=110675628142
   `
 })
 export class CoddyServersComponent implements OnInit {
-  readonly addBotUrl = ADD_BOT_URL;
+  readonly addBotUrl = CODDY_INVITE_URL;
   state: 'loading' | 'error' | 'empty' | 'ready' = 'loading';
   targets: ManagedServerTarget[] = [];
 

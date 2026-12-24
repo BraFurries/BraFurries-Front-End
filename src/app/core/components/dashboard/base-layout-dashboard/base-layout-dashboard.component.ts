@@ -400,6 +400,12 @@ export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
     }, 1500);
   }
 
+  /** Without any link the Community group would be an empty heading. */
+  get hasCommunityLinks(): boolean {
+    return this.showMembersMenu || this.showTeamsMenu || this.showApplicationsMenu || this.showTriageMenu
+      || this.showRecruitmentMenu || this.showActivityMenu || this.showCoddyMenu;
+  }
+
   private applyContext(state: CommunityContextState): void {
     this.communities = state.communities;
     this.activeCommunity = state.activeCommunity;

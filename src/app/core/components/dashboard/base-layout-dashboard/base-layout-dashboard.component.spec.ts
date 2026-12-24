@@ -521,6 +521,20 @@ describe('BaseLayoutDashboardComponent', () => {
     expect(context.selectCommunity).toHaveBeenCalledWith(2);
   });
 
+  it('leaves the Coddy invitation out of the sidebar and hides an empty Community group', () => {
+    context$.next({
+      ...baseState,
+      activeAccess: { ...baseState.activeAccess!, owner: false, communityAdmin: false, capabilities: [] },
+      managedDiscordServers: []
+    });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('a[href*="discord.com/oauth2"]')).toBeNull();
+    expect(component.hasCommunityLinks).toBeFalse();
+    expect(root.querySelector('[aria-controls="community-navigation-links"]')).toBeNull();
+  });
+
   it('collapses Community links without hiding the section heading or other navigation', () => {
     context$.next({
       ...baseState,
@@ -549,6 +563,7 @@ describe('BaseLayoutDashboardComponent', () => {
   });
 
   it('restores collapsed Community state within the same tab session', () => {
+    context$.next({ ...baseState, activeAccess: { ...baseState.activeAccess!, capabilities: ['MEMBERS_VIEW'] } });
     sessionStorage.setItem('brafurries.dashboard.community-section-expanded', 'false');
     const secondFixture = TestBed.createComponent(BaseLayoutDashboardComponent);
     secondFixture.detectChanges();

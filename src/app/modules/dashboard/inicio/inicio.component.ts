@@ -5,6 +5,7 @@ import { PendingReview, RecruitmentPendingReviewsService } from '../../../core/s
 import { UserService } from '../../../core/services/user.service';
 import { CommunityContextService, CommunityContextState, CommunityScopedFeature } from '../../../core/services/community-context.service';
 import { DashboardResponse } from '../../../shared/models/api/dashboard/dashboardResponse';
+import { CODDY_INVITE_URL } from '../../../core/constants/coddy-invite';
 
 type DashboardEvent = DashboardResponse['events'][number];
 type AgendaFilter = 'all' | 'event' | 'meet';
@@ -25,6 +26,7 @@ type HomeShortcut = { feature: CommunityScopedFeature; label: string; descriptio
   styleUrl: './inicio.component.scss'
 })
 export class InicioComponent implements OnInit, OnDestroy {
+  readonly coddyInviteUrl = CODDY_INVITE_URL;
   dashboardData: DashboardResponse | null = null;
   communityState: CommunityContextState | null = null;
   isLoading = true;

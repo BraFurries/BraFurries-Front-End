@@ -105,6 +105,22 @@ describe('CommunitiesComponent', () => {
     expect(text).toContain('Não é necessário reivindicar');
   });
 
+  it('offers the Coddy invitation where a server is missing, but not after a loading failure', () => {
+    const invite = () => fixture.nativeElement.querySelector('a[href*="discord.com/oauth2"]') as HTMLAnchorElement | null;
+    expect(invite()?.textContent).toContain('outro servidor');
+
+    service.listCommunities.and.returnValue(of([]));
+    component.load();
+    fixture.detectChanges();
+    expect(invite()?.textContent).toContain('Adicionar o Coddy');
+    expect(invite()?.rel).toBe('noopener noreferrer');
+
+    service.listCommunities.and.returnValue(throwError(() => ({ error: { message: 'indisponível' } })));
+    component.load();
+    fixture.detectChanges();
+    expect(invite()).toBeNull();
+  });
+
   it('allows only Owner or Community Admin to request synchronization', () => {
     expect(component.canSync(owned)).toBeTrue();
     expect(component.canSync(member)).toBeFalse();
