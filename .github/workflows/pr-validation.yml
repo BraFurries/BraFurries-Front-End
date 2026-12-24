@@ -100,7 +100,7 @@ jobs:
           --include=**/equipes.component.spec.ts
           --include=**/community-activity.service.spec.ts
           --include=**/community-activity.component.spec.ts
-          --include=**/communities.component.spec.ts
+          --include=**/member-sync.component.spec.ts
           --include=**/membros.component.spec.ts
           --include=**/perfil-usuario.component.spec.ts
           --include=**/servidores.component.spec.ts

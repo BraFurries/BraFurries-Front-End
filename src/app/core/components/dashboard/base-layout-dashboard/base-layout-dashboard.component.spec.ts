@@ -665,7 +665,7 @@ describe('BaseLayoutDashboardComponent', () => {
     expect(fixture.nativeElement.querySelector('a[href="/painel/admin/permissoes"]')).toBeTruthy();
   });
 
-  it('keeps Community management only in the selector dropdown, not in the sidebar links', () => {
+  it('ends the Community selector with the Coddy invitation', () => {
     const navigation = fixture.nativeElement.querySelector('.dashboard-nav') as HTMLElement;
     expect(navigation.querySelector('a[href="/painel/comunidades"]')).toBeNull();
 
@@ -675,14 +675,7 @@ describe('BaseLayoutDashboardComponent', () => {
     expect(invite.textContent).toContain('Adicionar o Coddy');
     expect(invite.target).toBe('_blank');
     expect(navigation.contains(invite)).toBeFalse();
-    const manageButtons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button');
-    const manageButton = Array.from(manageButtons)
-      .find(button => button.textContent?.includes('Gerenciar Communities'));
-    expect(manageButton).toBeTruthy();
-
-    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
-    manageButton!.click();
-    expect(navigate).toHaveBeenCalledOnceWith(['/painel/comunidades']);
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Gerenciar Communities');
 
     expect(navigation.querySelector('a[href="/painel/membros"]')).toBeFalsy();
     expect(navigation.querySelector('a[href="/painel/servidores"]')).toBeFalsy();

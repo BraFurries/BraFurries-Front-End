@@ -8,7 +8,6 @@ import { ServidoresComponent } from './servidores/servidores.component';
 import { PartnerPostingComponent } from './servidores/partner-posting.component';
 import { EquipesComponent } from './equipes/equipes.component';
 import { MembrosComponent } from './membros/membros.component';
-import { CommunitiesComponent } from './communities/communities.component';
 import { CommunityActivityComponent } from './community-activity/community-activity.component';
 import { CommunityContextLayoutComponent } from './community-context/community-context-layout.component';
 import { CommerceAccessComponent } from './commerce/commerce-access.component';
@@ -44,7 +43,7 @@ const routes: Routes = [
       { path: 'gestao-comercial/financeiro', component: CommerceFinanceComponent },
       { path: 'gestao-comercial/catalogo', component: CommerceCatalogComponent },
       { path: 'gestao-comercial', component: CommerceAccessComponent },
-      { path: 'comunidades', component: CommunitiesComponent },
+      { path: 'comunidades', redirectTo: '/painel', pathMatch: 'full' },
       {
         path: 'comunidades/:communityId',
         component: CommunityContextLayoutComponent,

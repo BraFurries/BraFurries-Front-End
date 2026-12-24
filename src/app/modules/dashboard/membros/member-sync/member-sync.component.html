@@ -1,0 +1,13 @@
+<div class="flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
+  <span role="status">
+    <ng-container *ngIf="inProgress; else idle">Sincronizando com o Discord…</ng-container>
+    <ng-template #idle>
+      <ng-container *ngIf="latest?.status === 'SUCCESS' && completedAt">Sincronizado em {{ completedAt | date:'dd/MM, HH:mm' }}</ng-container>
+      <span *ngIf="latest?.status === 'FAILED'" class="font-semibold text-red-700">A última sincronização falhou</span>
+    </ng-template>
+  </span>
+  <button *ngIf="!inProgress" type="button" (click)="sync()"
+    title="Relê todos os membros do Discord. Use se alguém estiver faltando ou sobrando na lista."
+    class="min-h-11 font-bold text-braPurple hover:underline">{{ latest?.status === 'FAILED' ? 'Tentar novamente' : 'Sincronizar agora' }}</button>
+</div>
+<p *ngIf="errorMessage" role="alert" class="text-xs text-red-700">{{ errorMessage }}</p>

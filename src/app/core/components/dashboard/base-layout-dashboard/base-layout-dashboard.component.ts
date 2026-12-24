@@ -244,11 +244,6 @@ export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
       .subscribe();
   }
 
-  manageCommunities(): void {
-    this.isCommunityMenuOpen = false;
-    this.router.navigate(['/painel/comunidades']);
-  }
-
   @HostListener('window:focus')
   refreshFilesMenu(): void {
     const userId = this.currentUser?.id;

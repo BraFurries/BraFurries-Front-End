@@ -141,6 +141,11 @@ describe('InicioComponent', () => {
     state$.next({...ready, communities, activeCommunity: others[2], activeAccess: {...access, communityId: 40}});
     expect(component.communityPreview.map(item => item.communityId)).toEqual([40, 20]);
 
+    component.communitiesExpanded = true;
+    expect(component.communityPreview.map(item => item.communityId)).toEqual([40, 20, 30, 50, 60, 10]);
+    expect(component.hiddenCommunityCount).toBe(4);
+    component.communitiesExpanded = false;
+
     state$.next({...ready, communities, activeCommunity: others[2]});
     expect(component.communityPreview.map(item => item.communityId)).toEqual([20, 30]);
 
