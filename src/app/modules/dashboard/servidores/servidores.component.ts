@@ -14,7 +14,7 @@ type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 type BumpCard = 'processing' | 'warning' | 'individual' | 'monthly';
 interface ServerSectionLink { id: ServerSection; label: string; icon: string; status?: 'coming-soon'; group?: string; }
 interface ServerSectionGroup { label: string | null; sections: ServerSectionLink[]; }
-type RolePane = 'entrada' | 'temporarios' | 'paineis' | 'massa';
+type RolePane = 'entrada' | 'temporarios' | 'paineis' | 'clonar' | 'massa';
 type ModerationPane = 'staff' | 'antispam';
 type ToolTab = 'private-area' | 'channel-permissions' | 'bulk-roles' | 'role-migrate' | 'recovery';
 interface ToolTabLink { id: ToolTab; label: string; icon: string; }
@@ -89,6 +89,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
     { id: 'entrada', label: 'Entrada' },
     { id: 'temporarios', label: 'Temporários' },
     { id: 'paineis', label: 'Painéis' },
+    { id: 'clonar', label: 'Clonar' },
     { id: 'massa', label: 'Em massa' }
   ];
   rolePane: RolePane = 'entrada';
@@ -1674,7 +1675,12 @@ export class ServidoresComponent implements OnInit, OnDestroy {
       if (request.channelPurpose === 'rejected') this.manualRejectedChannelId = resource.channelId;
     }
   }
-  private refreshResources(): void { this.managedServersService.getResources(this.selectedServerId).subscribe({ next: resources => this.resources = resources }); }
+  refreshResources(): void {
+    const guildId = this.selectedServerId;
+    this.managedServersService.getResources(guildId).subscribe({
+      next: resources => { if (guildId === this.selectedServerId) this.resources = resources; }
+    });
+  }
   private refreshAutoJoinRoles(cleanupCandidate?: string): void {
     const guildId = this.selectedServerId;
     this.managedServersService.getAutoJoinRoles(guildId).subscribe({

@@ -364,7 +364,38 @@ export interface RoleMigrationPreview {
   fingerprint: string;
 }
 
-export type RoleToolKind = 'BULK_ADD' | 'ROLE_MIGRATE' | 'RECOVERY_SCAN' | 'RECOVERY_APPLY';
+export interface RoleCloneIssue {
+  kind: 'CHANNEL' | 'AUTOMOD' | 'ROLE' | 'ICON' | 'POSITION';
+  name: string;
+  reason: string;
+}
+export interface RoleCloneChange { name: string; action: 'SET' | 'REMOVE'; }
+export interface RoleClonePreview {
+  guildId: string;
+  sourceRoleId: string;
+  sourceRoleName: string;
+  /** Null when the Coddy will create the destination. */
+  targetRoleId: string | null;
+  targetRoleName: string | null;
+  targetMembers: number;
+  permissionCount: number;
+  administrator: boolean;
+  channels: RoleCloneChange[];
+  automodRules: RoleCloneChange[];
+  issues: RoleCloneIssue[];
+  blockers: ('BOT_MISSING_PERMISSIONS' | 'ROLE_LIMIT')[];
+  missingPermissions: string[];
+  steps: number;
+  fingerprint: string;
+}
+export interface RoleCloneRequest {
+  sourceRoleId: string;
+  targetRoleId: string | null;
+  newRoleName: string | null;
+  fingerprint: string;
+}
+
+export type RoleToolKind = 'BULK_ADD' | 'ROLE_MIGRATE' | 'ROLE_CLONE' | 'RECOVERY_SCAN' | 'RECOVERY_APPLY';
 export type RoleToolStatus = 'PENDING' | 'RUNNING' | 'READY' | 'SUCCEEDED' | 'PARTIAL' | 'FAILED' | 'CANCELLED';
 export interface RoleRecoveryCandidate {
   key: string;
@@ -393,6 +424,8 @@ export interface RoleToolOperation {
   scannedCount: number;
   errorCode: string | null;
   roles: RoleRecoveryCandidate[];
+  newRoleName?: string | null;
+  cloneIssues?: RoleCloneIssue[];
 }
 
 export type GuildOperationRequest = PrivateAreaOperationRequest | PortariaTemplateOperationRequest | PortariaManualOperationRequest | VisitorIsolationOperationRequest | PortariaRepairRolesOperationRequest | PortariaRepairStructureOperationRequest | PortariaPermissionsOperationRequest | PortariaCreateRoleOperationRequest | PortariaCreateChannelOperationRequest;
@@ -564,6 +597,16 @@ export class ManagedServersService {
       this.guildUrl(guildId, 'role-tools/migration'),
       { sourceRoleId, targetRoleId, fingerprint },
       { headers: { 'Idempotency-Key': key } }
+    );
+  }
+  previewRoleClone(guildId: string, sourceRoleId: string, targetRoleId: string | null): Observable<RoleClonePreview> {
+    return this.http.get<RoleClonePreview>(this.guildUrl(guildId, 'role-tools/clone/preview'), {
+      params: targetRoleId ? { sourceRoleId, targetRoleId } : { sourceRoleId }
+    });
+  }
+  startRoleClone(guildId: string, request: RoleCloneRequest, key: string): Observable<RoleToolOperation> {
+    return this.http.post<RoleToolOperation>(
+      this.guildUrl(guildId, 'role-tools/clone'), request, { headers: { 'Idempotency-Key': key } }
     );
   }
   scanRecoveryRoles(guildId: string, channelId: string, bot: string, key: string): Observable<RoleToolOperation> {

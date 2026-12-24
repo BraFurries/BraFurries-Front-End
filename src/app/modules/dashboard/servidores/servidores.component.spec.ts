@@ -1093,7 +1093,7 @@ describe('ServidoresComponent', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const temporary = root.querySelector('#role-panel-temporarios') as HTMLElement;
-    expect(Array.from(root.querySelectorAll('[id^="role-tab-"]')).map(tab => tab.textContent?.trim())).toEqual(['Entrada', 'Temporários', 'Painéis', 'Em massa']);
+    expect(Array.from(root.querySelectorAll('[id^="role-tab-"]')).map(tab => tab.textContent?.trim())).toEqual(['Entrada', 'Temporários', 'Painéis', 'Clonar', 'Em massa']);
     expect((root.querySelector('#role-panel-paineis') as HTMLElement).hidden).toBeTrue();
     expect(root.querySelector('#role-panel-paineis app-role-panels-panel')).not.toBeNull();
     expect(root.querySelector('#role-panel-entrada')).not.toBeNull();
@@ -1378,7 +1378,7 @@ describe('ServidoresComponent', () => {
 
   it('keeps staff roles out of Cargos and exposes Moderação e Proteção as its own route', () => {
     create();
-    expect(component.rolePanes.map(pane => pane.id)).toEqual(['entrada', 'temporarios', 'paineis', 'massa']);
+    expect(component.rolePanes.map(pane => pane.id)).toEqual(['entrada', 'temporarios', 'paineis', 'clonar', 'massa']);
     expect(component.sections.find(section => section.label === 'Moderação e Proteção')?.id).toBe('moderation-access');
   });
   it('saves only the submitted birthday channel value', () => {

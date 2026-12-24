@@ -378,6 +378,11 @@
           <div role="tabpanel" id="role-panel-paineis" aria-labelledby="role-tab-paineis" class="space-y-5" [hidden]="rolePane !== 'paineis'">
             <app-role-panels-panel [guildId]="selectedServerId" [resources]="resources"></app-role-panels-panel>
           </div>
+          @if (rolePane === 'clonar') {
+            <div role="tabpanel" id="role-panel-clonar" aria-labelledby="role-tab-clonar">
+              <app-role-clone-panel [guildId]="selectedServerId" [resources]="resources" (cloned)="refreshResources()"></app-role-clone-panel>
+            </div>
+          }
           @if (rolePane === 'massa') {
             <div role="tabpanel" id="role-panel-massa" aria-labelledby="role-tab-massa" class="space-y-5">
               <div class="flex flex-wrap gap-2" role="tablist" aria-label="Ações em massa">
@@ -1471,10 +1476,10 @@
     <article class="card" aria-live="polite">
       <p class="eyebrow">Operação #{{ operation.id }}</p>
       <h3>{{ roleToolStatusLabel(operation.status) }}</h3>
-      <p class="help mt-2">Tipo: {{ operation.type === 'BULK_ADD' ? 'Distribuição de cargo' : operation.type === 'ROLE_MIGRATE' ? 'Migração de membros' : operation.type === 'RECOVERY_SCAN' ? 'Análise de logs' : 'Recuperação de cargo' }}</p>
+      <p class="help mt-2">Tipo: {{ operation.type === 'BULK_ADD' ? 'Distribuição de cargo' : operation.type === 'ROLE_MIGRATE' ? 'Migração de membros' : operation.type === 'ROLE_CLONE' ? 'Clonagem de cargo' : operation.type === 'RECOVERY_SCAN' ? 'Análise de logs' : 'Recuperação de cargo' }}</p>
       <p class="mt-3 text-sm">
         Progresso: <strong>{{ operation.progressCurrent }}</strong> / {{ operation.progressTotal }}
-        · Adicionados: <strong>{{ operation.addedCount }}</strong>
+        · {{ operation.type === 'ROLE_CLONE' ? 'Copiados' : 'Adicionados' }}: <strong>{{ operation.addedCount }}</strong>
         @if (operation.type === 'ROLE_MIGRATE') {
           · Cargos antigos removidos: <strong>{{ operation.removedCount ?? 0 }}</strong>
         }
@@ -1501,7 +1506,7 @@
                   [disabled]="roleToolActive && roleToolOperation?.id !== operation.id"
                   (click)="selectRoleToolHistory(operation)">
             <strong>#{{ operation.id }}</strong> · {{ roleToolStatusLabel(operation.status) }}
-            · {{ operation.type === 'RECOVERY_SCAN' ? 'Análise' : operation.type === 'BULK_ADD' ? 'Distribuição' : operation.type === 'ROLE_MIGRATE' ? 'Migração de membros' : 'Recuperação' }}
+            · {{ operation.type === 'RECOVERY_SCAN' ? 'Análise' : operation.type === 'BULK_ADD' ? 'Distribuição' : operation.type === 'ROLE_MIGRATE' ? 'Migração de membros' : operation.type === 'ROLE_CLONE' ? 'Clonagem' : 'Recuperação' }}
             @if (operation.type === 'RECOVERY_SCAN' && operation.status === 'READY') {
               · Ver cargos encontrados
             }

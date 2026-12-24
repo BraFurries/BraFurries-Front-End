@@ -24,6 +24,7 @@ import { LevelRewardsPanelComponent } from './level-rewards-panel.component';
 import { RolePanelsPanelComponent } from './role-panels-panel.component';
 import { AntiSpamPanelComponent } from './anti-spam-panel.component';
 import { RafflesPanelComponent } from './raffles-panel.component';
+import { RoleClonePanelComponent } from './role-clone-panel.component';
 import { RoleSelectionComponent } from './role-selection.component';
 import { UnsavedChangesDialogComponent } from './unsaved-changes-dialog.component';
 import { ServidoresComponent } from './servidores.component';
@@ -62,6 +63,7 @@ const COMPONENTS = [
   UnsavedChangesDialogComponent,
   LevelRewardsPanelComponent,
   RolePanelsPanelComponent,
+  RoleClonePanelComponent,
   AntiSpamPanelComponent,
   RafflesPanelComponent,
   GuildFormsPanelComponent,
