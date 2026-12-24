@@ -8,6 +8,7 @@ import {
   CommunityContextState,
   CommunityScopedFeature
 } from '../../../services/community-context.service';
+import { CODDY_INVITE_URL } from '../../../constants/coddy-invite';
 import { CommunitySummary } from '../../../services/community-access.service';
 import { GoogleDriveBrowserService } from '../../../services/google-drive-browser.service';
 import { PlatformAccessService } from '../../../services/platform-access.service';
@@ -25,6 +26,7 @@ import { User } from '../../../../shared/models/user';
   styleUrl: './base-layout-dashboard.component.scss'
 })
 export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
+  readonly coddyInviteUrl = CODDY_INVITE_URL;
   activePath = '';
   showAdminMenu = false;
   showFilesMenu = false;
@@ -398,6 +400,12 @@ export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
         this.router.navigate(['/']);
       });
     }, 1500);
+  }
+
+  /** Without any link the Community group would be an empty heading. */
+  get hasCommunityLinks(): boolean {
+    return this.showMembersMenu || this.showTeamsMenu || this.showApplicationsMenu || this.showTriageMenu
+      || this.showRecruitmentMenu || this.showActivityMenu || this.showCoddyMenu;
   }
 
   private applyContext(state: CommunityContextState): void {

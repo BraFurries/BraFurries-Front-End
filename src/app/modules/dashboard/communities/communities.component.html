@@ -15,9 +15,14 @@
   </p>
 
   <div class="mt-8">
-    <div class="flex items-center justify-between gap-4">
-      <h2 class="font-amaranth text-2xl font-bold text-braDark">Suas Comunidades</h2>
-      <span *ngIf="!loading" class="text-sm text-gray-500">{{ communities.length }}</span>
+    <div class="flex flex-wrap items-center justify-between gap-x-4">
+      <h2 class="font-amaranth text-2xl font-bold text-braDark">Suas Comunidades
+        <span *ngIf="!loading && communities.length" class="ml-1 font-archivo text-sm font-normal text-gray-500">{{ communities.length }}</span>
+      </h2>
+      <a *ngIf="!loading && communities.length" [href]="coddyInviteUrl" target="_blank" rel="noopener noreferrer"
+        class="inline-flex min-h-11 shrink-0 items-center text-sm font-bold text-braPurple hover:underline">
+        Adicionar o Coddy a outro servidor <span class="ml-1" aria-hidden="true">↗</span><span class="sr-only">(abre em uma nova aba)</span>
+      </a>
     </div>
 
     <div *ngIf="loading" class="mt-4 rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
@@ -29,6 +34,10 @@
       <p class="mt-1 text-sm text-gray-500">
         Adicione o Coddy a um servidor Discord para criar ou reativar uma Comunidade automaticamente.
       </p>
+      <a *ngIf="!errorMessage" [href]="coddyInviteUrl" target="_blank" rel="noopener noreferrer"
+        class="mt-5 inline-flex min-h-11 items-center rounded-xl bg-braPurple px-5 py-2 text-sm font-bold text-white transition hover:bg-braDark">
+        Adicionar o Coddy <span class="ml-2" aria-hidden="true">↗</span><span class="sr-only">(abre em uma nova aba)</span>
+      </a>
     </div>
 
     <div *ngIf="!loading && communities.length" class="mt-4 space-y-4">

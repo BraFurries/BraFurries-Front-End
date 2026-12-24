@@ -7,6 +7,7 @@ import {
   CommunitySummary,
   CommunitySyncRun
 } from '../../../core/services/community-access.service';
+import { CODDY_INVITE_URL } from '../../../core/constants/coddy-invite';
 
 @Component({
   selector: 'app-communities',
@@ -14,6 +15,7 @@ import {
   templateUrl: './communities.component.html'
 })
 export class CommunitiesComponent implements OnInit, OnDestroy {
+  readonly coddyInviteUrl = CODDY_INVITE_URL;
   communities: CommunitySummary[] = [];
   loading = true;
   errorMessage = '';

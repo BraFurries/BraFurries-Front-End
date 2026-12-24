@@ -7,6 +7,7 @@ import { CODDY_SERVER_LAYOUT, CODDY_SERVER_ROUTES } from './coddy-server-routes'
 import { PartnerDiscordService } from '../../../core/services/partner-discord.service';
 import { PartnerDiscordPanelComponent } from './partner-discord-panel.component';
 import { PortariaClarificationSettingsComponent } from './portaria-clarification-settings.component';
+import { CODDY_INVITE_URL } from '../../../core/constants/coddy-invite';
 
 type ServerSection = 'partners' | 'overview' | 'vip' | 'channels' | 'ai' | 'bump' | 'portaria' | 'moderation-access' | 'backups' | 'themes' | 'cargos' | 'tools' | 'logs' | 'leveling' | 'economy' | 'raffles' | 'forms' | 'tickets' | 'webhooks' | 'automations' | 'incidents';
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -234,6 +235,7 @@ export class ServidoresComponent implements OnInit, OnDestroy {
   private activeCommunityId: number | null = null;
   private officialPartnerGuildId: string | null = null;
   private readonly serverRoutes = inject(CODDY_SERVER_ROUTES);
+  readonly coddyInviteUrl = CODDY_INVITE_URL;
   readonly sidebarLayout = inject(CODDY_SERVER_LAYOUT) === 'sidebar';
 
   constructor(
