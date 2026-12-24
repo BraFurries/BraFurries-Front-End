@@ -8,6 +8,7 @@ import {
   CommunityContextState,
   CommunityScopedFeature
 } from '../../../services/community-context.service';
+import { CODDY_INVITE_URL } from '../../../constants/coddy-invite';
 import { CommunitySummary } from '../../../services/community-access.service';
 import { GoogleDriveBrowserService } from '../../../services/google-drive-browser.service';
 import { PlatformAccessService } from '../../../services/platform-access.service';
@@ -25,6 +26,7 @@ import { User } from '../../../../shared/models/user';
   styleUrl: './base-layout-dashboard.component.scss'
 })
 export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
+  readonly coddyInviteUrl = CODDY_INVITE_URL;
   activePath = '';
   showAdminMenu = false;
   showFilesMenu = false;

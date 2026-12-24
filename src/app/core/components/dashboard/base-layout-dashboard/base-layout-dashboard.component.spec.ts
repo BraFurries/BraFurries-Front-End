@@ -521,7 +521,7 @@ describe('BaseLayoutDashboardComponent', () => {
     expect(context.selectCommunity).toHaveBeenCalledWith(2);
   });
 
-  it('leaves the Coddy invitation out of the sidebar and hides an empty Community group', () => {
+  it('leaves the Coddy invitation out of the sidebar links and hides an empty Community group', () => {
     context$.next({
       ...baseState,
       activeAccess: { ...baseState.activeAccess!, owner: false, communityAdmin: false, capabilities: [] },
@@ -671,6 +671,10 @@ describe('BaseLayoutDashboardComponent', () => {
 
     component.toggleCommunityMenu();
     fixture.detectChanges();
+    const invite = (fixture.nativeElement as HTMLElement).querySelector('a[href*="discord.com/oauth2"]') as HTMLAnchorElement;
+    expect(invite.textContent).toContain('Adicionar o Coddy');
+    expect(invite.target).toBe('_blank');
+    expect(navigation.contains(invite)).toBeFalse();
     const manageButtons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button');
     const manageButton = Array.from(manageButtons)
       .find(button => button.textContent?.includes('Gerenciar Communities'));

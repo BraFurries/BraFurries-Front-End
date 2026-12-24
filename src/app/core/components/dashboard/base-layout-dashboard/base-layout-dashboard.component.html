@@ -139,6 +139,11 @@
                 </div>
 
                 <div class="h-px bg-gray-100"></div>
+                <a [href]="coddyInviteUrl" target="_blank" rel="noopener noreferrer" (click)="isCommunityMenuOpen = false"
+                    class="flex w-full items-center gap-2 px-2.5 py-2.5 text-left text-xs font-bold text-braPurple transition hover:bg-braPurple/20">
+                    <span class="text-sm" aria-hidden="true">➕</span>
+                    <span>Adicionar o Coddy<span class="sr-only"> a um servidor (abre em uma nova aba)</span></span>
+                </a>
                 <button type="button" (click)="manageCommunities()"
                     class="flex w-full items-center gap-2 px-2.5 py-2.5 text-left text-xs font-bold text-gray-500 transition hover:bg-braPurple/20 hover:text-braPurple">
                     <span class="text-sm">⚙️</span>
