@@ -1,0 +1,102 @@
+<div class="space-y-5">
+  <article class="card">
+    <h3>Clonar cargo</h3>
+    <p class="help">Copia permissões, aparência, configurações em cada canal e isenções do AutoMod do Discord. Os membros não são copiados.</p>
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <label>
+        <span class="field-label">Copiar de</span>
+        <select class="field-control" name="clone-source" [(ngModel)]="sourceRoleId" (ngModelChange)="selectSource()" [disabled]="busy || running">
+          <option value="">Selecione um cargo</option>
+          @for (role of sourceRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }
+        </select>
+      </label>
+      <div>
+        <div class="flex flex-wrap gap-x-4" role="radiogroup" aria-label="Copiar para">
+          <label class="inline-flex items-center gap-2 text-sm font-bold">
+            <input type="radio" name="clone-destination" value="new" [(ngModel)]="destination" (ngModelChange)="invalidate()" [disabled]="busy || running"> Criar cargo novo
+          </label>
+          <label class="inline-flex items-center gap-2 text-sm font-bold">
+            <input type="radio" name="clone-destination" value="existing" [(ngModel)]="destination" (ngModelChange)="invalidate()" [disabled]="busy || running"> Usar um existente
+          </label>
+        </div>
+        @if (destination === 'new') {
+          <input class="field-control mt-2" name="clone-name" aria-label="Nome do cargo novo" placeholder="Nome do cargo novo" maxlength="100"
+            [(ngModel)]="newRoleName" [disabled]="busy || running">
+        } @else {
+          <select class="field-control mt-2" name="clone-target" aria-label="Cargo que vai receber a cópia" [(ngModel)]="targetRoleId" (ngModelChange)="invalidate()" [disabled]="busy || running">
+            <option value="">Selecione o cargo que vai receber a cópia</option>
+            @for (role of targetRoles; track role.id) { <option [value]="role.id">{{ role.name }}</option> }
+          </select>
+        }
+      </div>
+    </div>
+    @if (!preview && !running) {
+      <button type="button" class="primary-button mt-5 w-fit justify-self-start" [disabled]="!canPreview" (click)="loadPreview()">{{ busy ? 'Analisando…' : 'Ver o que será copiado' }}</button>
+    }
+    @if (errorMessage) { <p class="error-message mt-4" role="alert">{{ errorMessage }}</p> }
+  </article>
+
+  @if (preview; as plan) {
+    <article class="card" aria-live="polite">
+      <h3>{{ plan.sourceRoleName }} → {{ plan.targetRoleName ?? newRoleName }}</h3>
+      <div class="mt-4 grid grid-cols-3 gap-3">
+        <div class="rounded-xl bg-gray-50 p-3"><strong>{{ plan.permissionCount }}</strong><p class="help">permissões</p></div>
+        <div class="rounded-xl bg-gray-50 p-3"><strong>{{ plan.channels.length }}</strong><p class="help">{{ plan.channels.length === 1 ? 'canal' : 'canais' }}</p></div>
+        <div class="rounded-xl bg-gray-50 p-3"><strong>{{ plan.automodRules.length }}</strong><p class="help">{{ plan.automodRules.length === 1 ? 'regra' : 'regras' }} do AutoMod</p></div>
+      </div>
+      @if (plan.channels.length || plan.automodRules.length) {
+        <details class="mt-4 text-sm">
+          <summary class="cursor-pointer font-bold text-braPurple">Ver canais e regras</summary>
+          <ul class="mt-2 max-h-60 space-y-1 overflow-y-auto">
+            @for (change of plan.channels; track $index) { <li># {{ change.name }}@if (change.action === 'REMOVE') { <span class="text-gray-500"> · perde a configuração atual</span> }</li> }
+            @for (change of plan.automodRules; track $index) { <li>AutoMod: {{ change.name }}<span class="text-gray-500"> · {{ change.action === 'SET' ? 'fica isento' : 'deixa de ser isento' }}</span></li> }
+          </ul>
+        </details>
+      }
+      @if (plan.administrator) { <p class="warning mt-4">Este cargo dá <strong>Administrador</strong>: a cópia também dará acesso total ao servidor.</p> }
+      @if (plan.issues.length) {
+        <div class="warning mt-4">
+          <p class="font-bold">Isto não será copiado:</p>
+          <ul class="mt-1 list-disc pl-5">@for (issue of plan.issues; track $index) { <li>{{ issueText(issue) }}</li> }</ul>
+        </div>
+      }
+      @for (blocker of plan.blockers; track blocker) {
+        <p class="error-message mt-4" role="alert">
+          @if (blocker === 'BOT_MISSING_PERMISSIONS') {
+            O Coddy só pode dar permissões que ele mesmo tem. Dê a ele as que faltam e gere a prévia de novo@if (plan.missingPermissions.length) {: <strong>{{ missingPermissionNames }}</strong>}.
+          } @else { O servidor já tem 250 cargos, o máximo do Discord. Apague um ou use um cargo existente. }
+        </p>
+      }
+      @if (plan.targetRoleId && !plan.blockers.length) {
+        <label class="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          <input type="checkbox" class="mt-1" name="clone-confirm" [(ngModel)]="confirmed">
+          <span>As configurações atuais de <strong>{{ plan.targetRoleName }}</strong> serão substituídas{{ removals ? ', inclusive as que só ele tem' : '' }}.
+            @if (plan.targetMembers) { Isso muda o acesso de <strong>{{ plan.targetMembers }}</strong> {{ plan.targetMembers === 1 ? 'pessoa' : 'pessoas' }} na hora. }
+            Nome, posição e membros continuam os mesmos.</span>
+        </label>
+      }
+      <div class="mt-5 flex flex-wrap gap-3">
+        <button type="button" class="primary-button" [disabled]="!canStart" (click)="start()">{{ busy ? 'Iniciando…' : 'Clonar cargo' }}</button>
+        <button type="button" class="secondary-button" [disabled]="busy" (click)="invalidate()">Cancelar</button>
+      </div>
+    </article>
+  }
+
+  @if (operation; as current) {
+    <article class="card" aria-live="polite">
+      @if (running) {
+        <h3>Clonando…</h3>
+        <p class="help">{{ current.progressCurrent }} de {{ current.progressTotal || current.expectedCount }} etapas. Você pode sair desta tela.</p>
+      } @else {
+        <h3>{{ resultTitle }}</h3>
+        @if (resultError) { <p class="error-message mt-3" role="alert">{{ resultError }}</p> }
+        @if (current.cloneIssues?.length) {
+          <div class="warning mt-3">
+            <p class="font-bold">Isto não foi copiado:</p>
+            <ul class="mt-1 list-disc pl-5">@for (issue of current.cloneIssues; track $index) { <li>{{ issueText(issue) }}</li> }</ul>
+          </div>
+        }
+      }
+    </article>
+  }
+</div>
