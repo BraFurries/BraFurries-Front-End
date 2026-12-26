@@ -11,6 +11,8 @@ const ISSUE_REASONS: Record<string, string> = {
   NO_CHANNEL_ACCESS: 'o Coddy não vê ou não gerencia permissões ali',
   MISSING_PERMISSION: 'falta permissão ao Coddy',
   EXEMPT_LIMIT: 'a regra já tem o máximo de 20 cargos isentos',
+  ANTISPAM_LIMIT: 'já há 50 cargos nas exceções, o máximo',
+  NOT_SAVED: 'não foi possível salvar a exceção',
   DISCORD_REFUSED: 'o Discord recusou'
 };
 
@@ -111,7 +113,7 @@ export class RoleClonePanelComponent implements OnChanges, OnDestroy {
 
   get removals(): number {
     return [...(this.preview?.channels ?? []), ...(this.preview?.automodRules ?? [])]
-      .filter(change => change.action === 'REMOVE').length;
+      .filter(change => change.action === 'REMOVE').length + (this.preview?.antispam === 'REMOVE' ? 1 : 0);
   }
 
   selectSource(): void {
@@ -171,6 +173,7 @@ export class RoleClonePanelComponent implements OnChanges, OnDestroy {
     const subject = {
       CHANNEL: `Canal ${issue.name}`,
       AUTOMOD: issue.name ? `Regra do AutoMod “${issue.name}”` : 'Regras do AutoMod',
+      ANTISPAM: 'Anti-spam do Coddy',
       ROLE: 'Permissões e aparência do cargo',
       ICON: 'Ícone do cargo',
       POSITION: 'Posição do cargo na lista'

@@ -365,7 +365,7 @@ export interface RoleMigrationPreview {
 }
 
 export interface RoleCloneIssue {
-  kind: 'CHANNEL' | 'AUTOMOD' | 'ROLE' | 'ICON' | 'POSITION';
+  kind: 'CHANNEL' | 'AUTOMOD' | 'ANTISPAM' | 'ROLE' | 'ICON' | 'POSITION';
   name: string;
   reason: string;
 }
@@ -382,6 +382,8 @@ export interface RoleClonePreview {
   administrator: boolean;
   channels: RoleCloneChange[];
   automodRules: RoleCloneChange[];
+  /** Exemption in the Coddy anti-spam; null when nothing changes. */
+  antispam?: RoleCloneChange['action'] | null;
   issues: RoleCloneIssue[];
   blockers: ('BOT_MISSING_PERMISSIONS' | 'ROLE_LIMIT')[];
   missingPermissions: string[];
