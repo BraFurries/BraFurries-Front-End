@@ -81,6 +81,16 @@ describe('RoleClonePanelComponent', () => {
     expect(component.canStart).toBeTrue();
   });
 
+  it('shows the anti-spam exemption and counts its removal', () => {
+    service.previewRoleClone.and.returnValue(of(preview({ channels: [], antispam: 'REMOVE',
+      issues: [{ kind: 'ANTISPAM', name: '', reason: 'ANTISPAM_LIMIT' }] })));
+    component.loadPreview();
+    fixture.detectChanges();
+    expect(text()).toContain('Anti-spam do Coddy · deixa de ser isento');
+    expect(text()).toContain('Anti-spam do Coddy: já há 50 cargos');
+    expect(component.removals).toBe(1);
+  });
+
   it('does not start when the Coddy lacks permissions, and names them', () => {
     service.previewRoleClone.and.returnValue(of(preview({ blockers: ['BOT_MISSING_PERMISSIONS'], missingPermissions: ['ban_members'] })));
     component.loadPreview();

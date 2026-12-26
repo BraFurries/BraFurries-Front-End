@@ -1,7 +1,7 @@
 <div class="space-y-5">
   <article class="card">
     <h3>Clonar cargo</h3>
-    <p class="help">Copia permissões, aparência, configurações em cada canal e isenções do AutoMod do Discord. Os membros não são copiados.</p>
+    <p class="help">Copia permissões, aparência, configurações em cada canal e isenções do AutoMod do Discord e do anti-spam do Coddy. Os membros não são copiados.</p>
     <div class="mt-4 grid gap-4 md:grid-cols-2">
       <label>
         <span class="field-label">Copiar de</span>
@@ -44,12 +44,13 @@
         <div class="rounded-xl bg-gray-50 p-3"><strong>{{ plan.channels.length }}</strong><p class="help">{{ plan.channels.length === 1 ? 'canal' : 'canais' }}</p></div>
         <div class="rounded-xl bg-gray-50 p-3"><strong>{{ plan.automodRules.length }}</strong><p class="help">{{ plan.automodRules.length === 1 ? 'regra' : 'regras' }} do AutoMod</p></div>
       </div>
-      @if (plan.channels.length || plan.automodRules.length) {
+      @if (plan.channels.length || plan.automodRules.length || plan.antispam) {
         <details class="mt-4 text-sm">
-          <summary class="cursor-pointer font-bold text-braPurple">Ver canais e regras</summary>
+          <summary class="cursor-pointer font-bold text-braPurple">Ver canais e isenções</summary>
           <ul class="mt-2 max-h-60 space-y-1 overflow-y-auto">
             @for (change of plan.channels; track $index) { <li># {{ change.name }}@if (change.action === 'REMOVE') { <span class="text-gray-500"> · perde a configuração atual</span> }</li> }
             @for (change of plan.automodRules; track $index) { <li>AutoMod: {{ change.name }}<span class="text-gray-500"> · {{ change.action === 'SET' ? 'fica isento' : 'deixa de ser isento' }}</span></li> }
+            @if (plan.antispam) { <li>Anti-spam do Coddy<span class="text-gray-500"> · {{ plan.antispam === 'SET' ? 'fica isento' : 'deixa de ser isento' }}</span></li> }
           </ul>
         </details>
       }
