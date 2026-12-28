@@ -1,67 +1,90 @@
-# Brafurries.com.br
+# BraFurries Front-End
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.5.
+Interface da [BraFurries](https://brafurries.com.br), plataforma de gestão de comunidades, eventos, equipes e artistas. Este repositório gera dois sites a partir do mesmo código: o da BraFurries e o do [Coddy](https://coddy.brafurries.com.br), o bot da plataforma no Discord.
 
-## Instalation
+> **English:** Angular 19 front-end for BraFurries, a multi-tenant platform for managing online communities, events, teams and artists. It builds two sites from one codebase.
 
-To install the project dependencies, run:
+**Angular 19 · TypeScript · RxJS · Tailwind CSS · Angular Material · Firebase Hosting**
 
-```bash
-npm install @angular/cli@19.2.5
-```
+![Painel do membro](docs/images/painel-do-membro.webp)
 
-## Development server
+## O que ele oferece
 
-To start a local development server, run:
+| Creator Studio | Processos seletivos |
+|---|---|
+| ![Quadro de pedidos do Creator Studio](docs/images/creator-studio.webp) | ![Etapas de um processo seletivo](docs/images/processos-seletivos.webp) |
+| Pedidos, etapas e calendário de produção para artistas | Etapas configuráveis, provas online, avaliação e decisão |
 
-```bash
-ng serve
-```
+| Eventos | Times |
+|---|---|
+| ![Eventos da comunidade](docs/images/eventos.webp) | ![Organograma dos times](docs/images/times.webp) |
+| Cadastro, aprovação, equipe e agenda | Organograma, cargos e permissões |
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Também fazem parte:
 
-## Code scaffolding
+- **Site público** com regras, privacidade e documentação do Coddy.
+- **Painel do Coddy** com cerca de 20 áreas de configuração para servidores do Discord.
+- **Área administrativa** com usuários, parceiros, métricas e incidentes.
+- **Gestão comercial** com catálogo e financeiro.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+*As telas usam dados fictícios.*
 
-```bash
-ng generate component component-name
-```
+## Decisões do projeto
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- **Dois sites e um só código.** O painel do Coddy aparece nos dois endereços sem duplicar telas.
+- **Permissão é da API.** A interface mostra o que cada pessoa pode fazer, mas nunca é a única proteção.
+- **Carregamento sob demanda.** As áreas principais só são baixadas quando a pessoa entra nelas.
+- **TypeScript estrito** no código e nos templates.
 
-```bash
-ng generate --help
-```
+Mais detalhes em [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Building
+## Como executar
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+Requisitos: a versão do Node indicada em [`.nvmrc`](.nvmrc) e a [BraFurries-API](https://github.com/BraFurries/BraFurries-API) rodando em `http://localhost:8080`.
 
 ```bash
-ng test
+npm ci
+npm run start:local-api
 ```
 
-## Running end-to-end tests
+O site abre em `http://localhost:4200`.
 
-For end-to-end (e2e) testing, run:
+> [!WARNING]
+> `npm start` e `npm run start:coddy` usam a API de **produção**. Para desenvolver, use `start:local-api`.
 
-```bash
-ng e2e
+| Comando | O que faz |
+|---|---|
+| `npm run build` | Gera o site da BraFurries |
+| `npm run build:coddy` | Gera o site do Coddy |
+| `npm test` | Executa os testes no Karma |
+
+São mais de 1.500 testes automatizados.
+
+## Estrutura
+
+```text
+src/
+├── app/
+│   ├── core/       serviços, guards, interceptors e layouts
+│   ├── shared/     componentes e modelos reutilizáveis
+│   └── modules/    site público, autenticação, painel e sala de prova
+├── coddy/          site do Coddy
+└── environments/   configuração por ambiente
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Ecossistema
 
-## Additional Resources
+| Repositório | Papel |
+|---|---|
+| [BraFurries-API](https://github.com/BraFurries/BraFurries-API) | Regras de negócio, autorização e contratos (Java e Spring Boot) |
+| [BraFurries-Front-End](https://github.com/BraFurries/BraFurries-Front-End) | Site, painel da plataforma e painel do Coddy (Angular) |
+| [BraFurries-Discord](https://github.com/BraFurries/BraFurries-Discord) | Coddy, bot que observa e executa ações no Discord (Python) |
+| [BraFurries-Database](https://github.com/BraFurries/BraFurries-Database) | Autoridade do schema e das migrations (MariaDB e Flyway) |
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Autor
+
+Criado e mantido por [Fernando Ribeiro](https://github.com/ferlicio), fundador da BraFurries.
+
+## Licença
+
+[CC BY-NC-ND 4.0](LICENSE.md): uso não comercial, com atribuição e sem obras derivadas.
