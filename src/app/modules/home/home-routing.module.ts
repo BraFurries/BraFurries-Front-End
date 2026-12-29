@@ -8,6 +8,8 @@ import { ContestacaoComponent } from './pages/contestacao/contestacao.component'
 import { RegrasComponent } from './pages/regras/regras.component';
 import { EventTransferInviteComponent } from './pages/event-transfer-invite/event-transfer-invite.component';
 import { ComunidadeComponent } from './pages/comunidade/comunidade.component';
+import { AgendaComponent } from './pages/eventos/agenda/agenda.component';
+import { EventoComponent } from './pages/eventos/evento/evento.component';
 import { CoddyComponent } from './pages/coddy/coddy.component';
 
 const routes: Routes = [
@@ -25,6 +27,8 @@ const routes: Routes = [
         component: SobreNosComponent
       },
       { path: 'sobre-nos', pathMatch: 'full', redirectTo: 'sobre' },
+      { path: 'eventos', pathMatch: 'full', component: AgendaComponent },
+      { path: 'eventos/:slug', component: EventoComponent },
       { path: 'comunidade', component: ComunidadeComponent },
       { path: 'coddy', pathMatch: 'full', component: CoddyComponent },
       { path: 'coddy/docs', loadChildren: () => import('./pages/documentacao/documentacao-page.module').then(m => m.DocumentacaoPageModule) },
