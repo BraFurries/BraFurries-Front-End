@@ -101,6 +101,9 @@ jobs:
           --include=**/community-activity.service.spec.ts
           --include=**/community-activity.component.spec.ts
           --include=**/member-sync.component.spec.ts
+          --include=**/public-event.format.spec.ts
+          --include=**/agenda.component.spec.ts
+          --include=**/evento.component.spec.ts
           --include=**/membros.component.spec.ts
           --include=**/perfil-usuario.component.spec.ts
           --include=**/servidores.component.spec.ts

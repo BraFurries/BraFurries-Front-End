@@ -69,6 +69,10 @@
       ],
       "rewrites": [
         {
+          "source": "/eventos/*",
+          "destination": "/eventos/index.html"
+        },
+        {
           "source": "**",
           "destination": "/index.html"
         }

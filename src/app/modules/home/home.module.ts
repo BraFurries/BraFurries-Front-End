@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 
 import { SharedModule } from '../../shared/shared.module';
 import { WidgetsModule } from '../../widgets/widgets.module';
@@ -13,6 +14,8 @@ import { ContestacaoComponent } from './pages/contestacao/contestacao.component'
 import { RegrasComponent } from './pages/regras/regras.component';
 import { EventTransferInviteComponent } from './pages/event-transfer-invite/event-transfer-invite.component';
 import { ComunidadeComponent } from './pages/comunidade/comunidade.component';
+import { AgendaComponent } from './pages/eventos/agenda/agenda.component';
+import { EventoComponent } from './pages/eventos/evento/evento.component';
 import { CoddyComponent } from './pages/coddy/coddy.component';
 
 
@@ -26,10 +29,13 @@ import { CoddyComponent } from './pages/coddy/coddy.component';
     RegrasComponent,
     EventTransferInviteComponent,
     ComunidadeComponent,
+    AgendaComponent,
+    EventoComponent,
     CoddyComponent
   ],
   imports: [
     CommonModule,
+    FormsModule,
     HomeRoutingModule,
     SharedModule,
     WidgetsModule,

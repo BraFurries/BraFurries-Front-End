@@ -1,0 +1,72 @@
+<app-external-header></app-external-header>
+
+<main class="min-h-screen bg-[#f7f7fb] px-6 pb-24 pt-36 font-archivo text-braDark lg:pt-40">
+  <div class="mx-auto flex max-w-6xl flex-col gap-8">
+    <div class="flex flex-wrap items-end justify-between gap-5">
+      <div>
+        <h1 class="font-amaranth text-4xl font-bold leading-tight sm:text-5xl">Encontros furry pelo Brasil</h1>
+        <p class="mt-2 text-lg text-gray-600">Escolha seu estado e veja o que vem por aí.</p>
+      </div>
+      <a routerLink="/painel/eventos/novo" class="inline-flex min-h-[48px] items-center rounded-2xl border-2 border-braPurple/25 bg-white px-5 font-bold text-braPurple no-underline transition hover:border-braPurple">Divulgar meu evento</a>
+    </div>
+
+    <p *ngIf="state === 'loading'" role="status" class="py-16 text-center text-lg text-gray-600">Carregando a agenda…</p>
+
+    <div *ngIf="state === 'error'" role="alert" class="flex flex-col items-start gap-4 rounded-3xl border border-gray-200 bg-white p-8">
+      <h2 class="font-amaranth text-2xl font-bold">Não conseguimos carregar a agenda</h2>
+      <button type="button" (click)="load()" class="min-h-[48px] rounded-2xl bg-braPurple px-6 font-bold text-white">Tentar de novo</button>
+    </div>
+
+    <ng-container *ngIf="state === 'ready'">
+      <div *ngIf="!events.length" class="rounded-3xl border border-gray-200 bg-white p-8">
+        <h2 class="font-amaranth text-2xl font-bold">Nenhum evento marcado por enquanto</h2>
+        <p class="mt-2 text-gray-600">Vai organizar um encontro? Divulgue por aqui.</p>
+      </div>
+
+      <ng-container *ngIf="events.length">
+        <form class="flex flex-wrap items-end gap-4" aria-label="Filtrar eventos" (submit)="$event.preventDefault()">
+          <label class="flex grow-[2] basis-64 flex-col gap-1.5 text-sm font-semibold">Buscar por nome ou cidade
+            <input type="search" name="busca" [(ngModel)]="query" (ngModelChange)="applyFilters()" class="h-12 rounded-xl border border-gray-400 bg-white px-4 text-base font-normal">
+          </label>
+          <label class="flex grow basis-44 flex-col gap-1.5 text-sm font-semibold">Estado
+            <select name="estado" [(ngModel)]="uf" (ngModelChange)="applyFilters()" class="h-12 rounded-xl border border-gray-400 bg-white px-3 text-base font-normal">
+              <option value="">Todos</option>
+              <option *ngFor="let item of states" [value]="item.abbrev">{{ item.name }}</option>
+            </select>
+          </label>
+          <label class="flex h-12 items-center gap-2.5 font-semibold">
+            <input type="checkbox" name="gratuitos" [(ngModel)]="onlyFree" (ngModelChange)="applyFilters()" class="h-5 w-5 accent-braPurple"> Só gratuitos
+          </label>
+        </form>
+
+        <p aria-live="polite" class="text-sm text-gray-600">{{ total }} {{ total === 1 ? 'evento' : 'eventos' }}</p>
+
+        <section *ngFor="let month of months" class="flex flex-col gap-3.5">
+          <h2 class="font-amaranth text-2xl font-bold">{{ month.name }}</h2>
+          <a *ngFor="let item of month.items" [routerLink]="item.path" data-event class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[1.25rem] border border-gray-200 bg-white px-5 py-4 text-braDark no-underline transition hover:border-braPurple">
+            <span class="flex w-[4.5rem] shrink-0 flex-col items-center rounded-2xl bg-braPurple/10 py-2 text-braPurple">
+              <span class="font-amaranth text-3xl font-bold leading-none">{{ item.day }}</span>
+              <span class="mt-1 text-xs font-semibold">{{ item.weekday }}</span>
+            </span>
+            <span class="flex min-w-0 flex-1 basis-48 flex-col">
+              <span class="break-words font-amaranth text-xl font-bold leading-snug">{{ item.name }}</span>
+              <span class="text-gray-600">{{ item.place }}</span>
+              <span class="text-sm text-gray-600">{{ item.when }}</span>
+            </span>
+            <span class="flex flex-wrap items-center gap-2.5 max-sm:ml-24">
+              <span *ngIf="item.status" class="rounded-lg bg-braYellow/25 px-3 py-1 text-sm font-semibold text-[#5c4300]">{{ item.status }}</span>
+              <span class="font-bold">{{ item.price }}</span>
+            </span>
+          </a>
+        </section>
+
+        <div *ngIf="!total" class="flex flex-col items-start gap-4 rounded-3xl border border-gray-200 bg-white p-8">
+          <h2 class="font-amaranth text-2xl font-bold">Nenhum evento com esses filtros</h2>
+          <button type="button" (click)="clearFilters()" class="min-h-[48px] rounded-2xl bg-braPurple px-6 font-bold text-white">Ver todos os eventos</button>
+        </div>
+      </ng-container>
+    </ng-container>
+  </div>
+</main>
+
+<app-external-footer></app-external-footer>
