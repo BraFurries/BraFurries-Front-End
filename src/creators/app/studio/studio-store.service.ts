@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Observable, Subject, distinctUntilChanged, catchError, map, of, switchMap, takeUntil, throwError } from 'rxjs';
+import { Observable, Subject, distinctUntilChanged, catchError, map, of, switchMap, takeUntil, tap, throwError } from 'rxjs';
 import {
   CreatorCommission, CreatorCommissionStatus, CreatorQueue, CreatorStudioService
 } from '../../../app/core/services/creator-studio.service';
@@ -31,8 +31,8 @@ export class StudioStore implements OnDestroy {
   /** Client the new order starts with, when it is opened from that client's page. */
   readonly newOrderClient = signal('');
 
-  /** The artist's separate queues; null when they could not be loaded. Empty for most artists. */
-  readonly queues = signal<CreatorQueue[] | null>([]);
+  /** The artist's separate queues; null until loaded. Empty for most artists. */
+  readonly queues = signal<CreatorQueue[] | null>(null);
 
   private readonly version = signal(0);
   private readonly retry = new Subject<void>();
@@ -52,12 +52,12 @@ export class StudioStore implements OnDestroy {
       this.busyId.set(null);
       this.creating.set(false);
       this.clearMessages();
-      this.queues.set([]);
+      this.queues.set(null);
       if (id === null) this.gate.set('restricted');
       else this.checkAccess();
     });
     toObservable(this.source).pipe(
-      switchMap((source) => source ? this.studio.queues().pipe(catchError(() => of(null))) : of([])), takeUntil(this.destroyed)
+      switchMap((source) => source ? this.studio.queues().pipe(catchError(() => of(null))) : of(null)), takeUntil(this.destroyed)
     ).subscribe((queues) => this.queues.set(queues));
   }
 
@@ -98,8 +98,22 @@ export class StudioStore implements OnDestroy {
     this.run(order.id, `${order.title} mudou de etapa.`, this.studio.moveCommissionToStep(order.id, stepId));
   }
 
+  /** Null for the main queue, where most orders are. */
+  queueName(order: CreatorCommission): string | null {
+    return this.queues()?.find((queue) => queue.id === order.queueId)?.name ?? null;
+  }
+
+  /** Answers with the new queue. */
+  createQueue(name: string): Observable<CreatorQueue> {
+    const user = this.userId();
+    return this.studio.addQueue(name).pipe(
+      tap((queues) => { if (this.userId() === user) this.queues.set(queues); }),
+      map((queues) => queues.reduce((newest, queue) => queue.id > newest.id ? queue : newest))
+    );
+  }
+
   moveToQueue(order: CreatorCommission, queueId: number | null): void {
-    const name = this.queues()?.find((queue) => queue.id === queueId)?.name ?? 'fila principal';
+    const name = this.queues()?.find((queue) => queue.id === queueId)?.name ?? 'fila Principal';
     this.run(order.id, `${order.title} foi para ${queueId === null ? 'a ' : ''}${name}.`, this.studio.moveToQueue(order.id, queueId));
   }
 
@@ -153,6 +167,11 @@ function failureMessage(error: unknown): string {
     if (error.status === 404) return 'Este pedido não existe mais.';
   }
   return 'Não deu para salvar a mudança. Tente de novo.';
+}
+
+export function queueFailure(error: unknown): string {
+  if (error instanceof HttpErrorResponse && error.status === 409 && error.error?.message) return `${error.error.message}.`;
+  return 'Não deu para salvar a fila. Tente de novo.';
 }
 
 function accountFailure(error: unknown): string {

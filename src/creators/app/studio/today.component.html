@@ -35,7 +35,7 @@
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0 flex-1 basis-52">
                 <button type="button" (click)="open(order.id)" class="break-words text-left font-amaranth text-xl font-bold leading-tight hover:text-braPurple">{{ order.title }}</button>
-                <p class="text-gray-600">{{ order.clientName }}</p>
+                <p class="text-gray-600">{{ order.clientName }}@if (store.queueName(order); as name) {, fila {{ name }}}</p>
               </div>
               <button type="button" (click)="store.advance(order)" [disabled]="store.busyId() !== null"
                 class="min-h-11 lg:min-h-9 max-w-full break-words rounded-2xl bg-braYellow px-4 font-bold disabled:opacity-60">{{ store.busyId() === order.id ? 'Salvando…' : nextAction(order).label }}</button>

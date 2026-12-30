@@ -16,11 +16,18 @@
     }
     @if (store.queues()?.length) {
       <label class="flex flex-col gap-1.5 font-semibold">Fila
-        <select name="queueId" [(ngModel)]="queueId" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+        <select name="queueId" [ngModel]="addingQueue ? newQueue : queueId" (ngModelChange)="pickQueue($event)" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">
           <option [ngValue]="null">Principal</option>
           @for (queue of store.queues(); track queue.id) { <option [ngValue]="queue.id">{{ queue.name }}</option> }
+          <option [ngValue]="newQueue">Nova fila…</option>
         </select>
       </label>
+      @if (addingQueue) {
+        <div class="-mt-2 flex gap-2">
+          <input name="queueName" [(ngModel)]="queueNameDraft" (keydown.enter)="createQueue($event)" maxlength="60" autocomplete="off" aria-label="Nome da nova fila" placeholder="Nome da nova fila" class="h-11 min-w-0 flex-1 rounded-xl border border-gray-400 px-3.5 lg:h-10">
+          <button type="button" (click)="createQueue()" [disabled]="creatingQueue" class="min-h-11 rounded-xl border-2 border-braPurple/25 px-4 font-bold text-braPurple disabled:opacity-60 lg:min-h-10">Criar</button>
+        </div>
+      }
     }
     <details class="rounded-xl bg-[#f6f4f9] px-4">
       <summary class="cursor-pointer py-3 font-semibold text-braPurple">Datas e detalhes</summary>

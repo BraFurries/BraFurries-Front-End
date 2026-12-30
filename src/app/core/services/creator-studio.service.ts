@@ -280,11 +280,13 @@ export class CreatorStudioService {
     workflowId?: number;
     stageDefinitionId?: number;
     unlinked?: boolean;
+    queueId?: number;
   }, page = 1, pageSize = 12): Observable<CreatorCommissionPage> {
     let params = new HttpParams().set('page', String(page)).set('pageSize', String(pageSize));
     if (filter.workflowId != null) params = params.set('workflowId', String(filter.workflowId));
     if (filter.stageDefinitionId != null)
       params = params.set('stageDefinitionId', String(filter.stageDefinitionId));
+    if (filter.queueId != null) params = params.set('queueId', String(filter.queueId));
     if (filter.unlinked) params = params.set('unlinked', 'true');
     return this.http.get<CreatorCommissionPage>(`${this.base}/commissions`, {params});
   }

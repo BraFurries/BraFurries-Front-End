@@ -11,6 +11,7 @@ import { CreatorStageBoardComponent } from '../../../app/modules/dashboard/creat
 import { CreatorStudioScreensModule } from '../../../app/modules/dashboard/creators/creator-studio.module';
 import { STATUS_LABELS, civilDate, dueLabel, localToday, progressOf, stageLabel } from './order-progress';
 import { PagerComponent } from './pager.component';
+import { QueueTabsComponent } from './queue-tabs.component';
 import { StrokeComponent } from './stroke.component';
 import { StudioHeaderComponent } from './studio-header.component';
 import { StudioStore } from './studio-store.service';
@@ -30,7 +31,7 @@ const PAGE_SIZE = 25;
 @Component({
   selector: 'studio-orders',
   standalone: true,
-  imports: [CdkDrag, CdkDropList, CdkDropListGroup, FormsModule, CreatorStudioScreensModule, PagerComponent, StrokeComponent, StudioHeaderComponent],
+  imports: [CdkDrag, CdkDropList, CdkDropListGroup, FormsModule, CreatorStudioScreensModule, PagerComponent, QueueTabsComponent, StrokeComponent, StudioHeaderComponent],
   templateUrl: './orders.component.html'
 })
 export class OrdersComponent {
@@ -63,6 +64,7 @@ export class OrdersComponent {
   readonly workflowId = signal<number | null>(null);
   readonly canOrganize = signal(false);
   readonly organizing = signal(false);
+  readonly movingStep = signal(false);
 
   readonly pageCount = computed(() => Math.max(1, Math.ceil((this.list()?.total ?? 0) / PAGE_SIZE)));
   readonly groups = computed(() => {

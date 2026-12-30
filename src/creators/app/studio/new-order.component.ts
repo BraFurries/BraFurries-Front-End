@@ -4,8 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { CreatorArtType, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
 import { ClientPickerComponent } from './client-picker.component';
+import { Router } from '@angular/router';
 import { localToday } from './order-progress';
-import { StudioStore } from './studio-store.service';
+import { StudioStore, queueFailure } from './studio-store.service';
 
 @Component({
   selector: 'studio-new-order',
@@ -16,6 +17,7 @@ import { StudioStore } from './studio-store.service';
 export class NewOrderComponent implements AfterViewInit {
   private readonly studio = inject(CreatorStudioService);
   readonly store = inject(StudioStore);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -24,8 +26,13 @@ export class NewOrderComponent implements AfterViewInit {
 
   title = '';
   clientName = this.store.newOrderClient();
+  readonly newQueue = -1;
   artTypeId: number | null = null;
-  queueId: number | null = null;
+  /** Starts in the queue open in Pedidos. */
+  queueId = this.openQueue();
+  addingQueue = false;
+  queueNameDraft = '';
+  creatingQueue = false;
   requestedOn = localToday();
   dueOn = '';
   description = '';
@@ -42,7 +49,31 @@ export class NewOrderComponent implements AfterViewInit {
     this.close();
   }
 
+  pickQueue(value: number | null): void {
+    this.addingQueue = value === this.newQueue;
+    this.queueId = this.addingQueue ? null : value;
+  }
+
+  createQueue(event?: Event): void {
+    event?.preventDefault(); // Enter must not submit the order.
+    const name = this.queueNameDraft.trim();
+    if (!name || this.creatingQueue) return;
+    this.creatingQueue = true;
+    this.error = '';
+    this.store.createQueue(name).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (queue) => { this.creatingQueue = false; this.addingQueue = false; this.queueNameDraft = ''; this.queueId = queue.id; },
+      error: (error: unknown) => { this.creatingQueue = false; this.error = queueFailure(error); }
+    });
+  }
+
+  private openQueue(): number | null {
+    const url = this.router.parseUrl(this.router.url);
+    const id = this.router.url.startsWith('/estudio/pedidos') ? Number(url.queryParams['fila']) : 0;
+    return this.store.queues()?.some((queue) => queue.id === id) ? id : null;
+  }
+
   save(): void {
+    if (this.addingQueue) { this.error = 'Crie a fila nova ou escolha outra.'; return; }
     if (this.saving) return;
     const title = this.title.trim();
     const clientName = this.clientName.trim();

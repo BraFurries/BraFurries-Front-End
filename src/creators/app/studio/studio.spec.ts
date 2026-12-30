@@ -629,6 +629,7 @@ describe('Creators studio', () => {
     it('queues appear in orders only for artists who have them', async () => {
       await open('/estudio/pedidos');
       expect(text()).not.toContain('Principal');
+      expect(button('+ Separar pedidos em filas')).toBeDefined();
       expect(api.commissions).toHaveBeenCalledWith('QUEUED', 1, 12);
     });
 
@@ -643,16 +644,63 @@ describe('Creators studio', () => {
       expect(text()).toContain('Pedido 1 foi para Patreon.');
     });
 
-    it('removing a queue says where its orders go', async () => {
-      api.queues.and.returnValue(of([{ id: 3, name: 'Patreon', openOrders: 2 }]));
+    const patreon = { id: 3, name: 'Patreon', openOrders: 1 };
+    const submit = (value: string) => {
+      const field = harness.routeNativeElement!.querySelector<HTMLInputElement>('studio-queue-tabs input')!;
+      field.value = value; field.closest('form')!.dispatchEvent(new Event('submit')); harness.detectChanges();
+    };
+    const tabs = () => Array.from(harness.routeNativeElement!.querySelectorAll('[data-queue], [aria-label=Filas] [aria-pressed]')).map((item) => item.textContent!.replace(/\s+/g, ' ').trim());
+
+    it('creates the first queue right in the orders and opens it', async () => {
+      api.addQueue.and.returnValue(of([{ ...patreon, openOrders: 0 }]));
+      await open('/estudio/pedidos');
+      expect(tabs()).toEqual([]);
+      send('+ Separar pedidos em filas');
+      submit(' Patreon ');
+      expect(api.addQueue).toHaveBeenCalledOnceWith('Patreon');
+      await harness.fixture.whenStable(); harness.detectChanges();
+      expect(TestBed.inject(Router).url).toContain('fila=3');
+      expect(text()).toContain('Novo pedido nesta fila');
+      expect(api.commissions).toHaveBeenCalledWith('QUEUED', 1, 12, 3);
+    });
+
+    it('counts each queue and says where each order is', async () => {
+      api.queues.and.returnValue(of([patreon]));
+      api.commissions.and.callFake((status) => of(status === null ? { ...page([]), total: 5 } : page(status === 'QUEUED' ? [order(1, { status: 'QUEUED', queueId: 3 }), order(2, { status: 'QUEUED' })] : [])));
+      await open('/estudio/pedidos');
+      expect(tabs()).toEqual(['Todas5', 'Principal4', 'Patreon1']);
+      const cards = Array.from(harness.routeNativeElement!.querySelectorAll('article')).map((card) => card.textContent);
+      expect(cards[0]).toContain('Patreon');
+      expect(cards[1]).not.toContain('Principal');
+    });
+
+    it('explains a repeated name', async () => {
+      api.queues.and.returnValue(of([patreon]));
+      api.addQueue.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Você já tem uma fila com esse nome' } })));
+      await open('/estudio/pedidos');
+      send('+ Nova fila');
+      submit('Patreon');
+      expect(text()).toContain('Você já tem uma fila com esse nome.');
+    });
+
+    it('removing a queue says where its orders go and returns to all of them', async () => {
+      api.queues.and.returnValue(of([patreon]));
       api.removeQueue.and.returnValue(of([]));
-      api.pace.and.returnValue(of(null as any));
-      await open('/estudio/producao');
+      await open('/estudio/pedidos?fila=3');
+      send('Editar fila');
       send('Excluir');
-      expect(text()).toContain('voltam para a fila principal');
+      expect(text()).toContain('Os pedidos voltam para a fila Principal');
+      api.queues.and.returnValue(of([]));
       send('Excluir fila');
       expect(api.removeQueue).toHaveBeenCalledOnceWith(3);
-      expect(text()).toContain('em uma fila só');
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).not.toContain('fila');
+    });
+
+    it('an old link to a queue that is gone shows every order', async () => {
+      api.queues.and.returnValue(of([patreon]));
+      await open('/estudio/pedidos?fila=99');
+      expect(TestBed.inject(Router).url).not.toContain('fila');
     });
   });
 });
