@@ -1,14 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Location } from '@angular/common';
+import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, Routes, convertToParamMap, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { BehaviorSubject, of } from 'rxjs';
+import { PublicAnalyticsComponent } from '../../app/core/analytics/public-analytics.component';
 import { UserService } from '../../app/core/services/user.service';
 import { TOOL_SITE } from '../../app/core/tool-site/tool-site';
 import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-session.service';
 import { CREATOR_STUDIO_BASE } from '../../app/modules/dashboard/creators/creator-studio-base';
+import { CreatorsAppComponent } from './creators-app.component';
 import { creatorsRoutes } from './creators-routes';
 import { CreatorsLandingComponent } from './pages/landing.component';
 import { CreatorsLoginComponent } from './pages/login.component';
@@ -54,6 +57,19 @@ describe('Creators site', () => {
     const links = Array.from(harness.routeNativeElement!.querySelectorAll('a')).map(link => link.getAttribute('href'));
     expect(links).toContain('/estudio/producao/dados');
     expect(links.some(link => link?.startsWith('/painel'))).toBeFalse();
+  });
+
+  it('opens a studio address without drawing the public header first', () => {
+    const frame = (path: string) => {
+      TestBed.resetTestingModule().overrideComponent(CreatorsAppComponent, { remove: { imports: [PublicAnalyticsComponent] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] } });
+      TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: Location, useValue: { path: () => path, subscribe: () => ({ unsubscribe: () => undefined }), prepareExternalUrl: (url: string) => url } },
+        { provide: UserService, useValue: { user$: of(null) } }, { provide: ToolSiteSessionService, useValue: {} }] });
+      const fixture = TestBed.createComponent(CreatorsAppComponent);
+      fixture.detectChanges();
+      return !!fixture.nativeElement.querySelector('header');
+    };
+    expect(['/estudio', '/estudio/pedidos?pedido=1', '/painel/creators/pedido/1'].map(frame)).toEqual([false, false, false]);
+    expect(['', '/entrar', '/estudioso'].map(frame)).toEqual([true, true, true]);
   });
 
   describe('shared session', () => {

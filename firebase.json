@@ -70,11 +70,11 @@
       "rewrites": [
         {
           "source": "/eventos/*",
-          "destination": "/eventos/index.html"
+          "destination": "/eventos/evento.csr.html"
         },
         {
           "source": "**",
-          "destination": "/index.html"
+          "destination": "/index.csr.html"
         }
       ]
     },
