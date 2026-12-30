@@ -3,7 +3,7 @@
 @if (showPrivacy()) {
   <p class="mb-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-2xl bg-white px-5 py-3.5">
     <span>Pedidos entregues podem ser apagados depois de 12 meses. Veja os prazos em <a routerLink="/estudio/producao/dados" class="font-semibold text-braPurple">Dados e privacidade</a>.</span>
-    <button type="button" (click)="acknowledgePrivacy()" class="min-h-11 rounded-xl px-3 font-bold text-braPurple">Entendi</button>
+    <button type="button" (click)="acknowledgePrivacy()" class="min-h-11 lg:min-h-9 rounded-xl px-3 font-bold text-braPurple">Entendi</button>
   </p>
 }
 @if (retention()?.commissions?.length; as count) {
@@ -13,32 +13,32 @@
 }
 
 @if (failed()) {
-  <section role="alert" class="rounded-3xl bg-white p-7">
-    <h2 class="font-amaranth text-2xl font-bold">Não conseguimos carregar o seu dia</h2>
-    <button type="button" (click)="store.refresh()" class="mt-4 min-h-12 rounded-2xl bg-braPurple px-6 font-bold text-white">Tentar de novo</button>
+  <section role="alert" class="rounded-2xl bg-white p-7">
+    <h2 class="font-amaranth text-xl font-bold">Não conseguimos carregar o seu dia</h2>
+    <button type="button" (click)="store.refresh()" class="mt-4 min-h-11 lg:min-h-10 rounded-2xl bg-braPurple px-6 font-bold text-white">Tentar de novo</button>
   </section>
 } @else if (empty()) {
-  <section class="rounded-3xl bg-white p-8">
-    <h2 class="font-amaranth text-3xl font-bold">Sua mesa está livre</h2>
+  <section class="rounded-2xl bg-white p-8">
+    <h2 class="font-amaranth text-xl font-bold">Sua mesa está livre</h2>
     <p class="mt-2 text-lg text-gray-700">Anote a primeira encomenda: basta dizer o que é e de quem.</p>
-    <button type="button" (click)="store.creating.set(true)" class="mt-5 min-h-12 rounded-2xl bg-braPurple px-6 font-bold text-white">Anotar encomenda</button>
+    <button type="button" (click)="store.creating.set(true)" class="mt-5 min-h-11 lg:min-h-10 rounded-2xl bg-braPurple px-6 font-bold text-white">Anotar encomenda</button>
   </section>
 } @else {
 @if (data(); as day) {
-  <div class="grid items-start gap-8 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+  <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
     <section>
-      <h2 class="mb-3.5 font-amaranth text-2xl font-bold">Na mesa</h2>
-      <div class="flex flex-col gap-3.5">
+      <h2 class="mb-2.5 font-amaranth text-xl font-bold">Na mesa</h2>
+      <div class="flex flex-col gap-3">
         @for (item of day.desk; track item.order.id) {
           @let order = item.order;
-          <article data-desk class="flex flex-col gap-3.5 rounded-[1.4rem] bg-white p-5 transition-shadow hover:shadow-[0_6px_18px_rgba(59,21,65,.12)] sm:p-6">
+          <article data-desk class="flex flex-col gap-3 rounded-2xl bg-white p-5 transition-shadow hover:shadow-[0_6px_18px_rgba(59,21,65,.12)] lg:p-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="min-w-0 flex-1 basis-52">
-                <button type="button" (click)="open(order.id)" class="break-words text-left font-amaranth text-2xl font-bold leading-tight hover:text-braPurple">{{ order.title }}</button>
+                <button type="button" (click)="open(order.id)" class="break-words text-left font-amaranth text-xl font-bold leading-tight hover:text-braPurple">{{ order.title }}</button>
                 <p class="text-gray-600">{{ order.clientName }}</p>
               </div>
               <button type="button" (click)="store.advance(order)" [disabled]="store.busyId() !== null"
-                class="min-h-[46px] max-w-full break-words rounded-2xl bg-braYellow px-4 font-bold disabled:opacity-60">{{ store.busyId() === order.id ? 'Salvando…' : nextAction(order).label }}</button>
+                class="min-h-11 lg:min-h-9 max-w-full break-words rounded-2xl bg-braYellow px-4 font-bold disabled:opacity-60">{{ store.busyId() === order.id ? 'Salvando…' : nextAction(order).label }}</button>
             </div>
             @if (progressOf(order) !== null) { <studio-stroke [value]="progressOf(order)" [thick]="true"></studio-stroke> }
             <p class="flex flex-wrap justify-between gap-x-5 text-gray-600">
@@ -50,7 +50,7 @@
             }
           </article>
         } @empty {
-          <p class="rounded-[1.4rem] bg-white p-6 text-gray-700">Nada em produção agora.@if (day.next) { Que tal começar o próximo da fila?}</p>
+          <p class="rounded-2xl bg-white p-6 text-gray-700">Nada em produção agora.@if (day.next) { Que tal começar o próximo da fila?}</p>
         }
         @if (day.deskTotal > day.desk.length) {
           <a routerLink="/estudio/pedidos" class="self-start py-2 font-bold text-braPurple">Ver os {{ day.deskTotal }} em produção</a>
@@ -58,22 +58,22 @@
       </div>
     </section>
 
-    <div class="flex flex-col gap-8">
+    <div class="flex flex-col gap-6">
       @if (day.next; as next) {
         <section>
-          <h2 class="mb-3.5 font-amaranth text-2xl font-bold">Próximo da fila</h2>
-          <div class="flex flex-col items-start rounded-[1.4rem] bg-braPurple p-5 text-white sm:p-6">
-            <button type="button" (click)="open(next.id)" class="break-words text-left font-amaranth text-2xl font-bold leading-tight hover:underline">{{ next.title }}</button>
+          <h2 class="mb-2.5 font-amaranth text-xl font-bold">Próximo da fila</h2>
+          <div class="flex flex-col items-start rounded-2xl bg-braPurple p-5 text-white lg:p-4">
+            <button type="button" (click)="open(next.id)" class="break-words text-left font-amaranth text-xl font-bold leading-tight hover:underline">{{ next.title }}</button>
             <p>{{ next.clientName }}, pediu em {{ civilDate(next.requestedOn, today) }}</p>
-            <button type="button" (click)="store.advance(next)" [disabled]="store.busyId() !== null" class="mt-4 min-h-11 rounded-xl bg-white px-5 font-bold text-[#6b2574] disabled:opacity-60">Começar</button>
+            <button type="button" (click)="store.advance(next)" [disabled]="store.busyId() !== null" class="mt-4 min-h-11 lg:min-h-9 rounded-xl bg-white px-5 font-bold text-[#6b2574] disabled:opacity-60">Começar</button>
           </div>
         </section>
       }
       @if (day.deliveries.length) {
         <section>
-          <h2 class="mb-1.5 font-amaranth text-2xl font-bold">Entregas chegando</h2>
+          <h2 class="mb-1.5 font-amaranth text-xl font-bold">Entregas chegando</h2>
           @for (item of day.deliveries; track item.commissionId) {
-            <button type="button" (click)="open(item.commissionId)" class="flex min-h-12 w-full items-center justify-between gap-4 border-b border-[#ddd5e3] py-2 text-left hover:text-braPurple">
+            <button type="button" (click)="open(item.commissionId)" class="flex min-h-11 lg:min-h-10 w-full items-center justify-between gap-4 border-b border-[#ddd5e3] py-2 text-left hover:text-braPurple">
               <span class="min-w-0 break-words font-semibold">{{ item.title }}</span>
               <span class="shrink-0" [class]="item.date! < today ? 'font-bold text-[#8f1d1d]' : 'text-gray-600'">{{ dueLabel(item.date, today) }}</span>
             </button>
@@ -82,9 +82,9 @@
       }
       @if (day.waiting.length) {
         <section>
-          <h2 class="mb-1.5 font-amaranth text-2xl font-bold">Esperando o cliente</h2>
+          <h2 class="mb-1.5 font-amaranth text-xl font-bold">Esperando o cliente</h2>
           @for (order of day.waiting; track order.id) {
-            <button type="button" (click)="open(order.id)" class="flex min-h-12 w-full items-center justify-between gap-4 border-b border-[#ddd5e3] py-2 text-left hover:text-braPurple">
+            <button type="button" (click)="open(order.id)" class="flex min-h-11 lg:min-h-10 w-full items-center justify-between gap-4 border-b border-[#ddd5e3] py-2 text-left hover:text-braPurple">
               <span class="min-w-0 break-words font-semibold">{{ order.title }}</span><span class="shrink-0 text-gray-600">{{ order.clientName }}</span>
             </button>
           }

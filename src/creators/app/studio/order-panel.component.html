@@ -1,9 +1,9 @@
 <aside aria-label="Pedido aberto" class="fixed inset-y-0 right-0 z-40 flex w-full max-w-[29rem] flex-col gap-6 overflow-y-auto bg-white p-6 pb-12 shadow-[-14px_0_44px_rgba(59,21,65,.22)] sm:p-7">
   @if (details(); as open) {
     @let order = open.order;
-    <div class="flex items-start justify-between gap-3.5">
+    <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <h2 #heading tabindex="-1" class="break-words font-amaranth text-3xl font-bold leading-tight outline-none">{{ order.title }}</h2>
+        <h2 #heading tabindex="-1" class="break-words font-amaranth text-xl font-bold leading-tight outline-none">{{ order.title }}</h2>
         <p class="text-gray-600"><a [routerLink]="['/estudio/clientes', order.id]" class="font-semibold text-braPurple">{{ order.clientName }}</a>, pediu em {{ civilDate(order.requestedOn) }}</p>
       </div>
       <button type="button" (click)="closed.emit()" aria-label="Fechar pedido" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f1ecf5]">
@@ -15,7 +15,7 @@
     @if (open.steps.length) { <studio-stroke [value]="progress()" [thick]="true"></studio-stroke> }
 
     <button type="button" (click)="store.advance(order)" [disabled]="busy()"
-      class="min-h-[52px] break-words rounded-2xl px-4 py-2 text-lg font-bold disabled:opacity-60"
+      class="min-h-12 lg:min-h-10 break-words rounded-2xl px-4 py-2 text-lg font-bold disabled:opacity-60"
       [class]="order.status === 'COMPLETED' ? 'border-2 border-braPurple/25 text-braPurple' : 'bg-braYellow text-braDark'">
       {{ store.busyId() === order.id ? 'Salvando…' : nextAction(order).label }}
     </button>
@@ -27,7 +27,7 @@
           <li>
             <button type="button" (click)="store.goToStep(order, step.id)" [disabled]="busy() || now || order.status === 'COMPLETED'"
               [attr.aria-current]="now ? 'step' : null" [title]="now || order.status === 'COMPLETED' ? '' : 'Mudar o pedido para esta etapa'"
-              class="flex min-h-[46px] w-full items-center justify-between gap-3 rounded-xl px-3.5 text-left enabled:hover:bg-[#ece7f1]"
+              class="flex min-h-11 lg:min-h-9 w-full items-center justify-between gap-3 rounded-xl px-3.5 text-left enabled:hover:bg-[#ece7f1]"
               [class]="now ? 'bg-[#fff1c9] font-bold' : 'bg-[#f8f5fa] font-medium'">
               <span class="min-w-0 break-words">{{ step.name }}</span><span class="shrink-0 font-normal text-gray-600">{{ stepState(step) }}</span>
             </button>
@@ -37,7 +37,7 @@
     }
 
     <label class="flex flex-col gap-1.5 font-semibold">Situação
-      <select [ngModel]="order.status" (ngModelChange)="setStatus(order, $event)" [disabled]="busy()" class="h-12 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+      <select [ngModel]="order.status" (ngModelChange)="setStatus(order, $event)" [disabled]="busy()" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">
         @for (status of statuses; track status.value) { <option [value]="status.value">{{ status.label }}</option> }
       </select>
     </label>
@@ -66,12 +66,12 @@
         </ul>
       </section>
     }
-    <a [routerLink]="['/estudio/pedido', order.id, 'ficha']" class="flex min-h-12 items-center justify-center rounded-2xl border-2 border-braPurple/25 px-5 font-bold text-braPurple no-underline hover:border-braPurple">Editar pedido, etapas e datas</a>
+    <a [routerLink]="['/estudio/pedido', order.id, 'ficha']" class="flex min-h-11 lg:min-h-10 items-center justify-center rounded-2xl border-2 border-braPurple/25 px-5 font-bold text-braPurple no-underline hover:border-braPurple">Editar pedido, etapas e datas</a>
   } @else {
     <div class="flex items-center justify-between gap-3">
       <p [attr.role]="failed() ? 'alert' : 'status'" class="text-lg">{{ failed() ? 'Não conseguimos abrir este pedido.' : 'Abrindo o pedido…' }}</p>
-      <button type="button" (click)="closed.emit()" class="min-h-11 rounded-xl bg-[#f1ecf5] px-4 font-bold">Fechar</button>
+      <button type="button" (click)="closed.emit()" class="min-h-11 lg:min-h-9 rounded-xl bg-[#f1ecf5] px-4 font-bold">Fechar</button>
     </div>
-    @if (failed()) { <button type="button" (click)="store.refresh()" class="min-h-12 rounded-2xl bg-braPurple font-bold text-white">Tentar de novo</button> }
+    @if (failed()) { <button type="button" (click)="store.refresh()" class="min-h-11 lg:min-h-10 rounded-2xl bg-braPurple font-bold text-white">Tentar de novo</button> }
   }
 </aside>
