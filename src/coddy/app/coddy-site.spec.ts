@@ -3,9 +3,10 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRo
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 import { CommunityContextService } from '../../app/core/services/community-context.service';
 import { UserService } from '../../app/core/services/user.service';
-import { coddySessionGuard } from './coddy-guards';
-import { CoddySessionHandoffService } from './coddy-session-handoff.service';
-import { CoddyHandoffReturnComponent } from './pages/handoff-return.component';
+import { TOOL_SITE } from '../../app/core/tool-site/tool-site';
+import { toolSiteSessionGuard } from '../../app/core/tool-site/tool-site-session.guard';
+import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-session.service';
+import { ToolSiteHandoffReturnComponent } from '../../app/core/tool-site/handoff-return.component';
 import { CoddyServersComponent } from './pages/servers.component';
 import { CoddyLegalComponent } from './pages/legal.component';
 import { coddyRoutes } from './coddy-routes';
@@ -13,12 +14,12 @@ import { ActivatedRoute } from '@angular/router';
 
 describe('Coddy site', () => {
   let users: jasmine.SpyObj<UserService>;
-  let handoff: jasmine.SpyObj<CoddySessionHandoffService>;
+  let handoff: jasmine.SpyObj<ToolSiteSessionService>;
 
   beforeEach(() => {
     users = jasmine.createSpyObj<UserService>('UserService',
       ['ensureValidSession', 'hasRecoverableSession', 'completeSessionHandoff']);
-    handoff = jasmine.createSpyObj<CoddySessionHandoffService>('CoddySessionHandoffService',
+    handoff = jasmine.createSpyObj<ToolSiteSessionService>('ToolSiteSessionService',
       ['canTrySilently', 'start', 'takeVerifier', 'resume', 'pause']);
     handoff.start.and.resolveTo();
   });
@@ -29,11 +30,11 @@ describe('Coddy site', () => {
         providers: [
           provideRouter([]),
           { provide: UserService, useValue: users },
-          { provide: CoddySessionHandoffService, useValue: handoff }
+          { provide: ToolSiteSessionService, useValue: handoff }
         ]
       });
       return TestBed.runInInjectionContext(() => firstValueFrom(
-        coddySessionGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot) as Observable<boolean | UrlTree>
+        toolSiteSessionGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot) as Observable<boolean | UrlTree>
       ));
     }
 
@@ -66,17 +67,18 @@ describe('Coddy site', () => {
     function open(hash: string): void {
       window.history.replaceState(null, '', `${window.location.pathname}${hash}`);
       TestBed.configureTestingModule({
-        imports: [CoddyHandoffReturnComponent],
+        imports: [ToolSiteHandoffReturnComponent],
         providers: [
+          { provide: TOOL_SITE, useValue: { id: 'coddy', home: '/servidores' } },
           provideRouter([]),
           { provide: UserService, useValue: users },
-          { provide: CoddySessionHandoffService, useValue: handoff }
+          { provide: ToolSiteSessionService, useValue: handoff }
         ]
       });
       router = TestBed.inject(Router);
       spyOn(router, 'navigateByUrl').and.resolveTo(true);
       spyOn(router, 'navigate').and.resolveTo(true);
-      TestBed.createComponent(CoddyHandoffReturnComponent).detectChanges();
+      TestBed.createComponent(ToolSiteHandoffReturnComponent).detectChanges();
     }
 
     it('exchanges the code with the stored verifier and strips it from the URL', () => {

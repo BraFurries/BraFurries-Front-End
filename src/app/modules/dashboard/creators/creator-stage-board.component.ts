@@ -1,5 +1,5 @@
 import { CdkDragEnd, CdkDragMove, CdkDragStart } from '@angular/cdk/drag-drop';
-import { Component, ElementRef, EventEmitter, Input, NgZone, OnDestroy, OnInit, Output, QueryList, ViewChildren } from '@angular/core';
+import { Component, ElementRef, EventEmitter, inject, Input, NgZone, OnDestroy, OnInit, Output, QueryList, ViewChildren } from '@angular/core';
 import { BehaviorSubject, combineLatest, distinctUntilChanged, forkJoin, Subject, takeUntil } from 'rxjs';
 import {
   CreatorCommission, CreatorCommissionStep,
@@ -7,6 +7,7 @@ import {
   CreatorStageDefinition
 } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
+import { CREATOR_STUDIO_BASE } from './creator-studio-base';
 
 interface StageLane {
   key: string;
@@ -32,6 +33,7 @@ interface StageLane {
   templateUrl: './creator-stage-board.component.html'
 })
 export class CreatorStageBoardComponent implements OnInit, OnDestroy {
+  readonly base = inject(CREATOR_STUDIO_BASE);
   @ViewChildren('boardDropZone', {read: ElementRef})
   private boardDropZones!: QueryList<ElementRef<HTMLElement>>;
   @ViewChildren('orderDropZone', {read: ElementRef})

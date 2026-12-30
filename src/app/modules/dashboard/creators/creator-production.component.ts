@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin, Subject, takeUntil, distinctUntilChanged } from 'rxjs';
 import {
@@ -6,6 +6,7 @@ import {
   CreatorGlobalWorkflow, CreatorStudioService, CreatorWorkflow, CreatorWorkflowDraft
 } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
+import { CREATOR_STUDIO_BASE } from './creator-studio-base';
 
 /**
  * Pro catalog: a small configuration page, independent of the selected
@@ -17,6 +18,7 @@ import { UserService } from '../../../core/services/user.service';
   templateUrl: './creator-production.component.html'
 })
 export class CreatorProductionComponent implements OnInit, OnDestroy {
+  readonly base = inject(CREATOR_STUDIO_BASE);
   loading = true;
   catalogLoading = false;
   allowed = false;

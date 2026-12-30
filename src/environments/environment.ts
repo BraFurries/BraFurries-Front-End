@@ -6,4 +6,5 @@ export const environment = {
   apiBaseUrl: 'http://localhost:8080',
   brafurriesSiteUrl: 'http://localhost:4200',
   coddySiteUrl: 'http://localhost:4300',
+  creatorsSiteUrl: 'http://localhost:4400',
 };

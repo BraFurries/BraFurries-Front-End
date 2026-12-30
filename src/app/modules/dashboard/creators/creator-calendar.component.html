@@ -200,7 +200,7 @@
         <p *ngIf="!unplannedLoading && !groups.length && !error" class="text-sm text-gray-500">Tudo planejado.</p>
         <div *ngFor="let group of groups; trackBy: trackGroup" class="space-y-1.5 border-t border-gray-100 pt-2">
           <div class="min-w-0">
-            <a [routerLink]="['/painel/creators/pedido',group.id]" class="block break-words text-sm font-semibold text-braDark hover:text-braPurple">{{ group.title }}</a>
+            <a [routerLink]="[base, 'pedido',group.id]" class="block break-words text-sm font-semibold text-braDark hover:text-braPurple">{{ group.title }}</a>
             <p *ngIf="group.clientName" class="break-words text-xs text-gray-500">{{ group.clientName }}</p>
           </div>
           <div cdkDropList cdkDropListSortingDisabled class="space-y-1">
@@ -240,7 +240,7 @@
             </div>
             <p *ngIf="!loading && !plannedGroups.length && !error" class="text-xs text-gray-500">Nenhuma produção planejada neste mês.</p>
             <div *ngFor="let group of plannedGroups; trackBy: trackGroup" class="space-y-1.5 border-t border-gray-100 pt-2">
-              <a [routerLink]="['/painel/creators/pedido',group.id]" class="block break-words text-sm font-semibold text-braDark hover:text-braPurple">{{ group.title }}</a>
+              <a [routerLink]="[base, 'pedido',group.id]" class="block break-words text-sm font-semibold text-braDark hover:text-braPurple">{{ group.title }}</a>
               <p *ngIf="group.clientName" class="break-words text-xs text-gray-500">{{ group.clientName }}</p>
               <div class="space-y-1">
                 <div *ngFor="let item of group.items; trackBy: trackItem" [ngClass]="[color(item),stateClasses(item)]"
@@ -310,7 +310,7 @@
       class="calendar-detail-row flex flex-wrap items-center gap-2 rounded-lg border-l-4 px-3 py-2">
       <div class="min-w-0 flex-1">
         <p class="break-words text-sm font-semibold">{{ label(item) }}</p>
-        <a [routerLink]="['/painel/creators/pedido',item.commissionId]" class="block break-words text-sm hover:underline">{{ item.title }}</a>
+        <a [routerLink]="[base, 'pedido',item.commissionId]" class="block break-words text-sm hover:underline">{{ item.title }}</a>
         <p class="break-words text-xs opacity-80">{{ item.clientName }}</p>
       </div>
       <div class="flex flex-col gap-0.5 text-xs">

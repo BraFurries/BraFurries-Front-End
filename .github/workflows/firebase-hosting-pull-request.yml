@@ -36,6 +36,7 @@ jobs:
         run: |
           npm run build
           npm run build:coddy
+          npm run build:creators
 
       - name: Deploy Firebase Preview
         uses: FirebaseExtended/action-hosting-deploy@v0

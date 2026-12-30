@@ -1,4 +1,4 @@
-import { Component, ElementRef, NgZone, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { Component, ElementRef, inject, NgZone, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { CdkDragEnd, CdkDragMove, CdkDragStart } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
@@ -15,6 +15,7 @@ import {
   CreatorStudioService
 } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
+import { CREATOR_STUDIO_BASE } from './creator-studio-base';
 import { CreatorStageBoardComponent } from './creator-stage-board.component';
 import { CreatorCalendarComponent } from './creator-calendar.component';
 
@@ -28,6 +29,7 @@ import { CreatorCalendarComponent } from './creator-calendar.component';
   templateUrl: './creator-studio.component.html'
 })
 export class CreatorStudioComponent implements OnInit, OnDestroy {
+  readonly base = inject(CREATOR_STUDIO_BASE);
   readonly statuses: { value: CreatorCommissionStatus; label: string }[] = [
     { value: 'QUEUED', label: 'Na fila' },
     { value: 'IN_PROGRESS', label: 'Em produção' },

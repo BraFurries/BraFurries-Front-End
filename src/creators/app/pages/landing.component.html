@@ -1,0 +1,51 @@
+<div class="mx-auto max-w-6xl px-6">
+  <section class="grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_.9fr] lg:py-24">
+    <div>
+      <h1 class="font-amaranth text-5xl font-bold leading-[1.08] sm:text-6xl">Suas encomendas em ordem, para você só desenhar</h1>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-gray-700">O Creator Studio guarda o que cada cliente pediu, em que etapa está e o que vem depois.</p>
+      <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <a routerLink="/estudio" class="inline-flex min-h-14 items-center rounded-2xl bg-braPurple px-7 text-lg font-bold text-white no-underline transition hover:bg-braDark">
+          {{ (users.user$ | async) ? 'Abrir meu estúdio' : 'Entrar no estúdio' }}
+        </a>
+        <p class="text-gray-600">Em piloto, por convite</p>
+      </div>
+    </div>
+
+    <ul class="space-y-3" aria-label="Exemplo de fila de encomendas">
+      @for (order of example; track order.title) {
+        <li class="rounded-2xl border border-gray-200 bg-white p-5">
+          <div class="flex items-baseline justify-between gap-4">
+            <span class="font-amaranth text-xl font-bold">{{ order.title }}</span>
+            <span class="shrink-0 text-sm font-bold text-braPurple">{{ order.stage }}</span>
+          </div>
+          <div class="mt-4 flex gap-1.5" aria-hidden="true">
+            @for (step of steps(order.total); track step) {
+              <span class="h-2 flex-1 rounded-full"
+                [class]="step < order.done ? 'bg-braPurple' : step === order.done && order.done ? 'bg-braYellow' : 'bg-gray-200'"></span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="grid gap-8 border-t border-gray-200 py-14 md:grid-cols-3" aria-label="O que o estúdio faz">
+    <div>
+      <h2 class="font-amaranth text-2xl font-bold">Fila na ordem certa</h2>
+      <p class="mt-2 text-gray-700">Vale a data em que o cliente pediu, mesmo que você só anote dias depois.</p>
+    </div>
+    <div>
+      <h2 class="font-amaranth text-2xl font-bold">Etapas do seu jeito</h2>
+      <p class="mt-2 text-gray-700">Monte um processo para cada tipo de arte e mude só a encomenda que precisar.</p>
+    </div>
+    <div>
+      <h2 class="font-amaranth text-2xl font-bold">Calendário de produção</h2>
+      <p class="mt-2 text-gray-700">Distribua as etapas pelos dias e veja as entregas do mês.</p>
+    </div>
+  </section>
+
+  <section class="mb-20 rounded-3xl bg-braDark px-7 py-9 text-white sm:px-10">
+    <h2 class="font-amaranth text-3xl font-bold">Ainda não recebeu um convite?</h2>
+    <p class="mt-3 max-w-2xl text-lg text-gray-200">Estamos testando com poucos artistas para acertar o básico antes de abrir. Os convites saem pela equipe da BraFurries.</p>
+  </section>
+</div>

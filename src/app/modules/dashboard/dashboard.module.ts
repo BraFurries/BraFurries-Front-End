@@ -21,11 +21,6 @@ import { CommerceFinanceComponent } from './commerce/commerce-finance.component'
 import { DashboardNavigationComponent } from './shared/dashboard-navigation.component';
 import { CommerceNavigationComponent } from './commerce/commerce-navigation.component';
 import { CommerceArtistPortalComponent } from './commerce/commerce-artist-portal.component';
-import { CreatorStudioComponent } from './creators/creator-studio.component';
-import { CreatorProductionComponent } from './creators/creator-production.component';
-import { CreatorCommissionDetailsComponent } from './creators/creator-commission-details.component';
-import { CreatorStageBoardComponent } from './creators/creator-stage-board.component';
-import { CreatorCalendarComponent } from './creators/creator-calendar.component';
 import { MemberSyncComponent } from './membros/member-sync/member-sync.component';
 import { CommunityActivityComponent } from './community-activity/community-activity.component';
 import { CommunityContextLayoutComponent } from './community-context/community-context-layout.component';
@@ -62,10 +57,6 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     CommerceNavigationComponent,
     DashboardNavigationComponent,
     CommerceArtistPortalComponent,
-    CreatorStudioComponent,
-    CreatorProductionComponent,
-    CreatorCommissionDetailsComponent,
-    CreatorStageBoardComponent,
     CommunityActivityComponent,
     CommunityContextLayoutComponent,
     RecrutamentoComponent,
@@ -91,7 +82,6 @@ import { RecruitmentExamReviewComponent } from './recrutamento/recruitment-exam-
     FormsModule,
     MatMenuModule,
     DragDropModule,
-    CreatorCalendarComponent,
     MemberSyncComponent,
     CoddyServerModule,
     DashboardRoutingModule

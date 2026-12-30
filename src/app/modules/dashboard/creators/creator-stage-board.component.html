@@ -78,13 +78,13 @@
     <div *ngIf="mode === 'process' && workflow && workflow.steps.length === 0"
       class="rounded-xl border border-dashed bg-white p-5 text-sm text-gray-600">
       Este processo ainda não tem etapas. Configure-as em
-      <a routerLink="/painel/creators/producao/processos"
+      <a [routerLink]="base + '/producao/processos'"
         class="font-semibold text-braPurple underline">Meus processos</a>.
     </div>
     <div *ngIf="mode === 'shared' && columns.length === 1 && !loadingBoard"
       class="rounded-xl border border-dashed bg-white p-5 text-sm text-gray-600">
       Cadastre e vincule etapas reutilizáveis nos seus processos para acompanhar todos os pedidos em um único lugar.
-      <a routerLink="/painel/creators/producao/processos"
+      <a [routerLink]="base + '/producao/processos'"
         class="font-semibold text-braPurple underline">Organizar minhas etapas</a>.
     </div>
 
@@ -152,7 +152,7 @@
                     <p *ngIf="card.status === 'PAUSED'" class="mt-1 text-amber-700">Em pausa</p>
                     <p *ngIf="card.status === 'WAITING'" class="mt-1 text-amber-700">Aguardando retorno</p>
                   </div>
-                  <a [routerLink]="['/painel/creators/pedido',card.id]"
+                  <a [routerLink]="[base, 'pedido',card.id]"
                     class="block rounded-lg border border-braPurple/30 px-3 py-2 text-center text-sm font-semibold text-braPurple hover:bg-braPurple/10">
                     Abrir pedido
                   </a>

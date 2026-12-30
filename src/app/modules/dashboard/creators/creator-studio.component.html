@@ -8,7 +8,7 @@
       </p>
     </div>
     <div *ngIf="canUsePro" class="flex flex-wrap items-center gap-2">
-      <a routerLink="/painel/creators/producao"
+      <a [routerLink]="base + '/producao'"
         class="rounded-xl border border-braPurple/30 bg-white px-4 py-2 text-sm font-semibold text-braPurple hover:bg-braPurple/5">
         Meu ateliê
       </a>
@@ -19,7 +19,7 @@
   </header>
 
   <header *ngIf="privacyOnly" class="space-y-2">
-    <a [routerLink]="canUsePro ? '/painel/creators/producao' : '/painel/creators'"
+    <a [routerLink]="canUsePro ? base + '/producao' : base"
       class="text-sm font-semibold text-braPurple hover:underline">← {{ canUsePro ? 'Meu ateliê' : 'Creator Studio' }}</a>
     <p class="text-xs font-bold uppercase tracking-widest text-braPurple">Creator Studio</p>
     <h1 class="font-amaranth text-3xl font-bold text-braDark">Seus dados e privacidade</h1>
@@ -104,7 +104,7 @@
         Estamos construindo a experiência Pro com artistas participantes do piloto.
       </p>
     </ng-container>
-    <a *ngIf="access" routerLink="/painel/creators/producao/dados"
+    <a *ngIf="access" [routerLink]="base + '/producao/dados'"
       class="mt-3 inline-block text-sm font-semibold text-braPurple underline">Dados e privacidade · Exportar meus dados</a>
   </section>
 
@@ -118,14 +118,14 @@
       <div class="min-w-0 flex-1">
         <p class="font-semibold text-braDark">Seus dados no Studio</p>
         <p class="mt-1 text-gray-600">Trabalhos concluídos são elegíveis para exclusão após 12 meses. Conheça os prazos e a exportação em
-          <a routerLink="/painel/creators/producao/dados" class="font-semibold text-braPurple underline">Dados e privacidade</a>.
+          <a [routerLink]="base + '/producao/dados'" class="font-semibold text-braPurple underline">Dados e privacidade</a>.
         </p>
       </div>
       <button type="button" (click)="acknowledgePrivacy()"
         class="rounded-lg border border-braPurple/30 px-4 py-2 font-semibold text-braPurple">Entendi</button>
     </section>
 
-    <a *ngIf="retention && retention.commissions.length" routerLink="/painel/creators/producao/dados"
+    <a *ngIf="retention && retention.commissions.length" [routerLink]="base + '/producao/dados'"
       class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
       aria-label="Avisos de retenção de pedidos">
       <span>{{ retention.commissions.length }} pedido(s) concluído(s) com aviso de retenção.</span>
@@ -177,7 +177,7 @@
         <p class="text-sm text-gray-600" *ngIf="viewMode === 'board'">
           {{ activeCount }} pedido(s) ativos, distribuídos por situação
         </p>
-        <a routerLink="/painel/creators/producao"
+        <a [routerLink]="base + '/producao'"
           class="text-sm font-semibold text-braPurple underline underline-offset-2">
           Organizar meu ateliê
         </a>
@@ -399,7 +399,7 @@
                 <p class="text-xs text-gray-500">Etapa atual</p>
                 <p class="break-words text-sm font-bold text-braPurple">{{ commission.currentStageName || 'Sem etapa atual' }}</p>
               </div>
-              <a [routerLink]="['/painel/creators/pedido', commission.id]"
+              <a [routerLink]="[base, 'pedido', commission.id]"
                 class="block rounded-lg border border-braPurple/30 px-3 py-2 text-center text-sm font-semibold text-braPurple hover:bg-braPurple/10">
                 Abrir pedido
               </a>
@@ -444,7 +444,7 @@
       <div class="mt-3 flex flex-wrap justify-center gap-3">
         <button type="button" (click)="newCommission()"
           class="rounded-lg bg-braPurple px-4 py-2 text-sm font-bold text-white">Registrar pedido</button>
-        <a routerLink="/painel/creators/producao" class="rounded-lg border px-4 py-2 text-sm font-semibold text-braPurple">
+        <a [routerLink]="base + '/producao'" class="rounded-lg border px-4 py-2 text-sm font-semibold text-braPurple">
           Conhecer meu ateliê
         </a>
       </div>
@@ -501,7 +501,7 @@
                 <p class="mt-1 break-words font-amaranth text-lg font-bold text-braPurple">{{ commission.status === 'COMPLETED' ? 'Pedido concluído' : (commission.currentStageName || 'Sem etapa atual') }}</p>
               </div>
             </div>
-            <a [routerLink]="['/painel/creators/pedido', commission.id]"
+            <a [routerLink]="[base, 'pedido', commission.id]"
               class="flex items-center justify-center gap-2 rounded-lg bg-braPurple px-3 py-2.5 text-sm font-semibold text-white hover:opacity-90">
               Abrir pedido <span aria-hidden="true">→</span>
             </a>

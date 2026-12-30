@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { safeReturnPath } from '../../../app/core/auth/session-handoff';
 import { UserService } from '../../../app/core/services/user.service';
-import { CoddySessionHandoffService } from '../coddy-session-handoff.service';
+import { ToolSiteSessionService } from '../../../app/core/tool-site/tool-site-session.service';
 
 const MESSAGES: Record<string, string> = {
   falha: 'Não foi possível trazer sua sessão da BraFurries. Tente entrar de novo.',
@@ -42,7 +42,7 @@ export class CoddyLoginComponent implements OnInit {
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly users: UserService,
-    private readonly handoff: CoddySessionHandoffService
+    private readonly handoff: ToolSiteSessionService
   ) {}
 
   ngOnInit(): void {

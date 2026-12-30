@@ -3,25 +3,25 @@ import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { UserService } from '../../../core/services/user.service';
-import { CoddyHandoffComponent } from './coddy-handoff.component';
+import { ToolSiteHandoffComponent } from './tool-site-handoff.component';
 
 const CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
 
-describe('CoddyHandoffComponent', () => {
+describe('ToolSiteHandoffComponent', () => {
   let users: jasmine.SpyObj<UserService>;
   let router: jasmine.SpyObj<Router>;
   let redirects: string[];
 
-  function create(query: Record<string, string>): CoddyHandoffComponent {
+  function create(query: Record<string, string>, site = 'coddy'): ToolSiteHandoffComponent {
     TestBed.configureTestingModule({
-      imports: [CoddyHandoffComponent],
+      imports: [ToolSiteHandoffComponent],
       providers: [
         { provide: UserService, useValue: users },
         { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } }
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { site }, queryParamMap: convertToParamMap(query) } } }
       ]
     });
-    const fixture = TestBed.createComponent(CoddyHandoffComponent);
+    const fixture = TestBed.createComponent(ToolSiteHandoffComponent);
     const component = fixture.componentInstance;
     spyOn(component as any, 'redirect').and.callFake((url: string) => redirects.push(url));
     fixture.detectChanges();
@@ -48,6 +48,16 @@ describe('CoddyHandoffComponent', () => {
     expect(redirects).toEqual([
       `${environment.coddySiteUrl}/auth/retorno#code=the-code&return=%2Fservidores%2F7%2F123%2Foverview`
     ]);
+  });
+
+  it('hands the session to the Creators site with its own origin and home', async () => {
+    users.ensureValidSession.and.returnValue(of(true));
+    users.requestSessionHandoff.and.returnValue(of({ code: 'the-code', expires_in: 60 }));
+    create({ challenge: CHALLENGE }, 'creators');
+    await settle();
+
+    expect(users.requestSessionHandoff).toHaveBeenCalledWith(environment.creatorsSiteUrl, CHALLENGE);
+    expect(redirects).toEqual([`${environment.creatorsSiteUrl}/auth/retorno#code=the-code&return=%2Festudio`]);
   });
 
   it('sends anonymous visitors straight back without a login', async () => {
