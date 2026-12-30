@@ -114,4 +114,26 @@ describe('Creators site', () => {
     expect(fixture.nativeElement.textContent).toContain('Em piloto, por convite');
     expect(fixture.nativeElement.textContent).toContain('Entrar no estúdio');
   });
+
+  it('login unlocks the buttons when the visitor comes back with the browser', () => {
+    TestBed.configureTestingModule({
+      imports: [CreatorsLoginComponent],
+      providers: [
+        provideRouter([]),
+        { provide: UserService, useValue: { getAccessToken: () => null } },
+        { provide: ToolSiteSessionService, useValue: { start: () => Promise.resolve() } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ returnUrl: '/estudio/ritmo' }) } } }
+      ]
+    });
+    const fixture = TestBed.createComponent(CreatorsLoginComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('você volta para a página que abriu');
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBeTrue();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    fixture.detectChanges();
+    expect(button.disabled).toBeFalse();
+  });
 });

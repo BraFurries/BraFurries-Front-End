@@ -1,51 +1,48 @@
-<div class="mx-auto max-w-6xl px-6">
-  <section class="grid items-center gap-12 py-16 lg:grid-cols-[1.1fr_.9fr] lg:py-24">
-    <div>
-      <h1 class="font-amaranth text-5xl font-bold leading-[1.08] sm:text-6xl">Suas encomendas em ordem, para você só desenhar</h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed text-gray-700">O Creator Studio guarda o que cada cliente pediu, em que etapa está e o que vem depois.</p>
-      <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <a routerLink="/estudio" class="inline-flex min-h-14 items-center rounded-2xl bg-braPurple px-7 text-lg font-bold text-white no-underline transition hover:bg-braDark">
-          {{ (users.user$ | async) ? 'Abrir meu estúdio' : 'Entrar no estúdio' }}
-        </a>
-        <p class="text-gray-600">Em piloto, por convite</p>
-      </div>
+<!-- One two-column grid from top to bottom, so every section lines up with the others. -->
+<section class="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24">
+  <div>
+    <h1 class="text-balance font-archivo text-4xl font-semibold leading-[1.1] tracking-[-0.025em] sm:text-5xl">Gestão de encomendas para artistas</h1>
+    <p class="mt-5 max-w-lg text-lg leading-relaxed text-[#5f5768]">Saiba quem pediu, em que etapa cada arte está e quando precisa entregar. No lugar de planilhas, blocos de notas e conversas antigas.</p>
+    <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <a routerLink="/estudio" class="inline-flex h-12 items-center rounded-lg bg-braPurple px-6 font-semibold text-white no-underline transition-colors hover:bg-[#6b2574]">{{ (users.user$ | async) ? 'Abrir meu estúdio' : 'Entrar no estúdio' }}</a>
+      <p class="text-[#5f5768]">Em piloto, por convite</p>
     </div>
+  </div>
+  <div class="rounded-2xl bg-[#f6f4f9] p-5 sm:p-8">
+    <picture class="block rounded-xl bg-white p-2">
+      <source media="(max-width: 639px)" srcset="assets/creators/pedido-celular.webp" width="632" height="546">
+      <img src="assets/creators/pedido.webp" width="1232" height="338" fetchpriority="high" class="block h-auto w-full" alt="Pedido em produção: ref sheet para Duda, duas de cinco etapas prontas, entrega em 12 de março">
+    </picture>
+  </div>
+</section>
 
-    <ul class="space-y-3" aria-label="Exemplo de fila de encomendas">
-      @for (order of example; track order.title) {
-        <li class="rounded-2xl border border-gray-200 bg-white p-5">
-          <div class="flex items-baseline justify-between gap-4">
-            <span class="font-amaranth text-xl font-bold">{{ order.title }}</span>
-            <span class="shrink-0 text-sm font-bold text-braPurple">{{ order.stage }}</span>
+<section id="como-funciona" class="scroll-mt-16 border-t border-[#e3dde7]" aria-labelledby="titulo-como">
+  <div class="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+    <h2 id="titulo-como" class="font-archivo text-3xl font-semibold leading-tight tracking-[-0.02em]">Como funciona</h2>
+    <ol class="mt-8 grid gap-12 lg:grid-cols-2">
+      @for (step of steps; track step.image) {
+        <li>
+          <div class="flex items-center justify-center rounded-2xl bg-[#f6f4f9] p-5 sm:h-[21rem] sm:p-8">
+            <picture class="block w-full rounded-xl" [class]="step.narrow ? '' : 'bg-white p-4'" [style.max-width.px]="step.narrow ? null : 430">
+              @if (step.narrow) { <source media="(max-width: 639px)" [attr.srcset]="'assets/creators/' + step.narrow + '.webp'"> }
+              <img [src]="'assets/creators/' + step.image + '.webp'" [attr.width]="step.width" [attr.height]="step.height" [alt]="step.alt" loading="lazy" class="block h-auto w-full">
+            </picture>
           </div>
-          <div class="mt-4 flex gap-1.5" aria-hidden="true">
-            @for (step of steps(order.total); track step) {
-              <span class="h-2 flex-1 rounded-full"
-                [class]="step < order.done ? 'bg-braPurple' : step === order.done && order.done ? 'bg-braYellow' : 'bg-gray-200'"></span>
-            }
-          </div>
+          <h3 class="mt-5 font-archivo text-xl font-semibold leading-snug">{{ $index + 1 }}. {{ step.title }}</h3>
+          <p class="mt-1.5 max-w-lg leading-relaxed text-[#5f5768]">{{ step.text }}</p>
         </li>
       }
-    </ul>
-  </section>
+    </ol>
+  </div>
+</section>
 
-  <section class="grid gap-8 border-t border-gray-200 py-14 md:grid-cols-3" aria-label="O que o estúdio faz">
-    <div>
-      <h2 class="font-amaranth text-2xl font-bold">Fila na ordem certa</h2>
-      <p class="mt-2 text-gray-700">Vale a data em que o cliente pediu, mesmo que você só anote dias depois.</p>
-    </div>
-    <div>
-      <h2 class="font-amaranth text-2xl font-bold">Etapas do seu jeito</h2>
-      <p class="mt-2 text-gray-700">Monte um processo para cada tipo de arte e mude só a encomenda que precisar.</p>
-    </div>
-    <div>
-      <h2 class="font-amaranth text-2xl font-bold">Calendário de produção</h2>
-      <p class="mt-2 text-gray-700">Distribua as etapas pelos dias e veja as entregas do mês.</p>
+@for (block of texts; track block.id) {
+  <section [id]="block.id" class="scroll-mt-16 border-t border-[#e3dde7]" [attr.aria-labelledby]="'titulo-' + block.id">
+    <div class="mx-auto max-w-6xl px-6 py-16 lg:py-20">
+      <h2 [id]="'titulo-' + block.id" class="font-archivo text-3xl font-semibold leading-tight tracking-[-0.02em]">{{ block.title }}</h2>
+      <dl class="mt-8 grid gap-x-12 gap-y-7 sm:grid-cols-2">
+        @for (item of block.items; track item.name) { <div><dt class="text-lg font-semibold">{{ item.name }}</dt><dd class="mt-1 max-w-lg leading-relaxed text-[#5f5768]">{{ item.text }}</dd></div> }
+      </dl>
     </div>
   </section>
-
-  <section class="mb-20 rounded-3xl bg-braDark px-7 py-9 text-white sm:px-10">
-    <h2 class="font-amaranth text-3xl font-bold">Ainda não recebeu um convite?</h2>
-    <p class="mt-3 max-w-2xl text-lg text-gray-200">Estamos testando com poucos artistas para acertar o básico antes de abrir. Os convites saem pela equipe da BraFurries.</p>
-  </section>
-</div>
+}
