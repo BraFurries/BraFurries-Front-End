@@ -27,7 +27,6 @@ const routes: Routes = [
       { path: 'perfil', component: PerfilComponent },
       { path: 'arquivos', loadComponent: () => import('./arquivos/google-drive-browser.component').then(m => m.GoogleDriveBrowserComponent) },
       { path: 'minhas-artes', component: CommerceArtistPortalComponent },
-      { path: 'creators', loadChildren: () => import('./creators/creator-studio.module').then(m => m.CreatorStudioModule) },
       { path: 'minhas-parcerias', component: PartnerPostingComponent },
       { path: 'meus-cargos', loadComponent: () => import('./meus-cargos/my-store-roles.component').then(m => m.MyStoreRolesComponent) },
       { path: 'gestao-comercial/financeiro', component: CommerceFinanceComponent },

@@ -544,7 +544,7 @@ describe('CreatorStudioComponent', () => {
     expect(element.querySelector('[data-current-stage]')?.textContent).toContain('Rascunho');
     expect(element.querySelectorAll('a').length).toBe(1);
     expect(element.querySelector('a')?.textContent).toContain('Abrir pedido');
-    expect(element.querySelector('a')?.getAttribute('href')).toBe('/painel/creators/pedido/11');
+    expect(element.querySelector('a')?.getAttribute('href')).toBe('/estudio/pedido/11');
     expect(element.querySelector('button,select,input,textarea')).toBeNull();
     expect(studio.commissionSteps).not.toHaveBeenCalled();
     expect(studio.changeStatus).not.toHaveBeenCalled();

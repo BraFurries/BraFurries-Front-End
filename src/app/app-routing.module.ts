@@ -40,6 +40,12 @@ const routes: Routes = [
     loadComponent: () => import('./modules/exam-room/exam-room.component').then(m => m.ExamRoomComponent)
   },
   ...guardedAuthRoutes,
+  // The studio has its own site, which also handles signing in.
+  {
+    path: 'painel/creators',
+    children: [{ path: '**',
+      loadComponent: () => import('./core/tool-site/creators-redirect.component').then(m => m.CreatorsRedirectComponent) }]
+  },
   { 
     path: 'painel',
     canActivate: [DashboardGuard],

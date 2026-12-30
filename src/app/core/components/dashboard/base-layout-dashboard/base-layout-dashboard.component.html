@@ -175,19 +175,13 @@
                 <span class="mr-3">📁</span> Arquivos
             </a>
 
-            <a *ngIf="showCreatorStudio" routerLink="/painel/creators"
-                class="flex items-center px-4 py-3 rounded-xl font-amaranth font-bold transition"
-                [ngClass]="activePath.startsWith('/painel/creators')
-                ? 'bg-braPurple text-white shadow-lg shadow-braPurple/30'
-                : 'text-gray-300 hover:bg-braPurple/30 hover:text-white hover:ring-1 hover:ring-braPurple/40'">
+            <a *ngIf="showCreatorStudio" [href]="creatorStudioUrl"
+                class="flex items-center px-4 py-3 rounded-xl font-amaranth font-bold transition text-gray-300 hover:bg-braPurple/30 hover:text-white hover:ring-1 hover:ring-braPurple/40">
                 <span class="mr-3">🎨</span> Creator Studio
             </a>
 
-            <a *ngIf="showCreatorStudioData" routerLink="/painel/creators"
-                class="flex items-center px-4 py-3 rounded-xl font-amaranth font-bold transition"
-                [ngClass]="activePath.startsWith('/painel/creators')
-                ? 'bg-braPurple text-white shadow-lg shadow-braPurple/30'
-                : 'text-gray-300 hover:bg-braPurple/30 hover:text-white hover:ring-1 hover:ring-braPurple/40'">
+            <a *ngIf="showCreatorStudioData" [href]="creatorStudioUrl + '/producao/dados'"
+                class="flex items-center px-4 py-3 rounded-xl font-amaranth font-bold transition text-gray-300 hover:bg-braPurple/30 hover:text-white hover:ring-1 hover:ring-braPurple/40">
                 <span class="mr-3">📦</span> Meus dados Creators
             </a>
 
