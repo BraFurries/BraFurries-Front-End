@@ -1,0 +1,77 @@
+<div class="flex min-h-screen flex-col bg-[#f6f4f9] font-archivo text-braDark lg:flex-row">
+  <aside class="z-30 flex shrink-0 items-center justify-between gap-3 bg-[#3b1541] px-4 py-2.5 text-[#f3e6f5] lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:flex-col lg:items-stretch lg:justify-start lg:overflow-y-auto lg:p-4">
+    <a routerLink="/" class="px-2 font-amaranth text-2xl font-bold text-white no-underline lg:mb-5 lg:mt-2">Creators</a>
+
+    @if (store.gate() === 'open') {
+      <nav aria-label="Estúdio" class="hidden flex-col gap-1 lg:flex">
+        @for (item of menu; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="bg-braPurple !text-white" [routerLinkActiveOptions]="item.match"
+            ariaCurrentWhenActive="page"
+            class="flex min-h-[46px] items-center gap-3 rounded-xl px-3 font-semibold text-[#f3e6f5] no-underline transition-colors hover:bg-white/10">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+    }
+
+    <details class="group relative lg:mt-auto">
+      <summary class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 font-semibold hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+        <span class="max-w-[9rem] truncate">{{ user()?.name || 'Conta' }}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6"></path></svg>
+      </summary>
+      <div class="absolute right-0 top-full z-40 mt-2 flex w-56 flex-col rounded-2xl bg-[#3b1541] p-2 shadow-xl ring-1 ring-white/15 lg:static lg:mt-1 lg:w-auto lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0">
+        <a routerLink="/estudio/producao/dados" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10">Dados e privacidade</a>
+        <a href="https://brafurries.com.br/painel" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10">Ir para a BraFurries</a>
+        <button type="button" (click)="logout()" class="rounded-xl px-3 py-2.5 text-left hover:bg-white/10">Sair</button>
+      </div>
+    </details>
+  </aside>
+
+  <main class="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-8 lg:px-10 lg:pb-16 lg:pt-9">
+    <div aria-live="polite" class="mx-auto max-w-7xl">
+      @if (store.notice()) {
+        <p class="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-[#dff3e4] px-5 py-3 font-semibold text-[#1c5130]">{{ store.notice() }}
+          <button type="button" (click)="store.clearMessages()" class="min-h-9 shrink-0 px-2 underline">Fechar</button></p>
+      }
+      @if (store.failure()) {
+        <p class="mb-5 flex items-center justify-between gap-3 rounded-2xl bg-[#fde4e4] px-5 py-3 font-semibold text-[#8f1d1d]">{{ store.failure() }}
+          <button type="button" (click)="store.clearMessages()" class="min-h-9 shrink-0 px-2 underline">Fechar</button></p>
+      }
+    </div>
+
+    <div class="mx-auto max-w-7xl">
+      @if (showPage()) {
+        <router-outlet></router-outlet>
+      } @else if (store.gate() === 'loading') {
+        <p role="status" class="py-20 text-center text-lg text-gray-600">Abrindo o estúdio…</p>
+      } @else if (store.gate() === 'error') {
+        <section class="mx-auto mt-10 max-w-xl rounded-3xl bg-white p-8">
+          <h1 class="font-amaranth text-3xl font-bold">Não conseguimos abrir o estúdio</h1>
+          <button type="button" (click)="store.checkAccess()" class="mt-5 min-h-12 rounded-2xl bg-braPurple px-6 font-bold text-white">Tentar de novo</button>
+        </section>
+      } @else {
+        <section class="mx-auto mt-10 max-w-xl rounded-3xl bg-white p-8">
+          <h1 class="font-amaranth text-3xl font-bold">O estúdio está em piloto, por convite</h1>
+          <p class="mt-3 text-gray-700">Sua conta ainda não tem acesso. Os convites saem pela equipe da BraFurries.</p>
+          <a routerLink="/estudio/producao/dados" class="mt-5 inline-block py-2 font-bold text-braPurple">Já usei o estúdio e quero meus dados</a>
+        </section>
+      }
+    </div>
+  </main>
+
+  @if (store.gate() === 'open') {
+    <nav aria-label="Estúdio" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 bg-[#3b1541] px-1.5 pb-[env(safe-area-inset-bottom)] lg:hidden">
+      @for (item of menu; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="bg-braPurple !text-white" [routerLinkActiveOptions]="item.match"
+          ariaCurrentWhenActive="page"
+          class="my-1.5 flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-[#f3e6f5] no-underline">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+    @if (openOrderId(); as id) { <studio-order-panel [orderId]="id" (closed)="closeOrder()"></studio-order-panel> }
+    @if (store.creating()) { <studio-new-order></studio-new-order> }
+  }
+</div>
