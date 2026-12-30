@@ -39,23 +39,6 @@
       href="https://fonts.googleapis.com/css2?family=Amaranth:ital,wght@0,400;0,700;1,400;1,700&family=Archivo:ital,wght@0,100..900;1,100..900&display=swap">
   </noscript>
 
-  <!-- Google Analytics: preservado, mas carregado após o conteúdo crítico. -->
-  <script>
-    window.addEventListener('load', function () {
-      window.setTimeout(function () {
-        var script = document.createElement('script');
-        script.async = true;
-        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-024JB2HR9G';
-        script.onload = function () {
-          window.dataLayer = window.dataLayer || [];
-          function gtag() { window.dataLayer.push(arguments); }
-          gtag('js', new Date());
-          gtag('config', 'G-024JB2HR9G');
-        };
-        document.head.appendChild(script);
-      }, 0);
-    }, { once: true });
-  </script>
 </head>
 
 <body class="mat-typography">

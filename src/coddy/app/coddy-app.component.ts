@@ -1,4 +1,5 @@
 import { AsyncPipe } from '@angular/common';
+import { PublicAnalyticsComponent } from '../../app/core/analytics/public-analytics.component';
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, NavigationError, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
@@ -12,7 +13,7 @@ type Layout = 'full' | 'app' | 'bare';
 @Component({
   selector: 'coddy-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, AsyncPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AsyncPipe, PublicAnalyticsComponent],
   template: `
     @if (layout !== 'bare') {
       <header class="sticky top-0 z-50 bg-braDark text-white shadow-lg">
@@ -49,6 +50,7 @@ type Layout = 'full' | 'app' | 'bare';
         </nav>
       </footer>
     }
+    <brf-public-analytics></brf-public-analytics>
   `
 })
 export class CoddyAppComponent implements OnDestroy {
