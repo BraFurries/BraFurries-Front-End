@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
 import { CreatorArtType, CreatorPace, CreatorStudioService, CreatorVisibility, CreatorWorkflow } from '../../../app/core/services/creator-studio.service';
 import { daysLabel } from './order-progress';
+import { QueuesComponent } from './queues.component';
 import { StudioHeaderComponent } from './studio-header.component';
 import { StudioStore } from './studio-store.service';
 import { VisibilityOptionsComponent } from './visibility-options.component';
@@ -12,7 +13,7 @@ import { VisibilityOptionsComponent } from './visibility-options.component';
 @Component({
   selector: 'studio-atelier',
   standalone: true,
-  imports: [RouterLink, StudioHeaderComponent, VisibilityOptionsComponent],
+  imports: [QueuesComponent, RouterLink, StudioHeaderComponent, VisibilityOptionsComponent],
   template: `
     <studio-header title="Meu ateliê"></studio-header>
     @if (failed()) {
@@ -38,6 +39,11 @@ import { VisibilityOptionsComponent } from './visibility-options.component';
                 <a routerLink="/estudio/producao/artes" class="inline-flex min-h-11 lg:min-h-9 items-center rounded-xl bg-braPurple px-5 font-bold text-white no-underline">Adicionar arte</a></li>
             }
           </ul>
+          <h2 class="mb-2.5 mt-6 font-amaranth text-xl font-bold">Filas</h2>
+          <studio-queues class="block"></studio-queues>
+          <h2 class="mb-2.5 mt-6 font-amaranth text-xl font-bold">Mostrar meu andamento</h2>
+          <div class="rounded-2xl bg-white px-5 py-4 lg:px-4"><p class="mb-3 text-gray-700">Avise no seu servidor quando um pedido andar e tenha um link com a sua fila.</p>
+            <a routerLink="/estudio/producao/andamento" class="inline-flex min-h-11 items-center rounded-xl border-2 border-braPurple/25 px-4 font-bold text-braPurple no-underline hover:border-braPurple lg:min-h-10">Avisos e fila pública</a></div>
           <h2 class="mb-2.5 mt-6 font-amaranth text-xl font-bold">O que os clientes veem</h2>
           <div class="rounded-2xl bg-white px-5 py-4 lg:px-4">
             @if (visibility(); as value) {

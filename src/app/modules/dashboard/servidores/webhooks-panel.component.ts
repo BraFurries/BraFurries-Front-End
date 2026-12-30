@@ -17,9 +17,8 @@ import {
   WebhookEmbed,
   WebhookMessageRequest
 } from '../../../core/services/guild-webhooks.service';
+import { squarePhoto } from '../../../shared/utils/square-photo';
 import { formatSaoPaulo } from './sao-paulo-time';
-
-const AVATAR_SIZE = 256;
 
 @Component({
   selector: 'app-webhooks-panel',
@@ -152,7 +151,7 @@ export class WebhooksPanelComponent implements OnChanges, OnDestroy {
     input.value = '';
     if (!file) return;
     try {
-      this.newWebhook.avatar = await this.resizeAvatar(file);
+      this.newWebhook.avatar = await squarePhoto(file);
       this.changed();
     } catch {
       this.error = 'Não foi possível ler esta imagem. Use PNG, JPEG ou GIF.';
@@ -386,18 +385,6 @@ export class WebhooksPanelComponent implements OnChanges, OnDestroy {
   }
 
   private messageOf(error: any, fallback: string): string { return error?.error?.message || fallback; }
-
-  /** Shrinks to Discord's avatar size, so large photos never travel to the API. */
-  private async resizeAvatar(file: File): Promise<string> {
-    const bitmap = await createImageBitmap(file);
-    const side = Math.min(bitmap.width, bitmap.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = AVATAR_SIZE;
-    canvas.getContext('2d')!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2,
-      side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
-    bitmap.close();
-    return canvas.toDataURL('image/png');
-  }
 
   private emptyWebhook(): { name: string; channelId: string; avatar: string | null } {
     return { name: '', channelId: '', avatar: null };

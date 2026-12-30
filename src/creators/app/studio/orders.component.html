@@ -1,11 +1,21 @@
 <studio-header title="Pedidos"></studio-header>
 
-<div role="group" aria-label="Organizar pedidos" class="mb-6 flex flex-wrap gap-2">
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+<div role="group" aria-label="Organizar pedidos" class="flex flex-wrap gap-2">
   @for (item of views; track item.id) {
     <button type="button" (click)="show(item.id)" [attr.aria-pressed]="view() === item.id"
       class="min-h-11 lg:min-h-9 rounded-xl px-4 font-semibold transition-colors"
       [class]="view() === item.id ? 'bg-[#3b1541] text-white' : 'bg-[#e6dfec] hover:bg-[#d9cfe1]'">{{ item.label }}</button>
   }
+</div>
+@if (store.queues()?.length && view() !== 'etapas') {
+  <label class="flex items-center gap-2 font-semibold">Fila
+    <select [ngModel]="queue()" (ngModelChange)="filterQueue($event)" class="h-11 lg:h-9 max-w-56 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+      <option [ngValue]="null">Todas</option><option [ngValue]="0">Principal</option>
+      @for (item of store.queues(); track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }
+    </select>
+  </label>
+}
 </div>
 
 @if (failed()) {

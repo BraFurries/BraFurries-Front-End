@@ -23,6 +23,7 @@ export interface CreatorCommissionInput {
   requestedOn: string; // Date-only; never convert into a timezone-sensitive timestamp.
   dueOn: string | null;
   artTypeId: number | null;
+  queueId?: number | null; // Creation only; null is the main queue.
   workflowId?: number | null; // Optional for creation only; changing a model never rewrites steps.
 }
 
@@ -199,7 +200,30 @@ export interface CreatorSharing {
   clientCode: string | null;
   account: CreatorClientAccount | null;
   preview: TrackedOrder;
+  publicMode: CreatorPublicMode;
+  /** The artist has a public queue or Discord notices, so publicMode has an effect. */
+  shownPublicly: boolean;
 }
+export type CreatorPublicMode = 'NAME' | 'ANONYMOUS' | 'HIDDEN';
+/** The main queue is not listed: it always exists and has no id. */
+export interface CreatorQueue { id: number; name: string; openOrders: number; }
+export interface CreatorPublicQueueInput { enabled: boolean; handle: string; message: string | null; }
+export interface CreatorPublicQueueSettings extends CreatorPublicQueueInput { openOrders: number; }
+export interface CreatorNoticeSettings {
+  enabled: boolean;
+  guildId: string;
+  guildName: string;
+  channelId: string;
+  channelName: string;
+  name: string;
+  language: 'pt' | 'en';
+  onStarted: boolean;
+  onStep: boolean;
+  onFinished: boolean;
+  /** Why the notices stopped by themselves. */
+  problem: string | null;
+}
+export type CreatorNoticeInput = Omit<CreatorNoticeSettings, 'channelName' | 'problem'> & { avatar: string | null };
 export interface CreatorPage<T> { items: T[]; page: number; pageSize: number; total: number; }
 export interface CreatorClientOrders { client: CreatorClient; orders: CreatorCommission[]; }
 export interface CreatorReferenceItem {
@@ -241,12 +265,14 @@ export class CreatorStudioService {
     return this.http.get<CreatorStudioAccess>(`${this.base}/access`);
   }
 
-  commissions(status: CreatorCommissionStatus | null, page = 1, pageSize = 25):
+  /** queueId 0 is the main queue; without it, every queue. */
+  commissions(status: CreatorCommissionStatus | null, page = 1, pageSize = 25, queueId?: number):
     Observable<CreatorCommissionPage> {
     let params = new HttpParams()
       .set('page', String(page))
       .set('pageSize', String(pageSize));
     if (status) params = params.set('status', status);
+    if (queueId !== undefined) params = params.set('queueId', String(queueId));
     return this.http.get<CreatorCommissionPage>(`${this.base}/commissions`, { params });
   }
 
@@ -460,6 +486,38 @@ export class CreatorStudioService {
   newClientCode(orderId: number): Observable<CreatorSharing> {
     return this.http.post<CreatorSharing>(`${this.base}/commissions/${orderId}/sharing/code`, {});
   }
+
+  setPublicMode(orderId: number, mode: CreatorPublicMode): Observable<void> {
+    return this.http.put<void>(`${this.base}/commissions/${orderId}/public-mode`, { mode });
+  }
+
+  queues(): Observable<CreatorQueue[]> { return this.http.get<CreatorQueue[]>(`${this.base}/queues`); }
+  addQueue(name: string): Observable<CreatorQueue[]> { return this.http.post<CreatorQueue[]>(`${this.base}/queues`, { name }); }
+  renameQueue(id: number, name: string): Observable<CreatorQueue[]> { return this.http.put<CreatorQueue[]>(`${this.base}/queues/${id}`, { name }); }
+  reorderQueues(ids: number[]): Observable<CreatorQueue[]> { return this.http.put<CreatorQueue[]>(`${this.base}/queues/order`, { ids }); }
+  removeQueue(id: number): Observable<CreatorQueue[]> { return this.http.delete<CreatorQueue[]>(`${this.base}/queues/${id}`); }
+
+  moveToQueue(orderId: number, queueId: number | null): Observable<void> {
+    return this.http.put<void>(`${this.base}/commissions/${orderId}/queue`, { queueId });
+  }
+
+  publicQueue(): Observable<CreatorPublicQueueSettings> {
+    return this.http.get<CreatorPublicQueueSettings>(`${this.base}/public-queue`);
+  }
+
+  savePublicQueue(input: CreatorPublicQueueInput): Observable<CreatorPublicQueueSettings> {
+    return this.http.put<CreatorPublicQueueSettings>(`${this.base}/public-queue`, input);
+  }
+
+  discordNotices(): Observable<{ settings: CreatorNoticeSettings | null }> {
+    return this.http.get<{ settings: CreatorNoticeSettings | null }>(`${this.base}/discord-notices`);
+  }
+
+  saveDiscordNotices(input: CreatorNoticeInput): Observable<{ settings: CreatorNoticeSettings | null }> {
+    return this.http.put<{ settings: CreatorNoticeSettings | null }>(`${this.base}/discord-notices`, input);
+  }
+
+  disconnectDiscordNotices(): Observable<void> { return this.http.delete<void>(`${this.base}/discord-notices`); }
 
   removeAccount(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/client-accounts/${id}`);

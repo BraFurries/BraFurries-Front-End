@@ -26,6 +26,10 @@ const routes: Routes = [
   },
   // An artist's private link to one order: signed in or out, the token stays in the fragment.
   {
+    path: 'fila/:endereco',
+    loadComponent: () => import('./modules/creator-queue/creator-queue.component').then(m => m.CreatorQueueComponent)
+  },
+  {
     path: 'encomenda',
     loadComponent: () => import('./modules/order-tracking/order-link.component').then(m => m.OrderLinkComponent)
   },

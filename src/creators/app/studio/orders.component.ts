@@ -50,6 +50,8 @@ export class OrdersComponent {
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   readonly view = computed<View>(() => VIEWS.find((view) => view.id === this.query().get('ver'))?.id ?? 'situacao');
   readonly status = computed<CreatorCommissionStatus | null>(() => BOARD.find((status) => status === this.query().get('situacao')) ?? null);
+  /** 0 is the main queue; null shows every queue. */
+  readonly queue = computed<number | null>(() => /^\d{1,15}$/.test(this.query().get('fila') ?? '') ? Number(this.query().get('fila')) : null);
   readonly page = computed(() => Math.max(1, Math.min(4000, Math.trunc(Number(this.query().get('pagina'))) || 1)));
 
   readonly columns = signal<Column[] | null>(null);
@@ -83,28 +85,30 @@ export class OrdersComponent {
   constructor() {
     const request = computed(() => {
       const view = this.view();
-      return { source: this.store.source(), view, status: view === 'lista' ? this.status() : null, page: view === 'situacao' ? 1 : this.page() };
-    }, { equal: (a, b) => a.source === b.source && a.view === b.view && a.status === b.status && a.page === b.page });
+      return { source: this.store.source(), view, queue: view === 'etapas' ? null : this.queue(), status: view === 'lista' ? this.status() : null, page: view === 'situacao' ? 1 : this.page() };
+    }, { equal: (a, b) => a.source === b.source && a.view === b.view && a.queue === b.queue && a.status === b.status && a.page === b.page });
 
     toObservable(request).pipe(
-      switchMap(({ source, view, status, page }) => {
+      switchMap(({ source, view, queue, status, page }) => {
         this.failed.set(false);
         if (!source) { this.columns.set(null); this.list.set(null); return of(null); }
         if (view === 'etapas') return of(null);
+        const orders = (wanted: CreatorCommissionStatus | null, from: number, size: number) => queue === null
+          ? this.studio.commissions(wanted, from, size) : this.studio.commissions(wanted, from, size, queue);
         const load = view === 'situacao'
-          ? forkJoin(BOARD.map((item) => this.studio.commissions(item, 1, 12))).pipe(map((pages) => {
+          ? forkJoin(BOARD.map((item) => orders(item, 1, 12))).pipe(map((pages) => {
               this.columns.set(BOARD.map((item, index) => ({
                 status: item, label: STATUS_LABELS[item], items: pages[index].items, total: pages[index].total
               })));
             }))
-          : this.studio.commissions(view === 'entregues' ? 'COMPLETED' : status, page, PAGE_SIZE)
+          : orders(view === 'entregues' ? 'COMPLETED' : status, page, PAGE_SIZE)
               .pipe(map((result) => { this.list.set(result); }));
         return load.pipe(catchError(() => { this.columns.set(null); this.list.set(null); this.failed.set(true); return of(null); }));
       }), takeUntilDestroyed()
     ).subscribe();
 
     // Never show one list under another list's name while the new one loads.
-    effect(() => { this.view(); this.status(); this.page(); untracked(() => this.list.set(null)); });
+    effect(() => { this.view(); this.status(); this.queue(); this.page(); untracked(() => this.list.set(null)); });
 
     toObservable(computed(() => this.store.source()?.user ?? null)).pipe(
       switchMap((user) => user === null ? of({ types: [], workflows: [] }) : forkJoin({
@@ -126,6 +130,10 @@ export class OrdersComponent {
   show(view: View, status: CreatorCommissionStatus | null = null): void {
     this.organizing.set(false);
     void this.router.navigate([], { queryParams: { ver: view === 'situacao' ? null : view, situacao: status, pagina: null }, queryParamsHandling: 'merge' });
+  }
+
+  filterQueue(queue: number | null): void {
+    void this.router.navigate([], { queryParams: { fila: queue, pagina: null }, queryParamsHandling: 'merge' });
   }
 
   goToPage(page: number): void {

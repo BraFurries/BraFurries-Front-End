@@ -14,6 +14,14 @@
         </select>
       </label>
     }
+    @if (store.queues()?.length) {
+      <label class="flex flex-col gap-1.5 font-semibold">Fila
+        <select name="queueId" [(ngModel)]="queueId" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+          <option [ngValue]="null">Principal</option>
+          @for (queue of store.queues(); track queue.id) { <option [ngValue]="queue.id">{{ queue.name }}</option> }
+        </select>
+      </label>
+    }
     <details class="rounded-xl bg-[#f6f4f9] px-4">
       <summary class="cursor-pointer py-3 font-semibold text-braPurple">Datas e detalhes</summary>
       <div class="flex flex-col gap-4 pb-4">

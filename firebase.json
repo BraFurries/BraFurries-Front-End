@@ -54,7 +54,7 @@
           ]
         },
         {
-          "source": "/{login,register,encomenda,painel,painel/**,auth/**,social-**,forgot-**,reset-**,confirm-**}",
+          "source": "/{login,register,encomenda,fila/**,painel,painel/**,auth/**,social-**,forgot-**,reset-**,confirm-**}",
           "headers": [
             {
               "key": "X-Robots-Tag",

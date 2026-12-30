@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { Observable, Subject, distinctUntilChanged, catchError, map, of, switchMap, takeUntil, throwError } from 'rxjs';
 import {
-  CreatorCommission, CreatorCommissionStatus, CreatorStudioService
+  CreatorCommission, CreatorCommissionStatus, CreatorQueue, CreatorStudioService
 } from '../../../app/core/services/creator-studio.service';
 import { UserService } from '../../../app/core/services/user.service';
 import { currentStep, nextAction, sorted } from './order-progress';
@@ -30,6 +31,9 @@ export class StudioStore implements OnDestroy {
   /** Client the new order starts with, when it is opened from that client's page. */
   readonly newOrderClient = signal('');
 
+  /** The artist's separate queues; null when they could not be loaded. Empty for most artists. */
+  readonly queues = signal<CreatorQueue[] | null>([]);
+
   private readonly version = signal(0);
   private readonly retry = new Subject<void>();
   private readonly destroyed = new Subject<void>();
@@ -48,9 +52,13 @@ export class StudioStore implements OnDestroy {
       this.busyId.set(null);
       this.creating.set(false);
       this.clearMessages();
+      this.queues.set([]);
       if (id === null) this.gate.set('restricted');
       else this.checkAccess();
     });
+    toObservable(this.source).pipe(
+      switchMap((source) => source ? this.studio.queues().pipe(catchError(() => of(null))) : of([])), takeUntil(this.destroyed)
+    ).subscribe((queues) => this.queues.set(queues));
   }
 
   ngOnDestroy(): void { this.destroyed.next(); }
@@ -88,6 +96,11 @@ export class StudioStore implements OnDestroy {
 
   goToStep(order: CreatorCommission, stepId: number): void {
     this.run(order.id, `${order.title} mudou de etapa.`, this.studio.moveCommissionToStep(order.id, stepId));
+  }
+
+  moveToQueue(order: CreatorCommission, queueId: number | null): void {
+    const name = this.queues()?.find((queue) => queue.id === queueId)?.name ?? 'fila principal';
+    this.run(order.id, `${order.title} foi para ${queueId === null ? 'a ' : ''}${name}.`, this.studio.moveToQueue(order.id, queueId));
   }
 
   /** Unlinks a client's account. */

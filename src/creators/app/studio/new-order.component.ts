@@ -15,7 +15,7 @@ import { StudioStore } from './studio-store.service';
 })
 export class NewOrderComponent implements AfterViewInit {
   private readonly studio = inject(CreatorStudioService);
-  private readonly store = inject(StudioStore);
+  readonly store = inject(StudioStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -25,6 +25,7 @@ export class NewOrderComponent implements AfterViewInit {
   title = '';
   clientName = this.store.newOrderClient();
   artTypeId: number | null = null;
+  queueId: number | null = null;
   requestedOn = localToday();
   dueOn = '';
   description = '';
@@ -53,7 +54,7 @@ export class NewOrderComponent implements AfterViewInit {
     this.error = '';
     this.studio.create({
       title, clientName, artTypeId: this.artTypeId, requestedOn: this.requestedOn, dueOn: this.dueOn || null,
-      description: this.description.trim() || null, privateNotes: null, workflowId: null
+      description: this.description.trim() || null, privateNotes: null, workflowId: null, queueId: this.queueId
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving = false;

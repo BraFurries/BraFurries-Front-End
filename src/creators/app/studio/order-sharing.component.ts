@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, input, signal } from '@angular
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, of, switchMap } from 'rxjs';
 import { orderLink } from '../../../app/core/services/creator-orders.service';
-import { CreatorSharing, CreatorStudioService, CreatorVisibility } from '../../../app/core/services/creator-studio.service';
+import { CreatorPublicMode, CreatorSharing, CreatorStudioService, CreatorVisibility } from '../../../app/core/services/creator-studio.service';
 import { TrackedOrderComponent } from '../../../app/modules/order-tracking/tracked-order.component';
 import { clientMessage } from './client-message';
 import { StudioStore } from './studio-store.service';
@@ -54,6 +54,15 @@ import { VisibilityOptionsComponent } from './visibility-options.component';
           <p class="mt-2 text-sm text-gray-600">Nome do cliente, descrição, anotações e referências nunca aparecem.</p>
         </div>
       </details>
+      @if (data.shownPublicly) {
+        <fieldset class="mt-6 flex flex-col gap-2" [disabled]="busy()">
+          <legend class="mb-2 font-amaranth text-xl font-bold">No Discord e na fila pública</legend>
+          @for (option of publicModes; track option.mode) {
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-[#f6f4f9] px-3.5 py-2.5"><input type="radio" name="public-mode" class="mt-0.5 h-5 w-5 shrink-0 accent-braPurple" [checked]="data.publicMode === option.mode" (change)="showPublicly(option.mode, $any($event.target))">
+              <span class="min-w-0"><strong class="block font-semibold">{{ option.label }}</strong><span class="block break-words text-gray-600">{{ option.mode === 'NAME' ? 'Aparece como ' + data.preview.title : option.hint }}</span></span></label>
+          }
+        </fieldset>
+      }
       @if (failure()) { <p role="alert" class="mt-2 font-semibold text-[#8f1d1d]">{{ failure() }}</p> }
       <p aria-live="polite" class="sr-only">{{ copied() ? 'Mensagem copiada' : '' }}</p>
     } @else if (failed()) {
@@ -73,6 +82,11 @@ export class OrderSharingComponent {
   readonly failure = signal('');
   readonly copied = signal(false);
   readonly cancelling = signal(false);
+  readonly publicModes: { mode: CreatorPublicMode; label: string; hint: string }[] = [
+    { mode: 'NAME', label: 'Com o nome do pedido', hint: '' },
+    { mode: 'ANONYMOUS', label: 'Anônimo', hint: 'Aparece só o tipo de arte' },
+    { mode: 'HIDDEN', label: 'Não aparecer', hint: 'Sem aviso no canal e fora da fila' }
+  ];
   readonly attempt = signal(0);
   readonly english = signal(false);
   readonly text = computed(() => {
@@ -104,6 +118,15 @@ export class OrderSharingComponent {
     const hiddenFromAccount = box.checked;
     box.checked = this.sharing()!.hiddenFromAccount;
     this.save(this.studio.saveSharing(this.orderId(), { ...this.sharing()!.visibility, hiddenFromAccount }));
+  }
+
+  showPublicly(mode: CreatorPublicMode, box: HTMLInputElement): void {
+    const id = this.orderId();
+    // The server's answer checks the option; until then the previous one stays.
+    box.checked = false;
+    const current = box.closest('fieldset')?.querySelectorAll<HTMLInputElement>('input')[this.publicModes.findIndex((option) => option.mode === this.sharing()!.publicMode)];
+    if (current) current.checked = true;
+    this.save(this.studio.setPublicMode(id, mode).pipe(switchMap(() => this.studio.sharing(id))));
   }
 
   copy(message: HTMLElement): void {
