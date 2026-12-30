@@ -7,7 +7,7 @@
   </section>
 } @else if (data()) {
   @let client = data()!.client;
-  <studio-header [title]="client.name"></studio-header>
+  <studio-header [title]="client.name" [client]="client.name"></studio-header>
   <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
     <section>
       <h2 class="mb-2.5 font-amaranth text-xl font-bold">Pedidos</h2>

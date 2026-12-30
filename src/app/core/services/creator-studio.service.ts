@@ -181,6 +181,7 @@ export interface CreatorClient {
   name: string;
   totalOrders: number;
   openOrders: number;
+  firstRequestedOn: string;
   lastRequestedOn: string;
   notes: string | null;
 }
@@ -210,7 +211,7 @@ export interface CreatorPace {
   orders: number;
   deliveries: number;
   onTime: { deliveries: number; of: number };
-  clients: { total: number; returning: number };
+  clients: { total: number; returning: number; top: { orderId: number; name: string; orders: number }[] };
   types: CreatorTypePace[];
   months: { month: string; orders: number; deliveries: number }[];
 }
@@ -389,8 +390,8 @@ export class CreatorStudioService {
   }
 
   // Both methods work for the account owner even after Pro is revoked.
-  clients(q: string, page: number, pageSize: number): Observable<CreatorPage<CreatorClient>> {
-    return this.http.get<CreatorPage<CreatorClient>>(`${this.base}/clients`, { params: { q, page, pageSize } });
+  clients(q: string, page: number, pageSize: number, sort: 'RECENT' | 'FREQUENT' = 'RECENT'): Observable<CreatorPage<CreatorClient>> {
+    return this.http.get<CreatorPage<CreatorClient>>(`${this.base}/clients`, { params: { q, sort, page, pageSize } });
   }
 
   client(orderId: number): Observable<CreatorClientOrders> {

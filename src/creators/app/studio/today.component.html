@@ -21,7 +21,7 @@
   <section class="rounded-2xl bg-white p-8">
     <h2 class="font-amaranth text-xl font-bold">Sua mesa está livre</h2>
     <p class="mt-2 text-lg text-gray-700">Anote a primeira encomenda: basta dizer o que é e de quem.</p>
-    <button type="button" (click)="store.creating.set(true)" class="mt-5 min-h-11 lg:min-h-10 rounded-2xl bg-braPurple px-6 font-bold text-white">Anotar encomenda</button>
+    <button type="button" (click)="store.startOrder()" class="mt-5 min-h-11 lg:min-h-10 rounded-2xl bg-braPurple px-6 font-bold text-white">Anotar encomenda</button>
   </section>
 } @else {
 @if (data(); as day) {

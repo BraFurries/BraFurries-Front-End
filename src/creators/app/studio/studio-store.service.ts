@@ -27,6 +27,8 @@ export class StudioStore implements OnDestroy {
   readonly notice = signal('');
   readonly failure = signal('');
   readonly creating = signal(false);
+  /** Client the new order starts with, when it is opened from that client's page. */
+  readonly newOrderClient = signal('');
 
   private readonly version = signal(0);
   private readonly retry = new Subject<void>();
@@ -60,6 +62,11 @@ export class StudioStore implements OnDestroy {
 
   /** Something changed on the server: every open page loads again. */
   refresh(): void { this.version.update((value) => value + 1); }
+
+  startOrder(clientName = ''): void {
+    this.newOrderClient.set(clientName);
+    this.creating.set(true);
+  }
 
   clearMessages(): void {
     this.notice.set('');

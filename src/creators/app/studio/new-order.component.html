@@ -5,9 +5,7 @@
     <label class="flex flex-col gap-1.5 font-semibold">O que é?
       <input name="title" required maxlength="160" autocomplete="off" placeholder="Ref sheet da Luna" [(ngModel)]="title" class="h-11 lg:h-10 rounded-xl border border-gray-400 px-3.5 font-normal">
     </label>
-    <label class="flex flex-col gap-1.5 font-semibold">De quem?
-      <input name="clientName" required maxlength="120" autocomplete="off" placeholder="Nome ou apelido" [(ngModel)]="clientName" class="h-11 lg:h-10 rounded-xl border border-gray-400 px-3.5 font-normal">
-    </label>
+    <div><studio-client-picker [(name)]="clientName"></studio-client-picker></div>
     @if (artTypes().length) {
       <label class="flex flex-col gap-1.5 font-semibold">Tipo de arte
         <select name="artTypeId" [(ngModel)]="artTypeId" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">

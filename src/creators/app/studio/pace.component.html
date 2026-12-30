@@ -91,6 +91,19 @@
         </section>
       </div>
 
+      @if (pace.clients.top.length) {
+        <section class="rounded-2xl bg-white p-5">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-6"><h2 class="font-amaranth text-xl font-bold">Quem mais voltou</h2>
+            <a routerLink="/estudio/clientes" class="py-1 font-bold text-braPurple">Ver clientes</a></div>
+          <ol class="mt-2">
+            @for (client of pace.clients.top; track client.orderId) {
+              <li class="border-b border-[#ebe5ef] last:border-0"><a [routerLink]="['/estudio/clientes', client.orderId]" class="flex min-h-11 items-center justify-between gap-4 py-1.5 text-braDark no-underline hover:text-braPurple lg:min-h-10">
+                <strong class="min-w-0 break-words font-semibold">{{ client.name }}</strong><span class="shrink-0">{{ client.orders }} pedidos</span></a></li>
+            }
+          </ol>
+        </section>
+      }
+
       <section class="rounded-2xl bg-white p-5">
         <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <h2 class="font-amaranth text-xl font-bold">O que chega e o que sai</h2>
