@@ -1,38 +1,37 @@
 <div class="flex min-h-screen flex-col bg-[#f6f4f9] font-archivo text-braDark lg:flex-row">
-  <aside class="z-30 flex shrink-0 items-center justify-between gap-3 bg-[#3b1541] px-4 py-2.5 text-[#f3e6f5] lg:sticky lg:top-0 lg:h-screen lg:w-52 lg:flex-col lg:items-stretch lg:justify-start lg:overflow-y-auto lg:p-3">
-    <a routerLink="/" class="px-2 font-amaranth text-2xl font-bold text-white no-underline lg:mb-4 lg:mt-1">Creators</a>
+  <aside class="z-30 flex shrink-0 items-center gap-2 bg-[#3b1541] px-4 py-2 text-[#f3e6f5] transition-[width] duration-200 motion-reduce:transition-none lg:sticky lg:top-0 lg:h-screen lg:flex-col lg:items-stretch lg:p-3"
+    [class]="collapsed() ? 'lg:w-[4.25rem]' : 'lg:w-56'">
+    <div class="mr-auto flex items-center lg:mb-3 lg:mr-0 lg:min-h-9" [class]="collapsed() ? 'lg:justify-center' : 'lg:justify-between'">
+      <a routerLink="/" class="px-2 font-amaranth text-2xl font-bold text-white no-underline" [class]="collapsed() ? 'lg:hidden' : ''">Creators</a>
+      <button type="button" (click)="toggleBar()" [attr.aria-expanded]="!collapsed()" [attr.aria-label]="collapsed() ? 'Abrir menu' : 'Recolher menu'" [title]="collapsed() ? 'Abrir menu' : 'Recolher menu'"
+        class="hidden h-9 w-9 items-center justify-center rounded-xl hover:bg-white/15 lg:flex">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="'M4 5h16v14H4zM9.5 5v14' + (collapsed() ? 'M13.5 10l2 2-2 2' : 'M15.5 10l-2 2 2 2')"></path></svg>
+      </button>
+    </div>
 
     @if (store.gate() === 'open') {
-      <button type="button" (click)="searching.set(true)" aria-label="Buscar pedido ou cliente"
-        class="ml-auto flex min-h-11 lg:min-h-9 items-center gap-3 rounded-xl px-3 font-semibold hover:bg-white/20 lg:mb-4 lg:ml-0 lg:bg-white/10">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13M15.5 15.5 20 20"></path></svg><span class="hidden lg:inline">Buscar</span>
+      <button type="button" (click)="searching.set(true)" aria-label="Buscar pedido ou cliente" [title]="collapsed() ? 'Buscar' : ''"
+        class="flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 font-semibold hover:bg-white/20 lg:mb-2 lg:min-h-9 lg:bg-white/10" [class]="collapsed() ? 'lg:justify-center lg:px-0' : ''">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13M15.5 15.5 20 20"></path></svg><span class="hidden" [class]="collapsed() ? '' : 'lg:inline'">Buscar</span>
       </button>
-      <nav aria-label="Estúdio" class="hidden flex-col gap-1 lg:flex">
-        @for (item of menu; track item.path) {
-          <a [routerLink]="item.path" routerLinkActive="bg-braPurple !text-white" [routerLinkActiveOptions]="item.match"
-            ariaCurrentWhenActive="page"
-            class="flex min-h-11 lg:min-h-9 items-center gap-3 rounded-xl px-3 font-semibold text-[#f3e6f5] no-underline transition-colors hover:bg-white/10">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
-            {{ item.label }}
-          </a>
+      <nav aria-label="Estúdio" class="hidden min-h-0 flex-col overflow-y-auto lg:flex">
+        @for (group of groups; track $index) {
+          <ul class="flex flex-col gap-1 py-2.5" [class]="$first ? '' : 'border-t border-white/15'">
+            @for (item of group; track item.path) {
+              <li><a [routerLink]="item.path" routerLinkActive="bg-braPurple !text-white" [routerLinkActiveOptions]="item.match" ariaCurrentWhenActive="page" [title]="collapsed() ? item.label : ''" [attr.aria-label]="label(item)"
+                class="relative flex min-h-9 items-center gap-3 rounded-xl px-3 font-semibold text-[#f3e6f5] no-underline transition-colors hover:bg-white/10" [class]="collapsed() ? 'justify-center !px-0' : ''">
+                <svg class="shrink-0" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
+                @if (!collapsed()) { <span class="min-w-0 flex-1 truncate">{{ item.label }}</span> }
+                @if (item.path === '/estudio/pedidos' && openOrders()) {
+                  <span aria-hidden="true" class="rounded-full bg-white/20 px-2 text-sm tabular-nums" [class]="collapsed() ? 'absolute right-0 top-0 !bg-braYellow !px-1 !text-[11px] !leading-4 !text-braDark' : ''">{{ openOrders()! > 99 ? '99+' : openOrders() }}</span>
+                }
+              </a></li>
+            }
+          </ul>
         }
       </nav>
     }
-
-    <details class="group relative lg:mt-auto">
-      <summary class="flex min-h-11 lg:min-h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 font-semibold hover:bg-white/10 [&::-webkit-details-marker]:hidden">
-        <span class="max-w-[6.5rem] truncate lg:max-w-[9rem]">{{ user()?.name || 'Conta' }}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6"></path></svg>
-      </summary>
-      <div class="absolute right-0 top-full z-40 mt-2 flex w-56 flex-col rounded-2xl bg-[#3b1541] p-2 shadow-xl ring-1 ring-white/15 lg:static lg:mt-1 lg:w-auto lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0">
-        @if (store.gate() === 'open') {
-          @for (item of more; track item.path) { <a [routerLink]="item.path" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10 lg:hidden">{{ item.label }}</a> }
-        }
-        <a routerLink="/estudio/producao/dados" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10">Dados e privacidade</a>
-        <a href="https://brafurries.com.br/painel" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10">Ir para a BraFurries</a>
-        <button type="button" (click)="logout()" class="rounded-xl px-3 py-2.5 text-left hover:bg-white/10">Sair</button>
-      </div>
-    </details>
+    <studio-account-menu class="lg:mt-auto" [name]="user()?.name || ''" [collapsed]="collapsed()" [pages]="store.gate() === 'open' ? more : []" (left)="logout()"></studio-account-menu>
   </aside>
 
   <main class="min-w-0 flex-1 px-4 pb-28 pt-6 sm:px-8 lg:px-8 lg:pb-12 lg:pt-6">
