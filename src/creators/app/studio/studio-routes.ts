@@ -4,8 +4,12 @@ import { CreatorCommissionDetailsComponent } from '../../../app/modules/dashboar
 import { CreatorProductionComponent } from '../../../app/modules/dashboard/creators/creator-production.component';
 import { CreatorStudioComponent } from '../../../app/modules/dashboard/creators/creator-studio.component';
 import { CreatorStudioScreensModule } from '../../../app/modules/dashboard/creators/creator-studio.module';
+import { AtelierComponent } from './atelier.component';
 import { CalendarPageComponent } from './calendar-page.component';
+import { ClientComponent } from './client.component';
+import { ClientsComponent } from './clients.component';
 import { OrdersComponent } from './orders.component';
+import { ReferencesComponent } from './references.component';
 import { StudioShellComponent } from './studio-shell.component';
 import { StudioStore } from './studio-store.service';
 import { TodayComponent } from './today.component';
@@ -28,9 +32,12 @@ export const studioRoutes: Routes = [{
     { path: '', pathMatch: 'full', component: TodayComponent },
     { path: 'pedidos', component: OrdersComponent },
     { path: 'calendario', component: CalendarPageComponent },
+    { path: 'clientes', component: ClientsComponent },
+    { path: 'clientes/:orderId', component: ClientComponent },
+    { path: 'referencias', component: ReferencesComponent },
     { path: 'pedido/:id', pathMatch: 'full', canActivate: [openOrderBeside], children: [] },
     { path: 'pedido/:id/ficha', component: CreatorCommissionDetailsComponent },
-    { path: 'producao', component: CreatorProductionComponent, data: { section: 'home' } },
+    { path: 'producao', component: AtelierComponent },
     { path: 'producao/artes', component: CreatorProductionComponent, data: { section: 'arts' } },
     { path: 'producao/processos', component: CreatorProductionComponent, data: { section: 'processes' } },
     { path: 'producao/dados', component: CreatorStudioComponent, data: { privacyOnly: true } },

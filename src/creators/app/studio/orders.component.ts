@@ -10,6 +10,7 @@ import {
 import { CreatorStageBoardComponent } from '../../../app/modules/dashboard/creators/creator-stage-board.component';
 import { CreatorStudioScreensModule } from '../../../app/modules/dashboard/creators/creator-studio.module';
 import { STATUS_LABELS, civilDate, dueLabel, localToday, progressOf, stageLabel } from './order-progress';
+import { PagerComponent } from './pager.component';
 import { StrokeComponent } from './stroke.component';
 import { StudioHeaderComponent } from './studio-header.component';
 import { StudioStore } from './studio-store.service';
@@ -29,7 +30,7 @@ const PAGE_SIZE = 25;
 @Component({
   selector: 'studio-orders',
   standalone: true,
-  imports: [CdkDrag, CdkDropList, CdkDropListGroup, FormsModule, CreatorStudioScreensModule, StrokeComponent, StudioHeaderComponent],
+  imports: [CdkDrag, CdkDropList, CdkDropListGroup, FormsModule, CreatorStudioScreensModule, PagerComponent, StrokeComponent, StudioHeaderComponent],
   templateUrl: './orders.component.html'
 })
 export class OrdersComponent {

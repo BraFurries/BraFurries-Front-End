@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
@@ -6,6 +6,7 @@ import { UserService } from '../../../app/core/services/user.service';
 import { ToolSiteSessionService } from '../../../app/core/tool-site/tool-site-session.service';
 import { NewOrderComponent } from './new-order.component';
 import { OrderPanelComponent } from './order-panel.component';
+import { SearchComponent } from './search.component';
 import { StudioStore } from './studio-store.service';
 
 /** The open order lives in the query string and must not unmark the menu. */
@@ -16,7 +17,7 @@ const matching = (paths: 'exact' | 'subset'): IsActiveMatchOptions =>
 @Component({
   selector: 'studio-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NewOrderComponent, OrderPanelComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NewOrderComponent, OrderPanelComponent, SearchComponent],
   templateUrl: './studio-shell.component.html'
 })
 export class StudioShellComponent {
@@ -31,8 +32,14 @@ export class StudioShellComponent {
       icon: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8' },
     { label: 'Pedidos', path: '/estudio/pedidos', match: matching('subset'), icon: 'M4 4h5v16H4zM10.5 4h5v10h-5zM17 4h3v13h-3z' },
     { label: 'Calendário', path: '/estudio/calendario', match: matching('subset'), icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
+    { label: 'Clientes', path: '/estudio/clientes', match: matching('subset'), icon: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.3a6.5 6.5 0 0 1 3.5 5.7' },
+    { label: 'Referências', path: '/estudio/referencias', match: matching('subset'), icon: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01' },
     { label: 'Meu ateliê', path: '/estudio/producao', match: matching('subset'), icon: 'm4 20 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3' }
   ];
+
+  /** The phone bar has room for the daily pages; the atelier goes with the account. */
+  readonly bar = this.menu.slice(0, -1);
+  readonly searching = signal(false);
 
   readonly user = toSignal(this.users.user$, { initialValue: null });
   readonly openOrderId = toSignal(this.route.queryParamMap.pipe(map((params) => {

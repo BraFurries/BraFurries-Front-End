@@ -4,13 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import {
-  CreatorCommission, CreatorCommissionStatus, CreatorCommissionStep, CreatorReference, CreatorStudioService
+  CreatorClient, CreatorCommission, CreatorCommissionStatus, CreatorCommissionStep, CreatorReference, CreatorStudioService
 } from '../../../app/core/services/creator-studio.service';
 import { STATUS_LABELS, civilDate, currentStep, dueLabel, nextAction, progressOf, sorted } from './order-progress';
 import { StrokeComponent } from './stroke.component';
 import { StudioStore } from './studio-store.service';
 
-interface OrderDetails { order: CreatorCommission; steps: CreatorCommissionStep[]; references: CreatorReference[]; }
+interface OrderDetails { order: CreatorCommission; steps: CreatorCommissionStep[]; references: CreatorReference[]; client: CreatorClient | null; }
 
 /** An order beside the page the artist was on. The full record stays one link away. */
 @Component({
@@ -54,7 +54,9 @@ export class OrderPanelComponent implements OnDestroy {
         this.failed.set(false);
         if (!source) return of(null);
         return forkJoin({
-          order: this.studio.findCommission(id), steps: this.studio.commissionSteps(id), references: this.studio.references(id)
+          order: this.studio.findCommission(id), steps: this.studio.commissionSteps(id), references: this.studio.references(id),
+          // The order still opens if only this part fails.
+          client: this.studio.client(id).pipe(map((result) => result.client), catchError(() => of(null)))
         }).pipe(
           map((details) => ({ ...details, steps: sorted(details.steps) })),
           catchError(() => { this.details.set(null); this.failed.set(true); return of(null); })
