@@ -10,6 +10,7 @@ import { TOOL_SITE } from '../../app/core/tool-site/tool-site';
 import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-session.service';
 import { CREATOR_STUDIO_BASE } from '../../app/modules/dashboard/creators/creator-studio-base';
 import { creatorsRoutes } from './creators-routes';
+import { DemoOrderComponent } from './pages/demo-order.component';
 import { CreatorsLandingComponent } from './pages/landing.component';
 import { CreatorsLoginComponent } from './pages/login.component';
 
@@ -113,5 +114,20 @@ describe('Creators site', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Em piloto, por convite');
     expect(fixture.nativeElement.textContent).toContain('Entrar no estúdio');
+  });
+
+  it('front page example goes through the steps, delivers and starts the next one', () => {
+    TestBed.configureTestingModule({ imports: [DemoOrderComponent] });
+    const fixture = TestBed.createComponent(DemoOrderComponent);
+    const text = () => { fixture.detectChanges(); return fixture.nativeElement.textContent as string; };
+    const button = () => fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    expect(text()).toContain('Concluir Cores');
+    button().click(); text();
+    button().click();
+    expect(text()).toContain('Marcar como entregue');
+    button().click();
+    expect(text()).toContain('Ver o próximo da fila');
+    button().click();
+    expect(text()).toContain('Badge para convenção');
   });
 });
