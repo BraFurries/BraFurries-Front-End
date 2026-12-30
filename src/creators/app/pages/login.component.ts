@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { safeReturnPath } from '../../../app/core/auth/session-handoff';
-import { StrokeComponent } from '../studio/stroke.component';
 import { UserService } from '../../../app/core/services/user.service';
 import { ToolSiteSessionService } from '../../../app/core/tool-site/tool-site-session.service';
 
@@ -14,42 +13,34 @@ const MESSAGES: Record<string, string> = {
 @Component({
   selector: 'creators-login',
   standalone: true,
-  imports: [StrokeComponent],
   host: { '(window:pageshow)': 'returned($event)' },
   template: `
-    <div class="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
-      <div class="hidden flex-col justify-center bg-[#3b1541] px-12 pb-16 text-white lg:flex xl:px-20">
-        <p class="max-w-md font-amaranth text-5xl font-bold leading-[1.1]">{{ returning ? 'Sua mesa está do jeito que você deixou' : 'Cada encomenda no seu lugar' }}</p>
-        <div aria-hidden="true" class="mt-10 flex max-w-md flex-col gap-3">
-          @for (order of desk; track order.title) {
-            <div class="rounded-2xl bg-white p-4 text-braDark" [class]="$index ? 'ml-10' : 'mr-10'">
-              <p class="flex justify-between gap-4"><strong class="font-amaranth text-lg">{{ order.title }}</strong><span class="font-semibold text-[#6b2574]">{{ order.stage }}</span></p>
-              <studio-stroke class="mt-2" [value]="order.done"></studio-stroke>
-            </div>
+    <div class="grid min-h-[calc(100vh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <section class="flex items-center px-6 py-12 lg:justify-end lg:pr-20">
+        <div class="mx-auto w-full max-w-sm lg:mx-0">
+          <h1 class="font-archivo text-3xl font-semibold leading-tight tracking-[-0.02em]">Entrar no estúdio</h1>
+          <p class="mt-2 text-[#5f5768]">{{ returning ? 'Depois de entrar, você volta para a página que abriu.' : 'Use a conta que você já tem na BraFurries.' }}</p>
+          @if (errorMessage) {
+            <p class="mt-6 rounded-lg border border-[#e9b4b4] bg-[#fdf3f3] px-4 py-3 text-[#8f1d1d]" role="alert">{{ errorMessage }}</p>
           }
+          <button type="button" (click)="brafurries()" [disabled]="!!busy"
+            class="mt-8 h-12 w-full rounded-lg bg-braPurple px-5 font-semibold text-white transition-colors hover:bg-[#6b2574] disabled:opacity-60">
+            {{ busy === 'brafurries' ? 'Abrindo a BraFurries…' : 'Continuar com a BraFurries' }}
+          </button>
+          <button type="button" (click)="discord()" [disabled]="!!busy"
+            class="mt-3 flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-[#cfc5d6] bg-white px-5 font-semibold transition-colors hover:border-[#5865f2] hover:bg-[#f5f6ff] disabled:opacity-60">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="#5865f2" aria-hidden="true"><path d="M19.6 5.2A17 17 0 0 0 15.4 4l-.5 1a15.5 15.5 0 0 0-5.800 0l-.5-1a17 17 0 0 0-4.200 1.200C1.700 9.100 1 12.900 1.300 16.700a17 17 0 0 0 5.200 2.600l1.100-1.800-1.700-.8.4-.3a12 12 0 0 0 11.400 0l.4.3-1.700.8 1.100 1.800a17 17 0 0 0 5.200-2.600c.4-4.400-.7-8.200-3.100-11.500M8.700 14.400c-1 0-1.900-.9-1.900-2.100s.8-2.100 1.900-2.100 1.900 1 1.900 2.100-.8 2.100-1.900 2.100m6.600 0c-1 0-1.900-.9-1.900-2.100s.8-2.100 1.900-2.100 1.900 1 1.900 2.100-.8 2.100-1.900 2.100"></path></svg>
+            {{ busy === 'discord' ? 'Abrindo o Discord…' : 'Continuar com o Discord' }}
+          </button>
+          <p class="mt-8 border-t border-[#e3dde7] pt-6 text-sm leading-relaxed text-[#5f5768]">O estúdio está em piloto, por convite. Sem convite, você consegue entrar, mas o estúdio fica fechado.</p>
+          <p class="mt-3 text-sm leading-relaxed text-[#5f5768]">Ao continuar, você concorda com os
+            <a href="https://brafurries.com.br/tos" class="text-braPurple underline">Termos de Uso</a> e a
+            <a href="https://brafurries.com.br/privacidade" class="text-braPurple underline">Política de Privacidade</a>.</p>
         </div>
-      </div>
-      <section class="mx-auto flex w-full max-w-md flex-col px-6 py-14 lg:justify-center lg:py-10">
-        <h1 class="font-amaranth text-4xl font-bold">Entrar no estúdio</h1>
-        <p class="mt-3 text-lg text-gray-700">{{ returning ? 'Entre para continuar de onde parou.' : 'Use a mesma conta da BraFurries.' }}</p>
-        @if (errorMessage) {
-          <p class="mt-6 rounded-2xl bg-[#fde4e4] px-4 py-3 font-semibold text-[#8f1d1d]" role="alert">{{ errorMessage }}</p>
-        }
-        <button type="button" (click)="brafurries()" [disabled]="!!busy"
-          class="mt-8 min-h-14 rounded-2xl bg-braPurple px-6 text-lg font-bold text-white transition hover:bg-[#6b2574] disabled:opacity-60">
-          {{ busy === 'brafurries' ? 'Abrindo a BraFurries…' : 'Usar minha conta BraFurries' }}
-        </button>
-        <p class="mt-2 text-gray-600">Se você já entrou por lá, não precisa entrar de novo.</p>
-        <button type="button" (click)="discord()" [disabled]="!!busy"
-          class="mt-6 flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-discord px-6 text-lg font-bold text-white transition hover:brightness-110 disabled:opacity-60">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.2A17 17 0 0 0 15.4 4l-.5 1a15.5 15.5 0 0 0-5.800 0l-.5-1a17 17 0 0 0-4.200 1.200C1.700 9.100 1 12.900 1.300 16.700a17 17 0 0 0 5.200 2.600l1.100-1.800-1.700-.8.4-.3a12 12 0 0 0 11.400 0l.4.3-1.700.8 1.100 1.800a17 17 0 0 0 5.200-2.600c.4-4.400-.7-8.200-3.100-11.500M8.700 14.400c-1 0-1.900-.9-1.900-2.100s.8-2.100 1.900-2.100 1.900 1 1.900 2.100-.8 2.100-1.900 2.100m6.600 0c-1 0-1.900-.9-1.900-2.100s.8-2.100 1.900-2.100 1.900 1 1.900 2.100-.8 2.100-1.900 2.100"></path></svg>
-          {{ busy === 'discord' ? 'Abrindo o Discord…' : 'Entrar com Discord' }}
-        </button>
-        <p class="mt-8 rounded-2xl bg-white px-4 py-3 text-gray-700">O estúdio está em piloto, por convite. Se sua conta ainda não foi convidada, ele avisa depois que você entrar.</p>
-        <p class="mt-5 text-sm text-gray-600">Ao entrar, você concorda com os
-          <a href="https://brafurries.com.br/tos" class="font-bold text-braPurple">Termos de Uso</a> e a
-          <a href="https://brafurries.com.br/privacidade" class="font-bold text-braPurple">Política de Privacidade</a>.</p>
       </section>
+      <div aria-hidden="true" class="relative hidden overflow-hidden border-l border-[#e3dde7] bg-[#f6f4f9] lg:block">
+        <img src="assets/creators/hoje.webp" width="2200" height="1083" alt="" class="absolute left-16 top-1/2 h-auto w-[70rem] max-w-none -translate-y-1/2 rounded-xl border border-[#cfc5d6] shadow-[0_18px_50px_-12px_rgba(59,21,65,.28)]">
+      </div>
     </div>
   `
 })
@@ -58,8 +49,6 @@ export class CreatorsLoginComponent implements OnInit {
   busy: 'brafurries' | 'discord' | null = null;
   /** Came from a page inside the studio. */
   returning = false;
-  // Illustration only: invented orders.
-  readonly desk = [{ title: 'Ref sheet do Pingo', stage: 'Cores', done: 0.5 }, { title: 'Badge para convenção', stage: 'Lineart', done: 0.33 }];
   private returnUrl = HOME;
 
   constructor(

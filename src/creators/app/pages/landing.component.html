@@ -1,64 +1,44 @@
-<section class="overflow-hidden bg-[#3b1541] text-white">
-  <div class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-12 lg:grid-cols-[1.1fr_.9fr] lg:gap-16 lg:pb-28 lg:pt-20">
-    <div>
-      <h1 class="font-amaranth text-[2.75rem] font-bold leading-[1.06] sm:text-6xl">Suas encomendas em ordem, para você só desenhar</h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed text-[#eadcec]">O Creators guarda o que cada cliente pediu, em que etapa está e o que vem depois.</p>
-      <div class="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <a routerLink="/estudio" class="inline-flex min-h-14 items-center rounded-2xl bg-braYellow px-7 text-lg font-bold text-braDark no-underline transition hover:bg-white">
-          {{ (users.user$ | async) ? 'Abrir meu estúdio' : 'Entrar no estúdio' }}
-        </a>
-        <p class="text-[#eadcec]">Em piloto, por convite</p>
+<section class="overflow-hidden border-b border-[#e3dde7] bg-[#f6f4f9]">
+  <div class="mx-auto max-w-7xl px-6 pt-14 lg:pt-20">
+    <div class="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[1.25fr_1fr]">
+      <h1 class="text-balance font-archivo text-4xl font-semibold leading-[1.1] tracking-[-0.025em] sm:text-5xl lg:text-[3.5rem]">Organize suas encomendas de arte do pedido à entrega</h1>
+      <div>
+        <p class="max-w-md text-lg leading-relaxed text-[#5f5768]">Pedidos, etapas, prazos e clientes em um só lugar, feito para quem trabalha por encomenda.</p>
+        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <a routerLink="/estudio" class="inline-flex h-12 items-center rounded-lg bg-braPurple px-6 font-semibold text-white no-underline transition-colors hover:bg-[#6b2574]">{{ (users.user$ | async) ? 'Abrir meu estúdio' : 'Entrar no estúdio' }}</a>
+          <p class="text-[#5f5768]">Em piloto, por convite</p>
+        </div>
       </div>
     </div>
-    <div>
-      <creators-demo-order></creators-demo-order>
-      <p class="mt-4 text-center text-[#eadcec]">Pode clicar, é só um exemplo.</p>
-    </div>
+    <picture class="mt-12 block overflow-hidden rounded-t-xl border border-b-0 border-[#cfc5d6] shadow-[0_18px_50px_-12px_rgba(59,21,65,.28)] lg:mt-16">
+      <source media="(max-width: 700px)" srcset="assets/creators/hoje-celular.webp" width="780" height="1240">
+      <img src="assets/creators/hoje.webp" width="2200" height="1083" fetchpriority="high" class="block h-auto w-full"
+        alt="Página Hoje do estúdio: pedidos em produção com o progresso de cada um, o próximo da fila e as entregas chegando">
+    </picture>
   </div>
 </section>
 
-<section class="mx-auto max-w-6xl px-6 py-16 lg:py-24" aria-labelledby="o-que-faz">
-  <h2 id="o-que-faz" class="max-w-2xl font-amaranth text-4xl font-bold leading-tight sm:text-5xl">Menos planilha, menos conversa perdida</h2>
-  <div class="mt-10 grid gap-5 lg:grid-cols-5">
-    <article class="flex flex-col gap-6 rounded-3xl bg-white p-6 sm:p-8 lg:col-span-3">
-      <div><h3 class="font-amaranth text-2xl font-bold">Sua semana à vista</h3><p class="mt-1.5 text-gray-700">Arraste cada etapa para o dia em que quer trabalhar nela. As entregas combinadas já aparecem lá.</p></div>
-      <div aria-hidden="true" class="mt-auto grid grid-cols-3 gap-1.5 sm:grid-cols-5">
-        @for (day of week; track day.day) {
-          <div class="min-h-24 rounded-xl bg-[#f6f4f9] p-2" [class]="$index === 1 || $index === 3 ? 'hidden sm:block' : ''"><p class="mb-1.5 text-sm font-semibold text-gray-600">{{ day.day }}</p>
-            @for (item of day.items; track item.text) { <p class="mb-1 rounded-lg px-2 py-1 text-sm font-semibold leading-tight" [class]="item.color">{{ item.text }}</p> }</div>
-        }
+<section class="mx-auto max-w-7xl px-6" aria-label="O que o estúdio faz">
+  @for (screen of screens; track screen.image) {
+    <article class="grid items-start gap-x-16 gap-y-7 border-b border-[#e3dde7] py-14 lg:grid-cols-[1fr_2fr] lg:py-20">
+      <div>
+        <h2 class="text-balance font-archivo text-2xl font-semibold leading-tight tracking-[-0.015em] lg:text-[1.75rem]">{{ screen.title }}</h2>
+        <p class="mt-3 max-w-md leading-relaxed text-[#5f5768]">{{ screen.text }}</p>
+      </div>
+      <div class="overflow-hidden rounded-xl border border-[#d9d1df]">
+        <img [src]="'assets/creators/' + screen.image + '.webp'" width="1600" [attr.height]="screen.height" [alt]="screen.alt" loading="lazy" class="block h-auto w-full max-sm:w-[170%] max-sm:max-w-none">
       </div>
     </article>
-
-    <article class="flex flex-col gap-6 rounded-3xl bg-[#fff1c9] p-6 sm:p-8 lg:col-span-2">
-      <div><h3 class="font-amaranth text-2xl font-bold">Quem volta é reconhecido</h3><p class="mt-1.5 text-[#4d3a08]">Anote o que vale lembrar de cada cliente. A anotação aparece no próximo pedido dele.</p></div>
-      <div aria-hidden="true" class="mt-auto rounded-2xl bg-white p-4"><p class="font-amaranth text-xl font-bold">Duda</p><p class="text-gray-600">5 pedidos desde março</p><p class="mt-3 rounded-xl bg-[#fff1c9] px-3 py-2 text-[#5c4300]">Prefere tons frios. Responde melhor à noite.</p></div>
-    </article>
-
-    <article class="flex flex-col gap-6 rounded-3xl bg-white p-6 sm:p-8 lg:col-span-2">
-      <div><h3 class="font-amaranth text-2xl font-bold">Prazos com base no que você já fez</h3><p class="mt-1.5 text-gray-700">Veja quanto tempo cada tipo de arte costuma levar e quais saem mais.</p></div>
-      <div aria-hidden="true" class="mt-auto flex flex-col gap-3">
-        @for (row of pace; track row.name) {
-          <div><p class="flex justify-between"><span class="font-semibold">{{ row.name }}</span><span>{{ row.days }}</span></p><div class="mt-1 h-2.5 rounded-r bg-braPurple" [style.width.%]="row.width"></div></div>
-        }
-      </div>
-    </article>
-
-    <article class="flex flex-col gap-6 rounded-3xl bg-white p-6 sm:p-8 lg:col-span-3">
-      <div><h3 class="font-amaranth text-2xl font-bold">Etapas do seu jeito</h3><p class="mt-1.5 text-gray-700">Monte um processo para cada tipo de arte, ou comece com um modelo pronto. Mudar uma encomenda não mexe nas outras.</p></div>
-      <div aria-hidden="true" class="mt-auto flex flex-col gap-3">
-        @for (process of [{ name: 'Ref sheet', steps: ['Rascunho', 'Lineart', 'Cores', 'Finalização'] }, { name: 'Ícone', steps: ['Rascunho', 'Pintura'] }]; track process.name) {
-          <div class="rounded-2xl bg-[#f6f4f9] p-4"><p class="font-semibold">{{ process.name }}</p>
-            <p class="mt-2 flex flex-wrap gap-1.5">@for (step of process.steps; track step) { <span class="rounded-lg bg-[#f3e2f6] px-2.5 py-1 font-medium text-[#4a1851]">{{ step }}</span> }</p></div>
-        }
-      </div>
-    </article>
-  </div>
+  }
 </section>
 
-<section class="mx-auto max-w-6xl px-6 pb-20">
-  <div class="grid gap-10 rounded-3xl bg-[#3b1541] px-7 py-10 text-white sm:px-10 md:grid-cols-2 md:gap-14">
-    <div><h2 class="font-amaranth text-3xl font-bold">Seus pedidos são seus</h2><p class="mt-3 text-lg text-[#eadcec]">Nem os outros artistas nem os clientes veem sua fila e suas anotações. Você pode baixar tudo quando quiser.</p></div>
-    <div><h2 class="font-amaranth text-3xl font-bold">Ainda não recebeu um convite?</h2><p class="mt-3 text-lg text-[#eadcec]">Estamos testando com poucos artistas para acertar o básico antes de abrir. Os convites saem pela equipe da BraFurries.</p></div>
-  </div>
+<section class="mx-auto grid max-w-7xl gap-x-16 gap-y-8 px-6 py-14 lg:grid-cols-[1fr_2fr] lg:py-20" aria-labelledby="perguntas">
+  <h2 id="perguntas" class="font-archivo text-2xl font-semibold leading-tight tracking-[-0.015em] lg:text-[1.75rem]">Perguntas comuns</h2>
+  <dl>
+    @for (item of questions; track item.question) {
+      <div class="grid gap-x-8 gap-y-1 border-b border-[#e3dde7] py-5 first:pt-0 last:border-0 sm:grid-cols-[1fr_1.6fr]">
+        <dt class="font-semibold">{{ item.question }}</dt><dd class="leading-relaxed text-[#5f5768]">{{ item.answer }}</dd>
+      </div>
+    }
+  </dl>
 </section>

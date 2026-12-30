@@ -10,7 +10,6 @@ import { TOOL_SITE } from '../../app/core/tool-site/tool-site';
 import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-session.service';
 import { CREATOR_STUDIO_BASE } from '../../app/modules/dashboard/creators/creator-studio-base';
 import { creatorsRoutes } from './creators-routes';
-import { DemoOrderComponent } from './pages/demo-order.component';
 import { CreatorsLandingComponent } from './pages/landing.component';
 import { CreatorsLoginComponent } from './pages/login.component';
 
@@ -116,18 +115,25 @@ describe('Creators site', () => {
     expect(fixture.nativeElement.textContent).toContain('Entrar no estúdio');
   });
 
-  it('front page example goes through the steps, delivers and starts the next one', () => {
-    TestBed.configureTestingModule({ imports: [DemoOrderComponent] });
-    const fixture = TestBed.createComponent(DemoOrderComponent);
-    const text = () => { fixture.detectChanges(); return fixture.nativeElement.textContent as string; };
-    const button = () => fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-    expect(text()).toContain('Concluir Cores');
-    button().click(); text();
-    button().click();
-    expect(text()).toContain('Marcar como entregue');
-    button().click();
-    expect(text()).toContain('Ver o próximo da fila');
-    button().click();
-    expect(text()).toContain('Badge para convenção');
+  it('login unlocks the buttons when the visitor comes back with the browser', () => {
+    TestBed.configureTestingModule({
+      imports: [CreatorsLoginComponent],
+      providers: [
+        provideRouter([]),
+        { provide: UserService, useValue: { getAccessToken: () => null } },
+        { provide: ToolSiteSessionService, useValue: { start: () => Promise.resolve() } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ returnUrl: '/estudio/ritmo' }) } } }
+      ]
+    });
+    const fixture = TestBed.createComponent(CreatorsLoginComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('você volta para a página que abriu');
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBeTrue();
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    fixture.detectChanges();
+    expect(button.disabled).toBeFalse();
   });
 });
