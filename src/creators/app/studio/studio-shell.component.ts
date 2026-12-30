@@ -34,11 +34,13 @@ export class StudioShellComponent {
     { label: 'Calendário', path: '/estudio/calendario', match: matching('subset'), icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
     { label: 'Clientes', path: '/estudio/clientes', match: matching('subset'), icon: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.3a6.5 6.5 0 0 1 3.5 5.7' },
     { label: 'Referências', path: '/estudio/referencias', match: matching('subset'), icon: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15.5 9h.01' },
+    { label: 'Meu ritmo', path: '/estudio/ritmo', match: matching('subset'), icon: 'M4 20V11M10 20V5M16 20v-7M21 20H3' },
     { label: 'Meu ateliê', path: '/estudio/producao', match: matching('subset'), icon: 'm4 20 1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3' }
   ];
 
-  /** The phone bar has room for the daily pages; the atelier goes with the account. */
-  readonly bar = this.menu.slice(0, -1);
+  /** The phone bar has room for the daily pages; the others go with the account. */
+  readonly bar = this.menu.slice(0, 5);
+  readonly more = this.menu.slice(5);
   readonly searching = signal(false);
 
   readonly user = toSignal(this.users.user$, { initialValue: null });

@@ -25,7 +25,9 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6"></path></svg>
       </summary>
       <div class="absolute right-0 top-full z-40 mt-2 flex w-56 flex-col rounded-2xl bg-[#3b1541] p-2 shadow-xl ring-1 ring-white/15 lg:static lg:mt-1 lg:w-auto lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0">
-        @if (store.gate() === 'open') { <a routerLink="/estudio/producao" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10 lg:hidden">Meu ateliê</a> }
+        @if (store.gate() === 'open') {
+          @for (item of more; track item.path) { <a [routerLink]="item.path" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10 lg:hidden">{{ item.label }}</a> }
+        }
         <a routerLink="/estudio/producao/dados" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10">Dados e privacidade</a>
         <a href="https://brafurries.com.br/painel" class="rounded-xl px-3 py-2.5 text-[#f3e6f5] no-underline hover:bg-white/10">Ir para a BraFurries</a>
         <button type="button" (click)="logout()" class="rounded-xl px-3 py-2.5 text-left hover:bg-white/10">Sair</button>

@@ -63,7 +63,7 @@ describe('Creators studio', () => {
     registerLocaleData(localePt);
     api = jasmine.createSpyObj<CreatorStudioService>('CreatorStudioService', ['myAccess', 'commissions', 'calendar', 'unplannedCalendar',
       'retention', 'artTypes', 'workflows', 'stageDefinitions', 'commissionSteps', 'moveCommissionToStep', 'updateCommissionStep',
-      'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search']);
+      'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search', 'pace']);
     api.myAccess.and.returnValue(of({ allowed: true, tier: 'PRO', status: 'ACTIVE' } as any));
     api.commissions.and.callFake((status) => of(page(status === 'IN_PROGRESS' ? [order(1), order(2)] : [])));
     api.calendar.and.returnValue(of({ items: [], hasMore: false } as any));
@@ -291,4 +291,31 @@ describe('Creators studio', () => {
     expect(TestBed.inject(Router).url).toBe('/estudio/referencias?pedido=2');
     expect(harness.routeNativeElement!.querySelector('dialog')).toBeNull();
   }));
+
+  it('counts from the request until there is working time to show', async () => {
+    const type = (sinceStart: { days: number | null; deliveries: number }) => ({
+      artTypeId: 1, name: 'Badge', deliveries: 3, sinceRequest: { days: 12, deliveries: 3 }, sinceStart });
+    const months = [{ month: '2026-12', deliveries: 1 }, { month: '2027-01', deliveries: 2 }];
+    api.pace.and.returnValue(of({ types: [type({ days: null, deliveries: 0 })], months }));
+    await open('/estudio/ritmo');
+    expect(text()).toContain('12 dias em 3 entregas');
+    button('Do começo à entrega')!.click();
+    harness.detectChanges();
+    expect(text()).toContain('passou a ser guardado agora');
+    expect(text()).not.toContain('12 dias');
+
+    await TestBed.inject(Router).navigateByUrl('/estudio');
+    api.pace.and.returnValue(of({ types: [type({ days: 1, deliveries: 1 })], months }));
+    await TestBed.inject(Router).navigateByUrl('/estudio/ritmo');
+    harness.detectChanges();
+    expect(text()).toContain('1 dia em 1 entrega');
+    expect(text()).toContain('dez');
+  });
+
+  it('has no numbers to show before the first delivery', async () => {
+    api.pace.and.returnValue(of({ types: [], months: [{ month: '2027-01', deliveries: 0 }] }));
+    await open('/estudio/ritmo');
+    expect(text()).toContain('depois da primeira entrega');
+    expect(harness.routeNativeElement!.querySelector('studio-pace ol')).toBeNull();
+  });
 });

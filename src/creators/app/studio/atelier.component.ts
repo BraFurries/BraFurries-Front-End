@@ -2,7 +2,8 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
-import { CreatorArtType, CreatorStudioService, CreatorWorkflow } from '../../../app/core/services/creator-studio.service';
+import { CreatorArtType, CreatorPace, CreatorStudioService, CreatorWorkflow } from '../../../app/core/services/creator-studio.service';
+import { daysLabel } from './order-progress';
 import { StudioHeaderComponent } from './studio-header.component';
 import { StudioStore } from './studio-store.service';
 
@@ -29,7 +30,7 @@ import { StudioStore } from './studio-store.service';
             @for (type of data()!.types; track type.id) {
               <li class="flex min-h-14 flex-wrap items-center justify-between gap-x-4 border-b border-[#ebe5ef] py-2.5 last:border-0">
                 <strong class="min-w-0 break-words font-semibold">{{ type.name }}</strong>
-                <span class="text-gray-600">{{ processName(type) }}</span>
+                <span class="text-gray-600">{{ processName(type) }}@if (usual(type.id); as days) {. Costuma levar {{ days }}}</span>
               </li>
             } @empty {
               <li class="py-4"><p class="mb-3">Ícones, ref sheets, stickers: anote o que você faz para escolher em cada pedido.</p>
@@ -67,17 +68,24 @@ import { StudioStore } from './studio-store.service';
 export class AtelierComponent {
   readonly store = inject(StudioStore);
   private readonly studio = inject(CreatorStudioService);
-  readonly data = signal<{ types: CreatorArtType[]; workflows: CreatorWorkflow[] } | null>(null);
+  readonly data = signal<{ types: CreatorArtType[]; workflows: CreatorWorkflow[]; pace: CreatorPace | null } | null>(null);
   readonly failed = signal(false);
 
   constructor() {
     toObservable(this.store.source).pipe(
       switchMap((source) => {
         this.failed.set(false);
-        return source ? forkJoin({ types: this.studio.artTypes(), workflows: this.studio.workflows() })
+        return source ? forkJoin({ types: this.studio.artTypes(), workflows: this.studio.workflows(),
+          pace: this.studio.pace().pipe(catchError(() => of(null))) })
           .pipe(catchError(() => { this.failed.set(true); return of(null); })) : of(null);
       }), takeUntilDestroyed()
     ).subscribe((data) => this.data.set(data));
+  }
+
+  /** Only the time actually spent working; nothing until there is some to show. */
+  usual(typeId: number): string | null {
+    const pace = this.data()?.pace?.types.find((item) => item.artTypeId === typeId)?.sinceStart;
+    return pace && pace.days !== null ? daysLabel(pace.days) : null;
   }
 
   processName(type: CreatorArtType): string {

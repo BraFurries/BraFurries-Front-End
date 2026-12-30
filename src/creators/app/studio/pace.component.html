@@ -1,0 +1,55 @@
+<studio-header title="Meu ritmo"></studio-header>
+@if (failed()) {
+  <section role="alert" class="rounded-2xl bg-white p-7">
+    <h2 class="font-amaranth text-xl font-bold">Não conseguimos carregar o seu ritmo</h2>
+    <button type="button" (click)="store.refresh()" class="mt-4 min-h-11 rounded-2xl bg-braPurple px-6 font-bold text-white lg:min-h-10">Tentar de novo</button>
+  </section>
+} @else if (data()) {
+  @if (!delivered()) {
+    <section class="rounded-2xl bg-white p-8">
+      <h2 class="font-amaranth text-xl font-bold">Seu ritmo aparece depois da primeira entrega</h2>
+      <p class="mt-2">Marque um pedido como entregue e esta página mostra quanto tempo cada tipo de arte costuma levar.</p>
+    </section>
+  } @else {
+    <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <section class="rounded-2xl bg-white p-5">
+        <h2 class="font-amaranth text-xl font-bold">Quanto tempo cada arte leva</h2>
+        <div role="group" aria-label="Contar o tempo" class="my-4 flex flex-wrap gap-2">
+          @for (option of options; track option.id) {
+            <button type="button" (click)="show(option.id)" [attr.aria-pressed]="from() === option.id"
+              class="min-h-11 rounded-xl px-3.5 font-semibold transition-colors lg:min-h-9"
+              [class]="from() === option.id ? 'bg-[#3b1541] text-white' : 'bg-[#ece7f1] hover:bg-[#d9cfe1]'">{{ option.label }}</button>
+          }
+        </div>
+        @if (rows().length) {
+          <ul class="flex flex-col gap-4">
+            @for (row of rows(); track row.id) {
+              <li>
+                <p class="flex flex-wrap justify-between gap-x-4"><strong class="min-w-0 break-words font-semibold">{{ row.name }}</strong>
+                  <span><strong class="font-semibold">{{ daysLabel(row.days) }}</strong>&ngsp;<span class="text-gray-600">em {{ row.deliveries === 1 ? '1 entrega' : row.deliveries + ' entregas' }}</span></span></p>
+                <div aria-hidden="true" class="mt-1.5 h-3 rounded-full bg-[#ece7f1]"><div class="h-3 rounded-full bg-braPurple transition-[width] duration-500 motion-reduce:transition-none" [style.width.%]="row.width"></div></div>
+              </li>
+            }
+          </ul>
+          <p class="mt-5 text-gray-600">Metade das entregas levou até esse tempo. Conta os pedidos entregues no último ano.</p>
+        } @else {
+          <p>{{ from() === 'sinceStart' ? 'O dia em que você começa cada pedido passou a ser guardado agora. Os próximos entregues aparecem aqui.' : 'Confira a data dos pedidos: elas estão depois da entrega.' }}</p>
+        }
+      </section>
+      <section class="rounded-2xl bg-white p-5">
+        <h2 class="font-amaranth text-xl font-bold">Entregas por mês</h2>
+        <ol class="mt-4 flex h-52 items-stretch gap-2.5">
+          @for (month of months(); track month.month) {
+            <li class="flex min-w-0 flex-1 flex-col items-center justify-end gap-1">
+              <div class="flex min-h-0 w-full flex-1 flex-col items-center justify-end gap-1">
+                <strong class="font-semibold leading-none">{{ month.deliveries }}</strong>
+                <div aria-hidden="true" class="w-full rounded-t-lg bg-braYellow" [style.height.%]="month.height * 0.85" [style.min-height.px]="2"></div>
+              </div>
+              <span class="text-gray-600">{{ month.name }}</span>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  }
+} @else { <p role="status" class="py-16 text-center text-lg text-gray-600">Fazendo as contas…</p> }

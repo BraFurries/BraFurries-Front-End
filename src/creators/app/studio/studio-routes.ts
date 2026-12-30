@@ -9,6 +9,7 @@ import { CalendarPageComponent } from './calendar-page.component';
 import { ClientComponent } from './client.component';
 import { ClientsComponent } from './clients.component';
 import { OrdersComponent } from './orders.component';
+import { PaceComponent } from './pace.component';
 import { ReferencesComponent } from './references.component';
 import { StudioShellComponent } from './studio-shell.component';
 import { StudioStore } from './studio-store.service';
@@ -35,6 +36,7 @@ export const studioRoutes: Routes = [{
     { path: 'clientes', component: ClientsComponent },
     { path: 'clientes/:orderId', component: ClientComponent },
     { path: 'referencias', component: ReferencesComponent },
+    { path: 'ritmo', component: PaceComponent },
     { path: 'pedido/:id', pathMatch: 'full', canActivate: [openOrderBeside], children: [] },
     { path: 'pedido/:id/ficha', component: CreatorCommissionDetailsComponent },
     { path: 'producao', component: AtelierComponent },
