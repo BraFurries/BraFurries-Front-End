@@ -18,7 +18,7 @@ import { Component, computed, input } from '@angular/core';
           <svg class="h-full shrink-0" [attr.width]="thick() ? 10 : 7.5" viewBox="0 0 10 24" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" [attr.d]="start"></path></svg>
           <div class="-mx-px h-full min-w-0 flex-1 overflow-hidden"><svg class="h-full w-full min-w-[225px]" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" [attr.d]="body"></path>
             <path fill="none" stroke="#c07fc9" stroke-width="1" stroke-linecap="round" stroke-opacity=".6" [attr.d]="bristles"></path></svg></div>
-          <svg class="-ml-1 h-full shrink-0" [attr.width]="thick() ? 29 : 22" viewBox="0 0 29 24" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" [attr.d]="end"></path></svg>
+          <svg class="h-full shrink-0" [attr.width]="thick() ? 29 : 22" viewBox="0 0 29 24" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" [attr.d]="end"></path></svg>
         </div>
       }
     </div>
