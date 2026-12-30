@@ -23,7 +23,7 @@ const step = (id: number, name: string, status: CreatorCommissionStep['status'])
   id, commissionId: 1, name, position: id, stageDefinitionId: id, status, notes: 'nota', completedAtUtc: null
 } as unknown as CreatorCommissionStep);
 const client = (orderId: number, name: string, notes: string | null = null) =>
-  ({ orderId, name, totalOrders: 2, openOrders: 1, lastRequestedOn: '2026-12-01', notes });
+  ({ orderId, name, totalOrders: 2, openOrders: 1, firstRequestedOn: '2026-03-10', lastRequestedOn: '2026-12-01', notes });
 const clientOrders = (id: number, notes: string | null) => ({ client: client(id, 'Duda', notes), orders: [order(1), order(2)] });
 const page = (items: CreatorCommission[]) => ({ items, total: items.length, page: 1, pageSize: 25 });
 
@@ -71,6 +71,7 @@ describe('Creators studio', () => {
     api.artTypes.and.returnValue(of([]));
     api.workflows.and.returnValue(of([]));
     api.references.and.returnValue(of([]));
+    api.clients.and.returnValue(of({ items: [], total: 0, page: 1, pageSize: 6 }));
     api.client.and.callFake((id) => of(clientOrders(id, 'Prefere tons frios')));
     api.findCommission.and.callFake((id) => of(order(id)));
     api.commissionSteps.and.returnValue(of([step(1, 'Rascunho', 'DONE'), step(2, 'Lineart', 'IN_PROGRESS'), step(3, 'Cores', 'PENDING')]));
@@ -262,12 +263,12 @@ describe('Creators studio', () => {
     api.clients.and.callFake((q) => of({ items: q ? [] : [client(2, 'Duda')], total: q ? 0 : 1, page: 1, pageSize: 24 }));
     void open('/estudio/clientes');
     tick(300); harness.detectChanges();
-    expect(text()).toContain('2 pedidos, 1 em aberto');
+    expect(text()).toContain('2 pedidos desde março de 2026, 1 em aberto');
     const input = harness.routeNativeElement!.querySelector<HTMLInputElement>('input[type=search]')!;
     input.value = 'teo';
     input.dispatchEvent(new Event('input'));
     settle();
-    expect(api.clients).toHaveBeenCalledWith('teo', 1, 24);
+    expect(api.clients).toHaveBeenCalledWith('teo', 1, 24, 'RECENT');
     expect(text()).toContain('Ninguém com esse nome');
     expect(TestBed.inject(Router).url).toBe('/estudio/clientes');
   }));
@@ -293,7 +294,7 @@ describe('Creators studio', () => {
   }));
 
   const pace = (change: Partial<CreatorPace> = {}): CreatorPace => ({
-    orders: 5, deliveries: 3, onTime: { deliveries: 2, of: 3 }, clients: { total: 4, returning: 1 },
+    orders: 5, deliveries: 3, onTime: { deliveries: 2, of: 3 }, clients: { total: 4, returning: 1, top: [{ orderId: 2, name: 'Duda', orders: 3 }] },
     types: [{ artTypeId: 1, name: 'Badge', orders: 5, deliveries: 3, sinceRequest: { days: 12, deliveries: 3 }, sinceStart: { days: null, deliveries: 0 } }],
     months: [{ month: '2026-12', orders: 4, deliveries: 1 }, { month: '2027-01', orders: 1, deliveries: 2 }], ...change
   });
@@ -302,7 +303,7 @@ describe('Creators studio', () => {
     api.pace.and.returnValue(of(pace()));
     await open('/estudio/ritmo');
     expect(api.pace).toHaveBeenCalledOnceWith(6);
-    ['5 pedidos', '2 de 3', '1 de 4', 'Chegaram 2 pedidos a mais do que você entregou'].forEach((part) => expect(text()).toContain(part));
+    ['5 pedidos', '2 de 3', '1 de 4', 'Quem mais voltou', 'Chegaram 2 pedidos a mais do que você entregou'].forEach((part) => expect(text()).toContain(part));
     expect(harness.routeNativeElement!.querySelector('[aria-label="dezembro de 2026: 4 chegaram, 1 entregues"]')).not.toBeNull();
     api.pace.and.returnValue(of(pace({ orders: 2, deliveries: 3 })));
     button('12 meses')!.click();
@@ -332,5 +333,75 @@ describe('Creators studio', () => {
     await open('/estudio/ritmo');
     expect(text()).toContain('Nada para contar neste período');
     expect(harness.routeNativeElement!.querySelector('studio-pace dl')).toBeNull();
+  });
+
+  describe('choosing who the order is for', () => {
+    const known = { ...client(2, 'Zé Lobo', 'Paga adiantado'), totalOrders: 3 };
+    const field = () => harness.routeNativeElement!.querySelector<HTMLInputElement>('[name=clientName]')!;
+    const form = () => harness.routeNativeElement!.querySelector('dialog')!.textContent;
+    const press = (key: string) => { const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); field().dispatchEvent(event); harness.detectChanges(); return event; };
+    const write = (value: string) => { field().value = value; field().dispatchEvent(new Event('input')); settle(); };
+
+    beforeEach(() => api.clients.and.callFake((q) => {
+      const items = 'ze lobo'.includes(q.toLowerCase().replace('é', 'e')) ? [known] : [];
+      return of({ items, total: items.length, page: 1, pageSize: 6 });
+    }));
+
+    it('offers who orders the most, and picks by keyboard without sending the form', fakeAsync(() => {
+      void open('/estudio');
+      settle();
+      button('Novo pedido')!.click();
+      settle();
+      expect(api.clients).toHaveBeenCalledWith('', 1, 6, 'FREQUENT');
+      field().dispatchEvent(new Event('focus'));
+      harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('[role=option]')?.textContent).toContain('3 pedidos');
+      press('ArrowDown');
+      expect(press('Enter').defaultPrevented).toBeTrue();
+      settle();
+      expect(field().value).toBe('Zé Lobo');
+      expect(form()).toContain('Já é cliente, com 3 pedidos');
+      expect(form()).toContain('Paga adiantado');
+      expect(api.create).not.toHaveBeenCalled();
+    }));
+
+    it('tells a new client from one typed in another way', fakeAsync(() => {
+      void open('/estudio');
+      settle();
+      button('Novo pedido')!.click();
+      settle();
+      write('ze lobo');
+      expect(form()).toContain('Já é cliente');
+      expect(form()).toContain('Se for outra pessoa');
+      write('Teo');
+      expect(form()).toContain('Cliente novo');
+      expect(form()).not.toContain('Paga adiantado');
+    }));
+
+    it('closes the list on the first Escape and keeps the form', fakeAsync(() => {
+      void open('/estudio');
+      settle();
+      button('Novo pedido')!.click();
+      settle();
+      field().dispatchEvent(new Event('focus'));
+      harness.detectChanges();
+      expect(press('Escape').defaultPrevented).toBeTrue();
+      expect(field().getAttribute('aria-expanded')).toBe('false');
+      expect(press('Escape').defaultPrevented).toBeFalse();
+    }));
+
+    it('starts with the client whose page is open, and with nobody elsewhere', fakeAsync(() => {
+      void open('/estudio/clientes/2');
+      settle();
+      button('Novo pedido')!.click();
+      settle();
+      expect(field().value).toBe('Duda');
+      button('Cancelar')!.click();
+      void TestBed.inject(Router).navigateByUrl('/estudio');
+      settle();
+      button('Novo pedido')!.click();
+      settle();
+      expect(field().value).toBe('');
+    }));
   });
 });

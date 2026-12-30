@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CreatorClient, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
@@ -8,6 +8,8 @@ import { PagerComponent } from './pager.component';
 import { StudioHeaderComponent } from './studio-header.component';
 import { StudioStore } from './studio-store.service';
 
+type Order = 'RECENT' | 'FREQUENT';
+
 @Component({
   selector: 'studio-clients',
   standalone: true,
@@ -15,8 +17,16 @@ import { StudioStore } from './studio-store.service';
   template: `
     <studio-header title="Clientes"></studio-header>
     @if (list.result()?.total || list.applied() || list.filter()) {
-      <input type="search" aria-label="Filtrar clientes" placeholder="Filtrar por nome" maxlength="100" [ngModel]="list.filter()" (ngModelChange)="list.filter.set($event)"
-        class="mb-5 h-11 lg:h-10 w-full max-w-sm rounded-xl border border-gray-400 bg-white px-3.5">
+      <div class="mb-5 flex flex-wrap gap-3">
+        <input type="search" aria-label="Filtrar clientes" placeholder="Filtrar por nome" maxlength="100" [ngModel]="list.filter()" (ngModelChange)="list.filter.set($event)"
+        class="h-11 lg:h-10 w-full max-w-sm rounded-xl border border-gray-400 bg-white px-3.5">
+        <div role="group" aria-label="Ordenar" class="flex gap-2">
+          @for (option of orders; track option.id) {
+            <button type="button" (click)="sort(option.id)" [attr.aria-pressed]="order() === option.id"
+              class="min-h-11 rounded-xl px-3.5 font-semibold transition-colors lg:min-h-10" [class]="order() === option.id ? 'bg-[#3b1541] text-white' : 'bg-[#e6dfec] hover:bg-[#d9cfe1]'">{{ option.label }}</button>
+          }
+        </div>
+      </div>
     }
     @if (list.failed()) {
       <section role="alert" class="rounded-2xl bg-white p-7">
@@ -44,11 +54,24 @@ import { StudioStore } from './studio-store.service';
 export class ClientsComponent {
   readonly store = inject(StudioStore);
   private readonly studio = inject(CreatorStudioService);
-  readonly list = new BrowseList<CreatorClient>(this.store, (filter, page, size) => this.studio.clients(filter, page, size));
+  readonly orders: { id: Order; label: string }[] = [{ id: 'RECENT', label: 'Mais recentes' }, { id: 'FREQUENT', label: 'Mais frequentes' }];
+  readonly order = signal<Order>('RECENT');
+  readonly list = new BrowseList<CreatorClient>(this.store, (filter, page, size) => this.studio.clients(filter, page, size, this.order()), this.order);
+
+  sort(order: Order): void {
+    this.list.page.set(1);
+    this.order.set(order);
+  }
 
   summary(client: CreatorClient): string {
     const total = client.totalOrders === 1 ? '1 pedido' : `${client.totalOrders} pedidos`;
     const open = client.openOrders ? `${client.openOrders} em aberto` : 'nada em aberto';
-    return `${total}, ${open}. Último em ${civilDate(client.lastRequestedOn)}`;
+    // One order has one date; from two on, how long they have been around matters.
+    return client.totalOrders === 1 ? `${total}, ${open}. Pediu em ${civilDate(client.lastRequestedOn)}`
+      : `${total} desde ${since(client.firstRequestedOn)}, ${open}. Último em ${civilDate(client.lastRequestedOn)}`;
   }
+}
+
+function since(date: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 }

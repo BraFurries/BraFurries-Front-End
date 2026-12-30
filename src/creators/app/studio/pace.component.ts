@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
 import { CreatorPace, CreatorStudioService, CreatorTypePace } from '../../../app/core/services/creator-studio.service';
 import { daysLabel } from './order-progress';
@@ -12,7 +13,7 @@ type From = 'sinceRequest' | 'sinceStart';
 @Component({
   selector: 'studio-pace',
   standalone: true,
-  imports: [StudioHeaderComponent],
+  imports: [RouterLink, StudioHeaderComponent],
   templateUrl: './pace.component.html'
 })
 export class PaceComponent {

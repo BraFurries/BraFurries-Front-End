@@ -3,13 +3,14 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { catchError, of } from 'rxjs';
 import { CreatorArtType, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
+import { ClientPickerComponent } from './client-picker.component';
 import { localToday } from './order-progress';
 import { StudioStore } from './studio-store.service';
 
 @Component({
   selector: 'studio-new-order',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ClientPickerComponent],
   templateUrl: './new-order.component.html'
 })
 export class NewOrderComponent implements AfterViewInit {
@@ -22,7 +23,7 @@ export class NewOrderComponent implements AfterViewInit {
   readonly artTypes = toSignal(this.studio.artTypes().pipe(catchError(() => of<CreatorArtType[]>([]))), { initialValue: [] });
 
   title = '';
-  clientName = '';
+  clientName = this.store.newOrderClient();
   artTypeId: number | null = null;
   requestedOn = localToday();
   dueOn = '';

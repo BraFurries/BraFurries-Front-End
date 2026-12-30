@@ -1,4 +1,4 @@
-import { DestroyRef, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Signal, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { CreatorPage } from '../../../app/core/services/creator-studio.service';
@@ -16,10 +16,11 @@ export class BrowseList<T> {
   /** The filter that produced the list on screen, so the empty message matches it. */
   readonly applied = signal('');
 
-  constructor(store: StudioStore, load: (filter: string, page: number, size: number) => Observable<CreatorPage<T>>) {
+  constructor(store: StudioStore, load: (filter: string, page: number, size: number) => Observable<CreatorPage<T>>,
+              order: Signal<unknown> = signal(null)) {
     toObservable(this.filter).pipe(debounceTime(250), distinctUntilChanged(), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((filter) => { this.page.set(1); this.applied.set(filter.trim()); });
-    const request = computed(() => ({ source: store.source(), filter: this.applied(), page: this.page() }));
+    const request = computed(() => ({ source: store.source(), filter: this.applied(), page: this.page(), order: order() }));
     toObservable(request).pipe(
       switchMap(({ source, filter, page }) => {
         this.failed.set(false);
