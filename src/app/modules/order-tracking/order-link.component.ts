@@ -1,12 +1,13 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { CreatorOrdersService, FollowState, ORDER_LINK_PATH, TrackedOrder, isOrderToken } from '../../core/services/creator-orders.service';
 import { SeoService } from '../../core/services/seo-service.service';
 import { UserService } from '../../core/services/user.service';
+import { OrderCodeFormComponent } from './order-code-form.component';
 import { TRACKING_TEXTS, TrackingLanguage } from './order-tracking-texts';
 import { TrackedOrderComponent } from './tracked-order.component';
 
@@ -17,7 +18,7 @@ const LANGUAGE_KEY = 'brf.order-language';
 @Component({
   selector: 'app-order-link',
   standalone: true,
-  imports: [RouterLink, TrackedOrderComponent],
+  imports: [OrderCodeFormComponent, RouterLink, TrackedOrderComponent],
   template: `
     <div class="min-h-screen bg-[#f6f4f9] font-archivo text-braDark" [attr.lang]="language() === 'pt' ? 'pt-BR' : 'en'">
       <header class="mx-auto flex max-w-xl items-center justify-between px-4 py-4">
@@ -33,15 +34,12 @@ const LANGUAGE_KEY = 'brf.order-language';
           </article>
           @switch (follow()) {
             @case ('OWN_ORDER') { <p class="mt-4 rounded-2xl bg-white p-5">{{ t().own }}</p> }
-            @case ('PENDING') { <p role="status" class="mt-4 rounded-2xl bg-white p-5">{{ t().pending(view.artistName) }}</p> }
-            @case ('LINKED') { <p class="mt-4 rounded-2xl bg-white p-5">{{ t().linked(view.artistName) }} <a routerLink="/painel/minhas-encomendas" class="font-bold text-braPurple">{{ t().all }}</a></p> }
+            @case ('LINKED') { <p role="status" class="mt-4 rounded-2xl bg-white p-5">{{ t().linked(linkedTo() || view.artistName) }} <a routerLink="/painel/minhas-encomendas" class="font-bold text-braPurple">{{ t().all }}</a></p> }
             @case ('NONE') {
               <section class="mt-4 rounded-2xl bg-white p-6 sm:px-8">
                 <h2 class="font-amaranth text-xl font-bold">{{ t().followTitle(view.artistName) }}</h2>
-                <p class="mt-1 text-gray-700">{{ t().followHint(view.artistName) }}</p>
-                @if (followFailed()) { <p role="alert" class="mt-3 font-semibold text-[#8f1d1d]">{{ t().followFailed }}</p> }
-                <button type="button" (click)="ask()" [disabled]="sending()" class="mt-4 min-h-11 rounded-xl bg-braPurple px-5 font-bold text-white disabled:opacity-60">
-                  {{ sending() ? t().sending : userId() === null ? t().signIn : t().follow }}</button>
+                <p class="mb-4 mt-1 text-gray-700">{{ t().followHint(view.artistName) }}</p>
+                <app-order-code-form [(code)]="code" [userId]="userId()" [language]="language()" (linked)="done($event)" (signIn)="signIn()"></app-order-code-form>
               </section>
             }
           }
@@ -58,14 +56,14 @@ const LANGUAGE_KEY = 'brf.order-language';
 export class OrderLinkComponent {
   private readonly orders = inject(CreatorOrdersService);
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
 
   readonly order = signal<TrackedOrder | null>(null);
   readonly problem = signal<'unavailable' | 'failed' | null>(null);
   readonly follow = signal<FollowState | null>(null);
-  readonly sending = signal(false);
-  readonly followFailed = signal(false);
+  readonly code = signal('');
+  /** Whoever sent the code, in case it was not the artist of this order. */
+  readonly linkedTo = signal('');
   readonly attempt = signal(0);
   readonly language = signal<TrackingLanguage>(this.preferredLanguage());
   readonly t = computed(() => TRACKING_TEXTS[this.language()]);
@@ -73,7 +71,8 @@ export class OrderLinkComponent {
 
   private readonly route = inject(ActivatedRoute);
   private readonly token = toSignal(this.route.fragment.pipe(map((value) => isOrderToken(value) ? value : null)), { initialValue: null });
-  /** They chose to follow, then had to sign in: carry on without asking again. */
+  private readonly form = viewChild(OrderCodeFormComponent);
+  /** They typed the code, then had to sign in: carry on without asking again. */
   private resuming = false;
 
   constructor() {
@@ -81,7 +80,8 @@ export class OrderLinkComponent {
     const saved = takeSaved();
     if (!isOrderToken(this.route.snapshot.fragment) && saved) {
       this.resuming = true;
-      void this.router.navigate([], { relativeTo: this.route, fragment: saved, replaceUrl: true });
+      this.code.set(saved.code);
+      void this.router.navigate([], { relativeTo: this.route, fragment: saved.token, replaceUrl: true });
     }
 
     toObservable(computed(() => ({ token: this.token(), attempt: this.attempt() }))).pipe(
@@ -100,45 +100,37 @@ export class OrderLinkComponent {
     toObservable(computed(() => ({ token: this.token(), user: this.userId() }))).pipe(
       switchMap(({ token, user }) => {
         this.follow.set(null);
-        this.sending.set(false);
-        this.followFailed.set(false);
+        this.linkedTo.set('');
         if (!token) return of(null);
         if (user === null) return of<{ state: FollowState }>({ state: 'NONE' });
         return this.orders.followState(token).pipe(catchError(() => of(null)));
       }), takeUntilDestroyed()
-    ).subscribe((answer) => {
-      this.follow.set(answer?.state ?? null);
-      if (this.resuming && this.userId() !== null && answer) {
-        this.resuming = false;
-        if (answer.state === 'NONE') this.ask();
-      }
+    ).subscribe((answer) => this.follow.set(answer?.state ?? null));
+
+    effect(() => {
+      const form = this.form();
+      if (!this.resuming || !form || this.userId() === null) return;
+      this.resuming = false;
+      // After this check, so the form already has the code and the account.
+      queueMicrotask(() => form.submit());
     });
   }
 
-  ask(): void {
-    const token = this.token();
-    const user = this.userId();
-    if (!token || this.sending()) return;
-    if (user === null) {
-      // The secret must not travel in the login page's address.
-      try { sessionStorage.setItem(RESUME_KEY, token); } catch { /* They can open the link again. */ }
-      void this.router.navigate(['/login'], { queryParams: { returnUrl: ORDER_LINK_PATH } });
-      return;
-    }
-    this.sending.set(true);
-    this.followFailed.set(false);
-    this.orders.follow(token).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ state }) => { if (this.same(token, user)) { this.sending.set(false); this.follow.set(state); } },
-      error: () => { if (this.same(token, user)) { this.sending.set(false); this.followFailed.set(true); } }
-    });
+  done(artistName: string): void {
+    this.linkedTo.set(artistName);
+    this.follow.set('LINKED');
+  }
+
+  signIn(): void {
+    // Neither secret may travel in the login page's address.
+    try { sessionStorage.setItem(RESUME_KEY, JSON.stringify({ token: this.token(), code: this.code() })); } catch { /* They can open the link again. */ }
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: ORDER_LINK_PATH } });
   }
 
   switchLanguage(): void {
     this.language.update((current) => current === 'pt' ? 'en' : 'pt');
     try { localStorage.setItem(LANGUAGE_KEY, this.language()); } catch { /* Asked again next time. */ }
   }
-
-  private same(token: string, user: number): boolean { return this.token() === token && this.userId() === user; }
 
   private preferredLanguage(): TrackingLanguage {
     try {
@@ -149,10 +141,10 @@ export class OrderLinkComponent {
   }
 }
 
-function takeSaved(): string | null {
+function takeSaved(): { token: string; code: string } | null {
   try {
-    const token = sessionStorage.getItem(RESUME_KEY);
+    const saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) ?? 'null');
     sessionStorage.removeItem(RESUME_KEY);
-    return isOrderToken(token) ? token : null;
+    return isOrderToken(saved?.token) && typeof saved.code === 'string' ? saved : null;
   } catch { return null; }
 }

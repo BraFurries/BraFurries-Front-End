@@ -185,20 +185,21 @@ export interface CreatorClient {
   firstRequestedOn: string;
   lastRequestedOn: string;
   notes: string | null;
-  /** The account that follows this client's orders, once the artist confirmed it. */
+  /** The account that follows this client's orders, once it was linked. */
   accountName?: string | null;
 }
 /** What clients see besides the title, the situation and when it was ordered. */
 export interface CreatorVisibility { showSteps: boolean; showDue: boolean; showQueue: boolean; }
-export interface CreatorClientAccount { id: number; name: string; username: string; status: 'PENDING' | 'LINKED'; }
+export interface CreatorClientAccount { id: number; name: string; username: string; }
 export interface CreatorSharing {
   linkToken: string | null;
   visibility: CreatorVisibility;
   hiddenFromAccount: boolean;
-  accounts: CreatorClientAccount[];
+  /** Single-use; null once an account is linked or until one is created. */
+  clientCode: string | null;
+  account: CreatorClientAccount | null;
   preview: TrackedOrder;
 }
-export interface CreatorAccountRequest { id: number; clientName: string; orderId: number; name: string; username: string; requestedAtUtc: string; }
 export interface CreatorPage<T> { items: T[]; page: number; pageSize: number; total: number; }
 export interface CreatorClientOrders { client: CreatorClient; orders: CreatorCommission[]; }
 export interface CreatorReferenceItem {
@@ -456,12 +457,8 @@ export class CreatorStudioService {
     return this.http.delete<CreatorSharing>(`${this.base}/commissions/${orderId}/sharing/link`);
   }
 
-  accountRequests(): Observable<CreatorAccountRequest[]> {
-    return this.http.get<CreatorAccountRequest[]>(`${this.base}/client-accounts/requests`);
-  }
-
-  acceptAccount(id: number): Observable<void> {
-    return this.http.post<void>(`${this.base}/client-accounts/${id}/accept`, {});
+  newClientCode(orderId: number): Observable<CreatorSharing> {
+    return this.http.post<CreatorSharing>(`${this.base}/commissions/${orderId}/sharing/code`, {});
   }
 
   removeAccount(id: number): Observable<void> {

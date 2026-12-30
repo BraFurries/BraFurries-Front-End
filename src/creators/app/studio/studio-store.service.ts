@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, OnDestroy, computed, signal } from '@angular/core';
 import { Observable, Subject, distinctUntilChanged, catchError, map, of, switchMap, takeUntil, throwError } from 'rxjs';
 import {
-  CreatorAccountRequest, CreatorCommission, CreatorCommissionStatus, CreatorStudioService
+  CreatorCommission, CreatorCommissionStatus, CreatorStudioService
 } from '../../../app/core/services/creator-studio.service';
 import { UserService } from '../../../app/core/services/user.service';
 import { currentStep, nextAction, sorted } from './order-progress';
@@ -26,8 +26,6 @@ export class StudioStore implements OnDestroy {
   readonly busyId = signal<number | null>(null);
   readonly notice = signal('');
   readonly failure = signal('');
-  /** People waiting for the artist to confirm them; loaded by the shell. */
-  readonly accountRequests = signal<CreatorAccountRequest[]>([]);
   readonly creating = signal(false);
   /** Client the new order starts with, when it is opened from that client's page. */
   readonly newOrderClient = signal('');
@@ -49,7 +47,6 @@ export class StudioStore implements OnDestroy {
       this.userId.set(id);
       this.busyId.set(null);
       this.creating.set(false);
-      this.accountRequests.set([]);
       this.clearMessages();
       if (id === null) this.gate.set('restricted');
       else this.checkAccess();
@@ -93,7 +90,7 @@ export class StudioStore implements OnDestroy {
     this.run(order.id, `${order.title} mudou de etapa.`, this.studio.moveCommissionToStep(order.id, stepId));
   }
 
-  /** Confirms, declines or unlinks a client's account. */
+  /** Unlinks a client's account. */
   settleAccount(account: { id: number }, change: Observable<unknown>, done: string): void {
     // Negative: never the number of an order on screen.
     this.run(-account.id, done, change, accountFailure);
@@ -147,7 +144,6 @@ function failureMessage(error: unknown): string {
 
 function accountFailure(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 409) return 'Este cliente já está vinculado a outra conta. Desvincule na página do cliente antes de confirmar.';
     if (error.status === 404) return 'Esse vínculo não existe mais. Atualizamos a tela.';
   }
   return 'Não deu para salvar a mudança. Tente de novo.';

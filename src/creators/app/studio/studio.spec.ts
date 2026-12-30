@@ -11,6 +11,7 @@ import { UserService } from '../../../app/core/services/user.service';
 import { ToolSiteSessionService } from '../../../app/core/tool-site/tool-site-session.service';
 import { CREATOR_STUDIO_BASE } from '../../../app/modules/dashboard/creators/creator-studio-base';
 import { addDays, dueLabel, localToday, nextAction, progressOf, stageLabel } from './order-progress';
+import { clientMessage } from './client-message';
 import { studioRoutes } from './studio-routes';
 import { StudioStore } from './studio-store.service';
 
@@ -27,7 +28,7 @@ const client = (orderId: number, name: string, notes: string | null = null) =>
 const clientOrders = (id: number, notes: string | null) => ({ client: client(id, 'Duda', notes), orders: [order(1), order(2)] });
 const TOKEN = 'a'.repeat(64);
 const sharing = (change: Partial<CreatorSharing> = {}): CreatorSharing => ({
-  linkToken: null, visibility: { showSteps: true, showDue: false, showQueue: false }, hiddenFromAccount: false, accounts: [],
+  linkToken: null, visibility: { showSteps: true, showDue: false, showQueue: false }, hiddenFromAccount: false, clientCode: null, account: null,
   preview: { title: 'Pedido 1', artistName: 'Ana', status: 'IN_PROGRESS', requestedOn: '2026-12-01', deliveredAtUtc: null, currentStep: 'Lineart', steps: null, dueOn: null, queuePosition: null }, ...change
 });
 const page = (items: CreatorCommission[]) => ({ items, total: items.length, page: 1, pageSize: 25 });
@@ -71,9 +72,8 @@ describe('Creators studio', () => {
     api = jasmine.createSpyObj<CreatorStudioService>('CreatorStudioService', ['myAccess', 'commissions', 'calendar', 'unplannedCalendar',
       'retention', 'artTypes', 'workflows', 'stageDefinitions', 'commissionSteps', 'moveCommissionToStep', 'updateCommissionStep',
       'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search', 'pace',
-      'sharing', 'saveSharing', 'createOrderLink', 'cancelOrderLink', 'sharingDefaults', 'saveSharingDefaults', 'accountRequests', 'acceptAccount', 'removeAccount']);
+      'sharing', 'saveSharing', 'createOrderLink', 'cancelOrderLink', 'sharingDefaults', 'saveSharingDefaults', 'newClientCode', 'removeAccount']);
     api.sharing.and.callFake(() => of(sharing()));
-    api.accountRequests.and.returnValue(of([]));
     api.sharingDefaults.and.returnValue(of({ showSteps: true, showDue: false, showQueue: false }));
     api.myAccess.and.returnValue(of({ allowed: true, tier: 'PRO', status: 'ACTIVE' } as any));
     api.commissions.and.callFake((status) => of(page(status === 'IN_PROGRESS' || status === null ? [order(1), order(2)] : [])));
@@ -466,21 +466,30 @@ describe('Creators studio', () => {
     expect(menu()).toBeNull();
   });
 
-  it('creates the client link and cancels it only after a second step', async () => {
-    api.createOrderLink.and.returnValue(of(sharing({ linkToken: TOKEN })));
+  it('creates one message with the link and the code, and cancels both only after a second step', async () => {
+    api.createOrderLink.and.returnValue(of(sharing({ linkToken: TOKEN, clientCode: '7K4M9-XQ2TB' })));
     api.cancelOrderLink.and.returnValue(of(sharing()));
     await open('/estudio/pedidos?pedido=1');
     button('Criar link')!.click();
     harness.detectChanges();
-    const address = harness.routeNativeElement!.querySelector<HTMLInputElement>('input[aria-label="Link do cliente"]')!;
-    expect(address.value).toMatch(new RegExp(`/encomenda#${TOKEN}$`));
+    expect(text()).toContain(`/encomenda#${TOKEN}`);
+    expect(text()).toContain('use este código: 7K4M9-XQ2TB');
+    button('Em inglês')!.click();
+    harness.detectChanges();
+    expect(text()).toContain('You can follow your order here');
     button('Cancelar link')!.click();
     harness.detectChanges();
+    expect(text()).toContain('O link e o código param de funcionar');
     expect(api.cancelOrderLink).not.toHaveBeenCalled();
     button('Cancelar link')!.click();
     harness.detectChanges();
     expect(api.cancelOrderLink).toHaveBeenCalledOnceWith(1);
     expect(button('Criar link')).toBeTruthy();
+  });
+
+  it('leaves the code out of the message once somebody used it', () => {
+    expect(clientMessage('https://x/#y', null, 'pt')).toBe('Dá para acompanhar sua encomenda por aqui:\nhttps://x/#y');
+    expect(clientMessage('https://x/#y', null, 'en')).not.toContain('code');
   });
 
   it('keeps the other choices when one of them changes, and the box follows the server', async () => {
@@ -504,25 +513,23 @@ describe('Creators studio', () => {
     expect(harness.routeNativeElement!.innerHTML).not.toContain(TOKEN);
   });
 
-  it('confirms who may follow, and explains a client that already has an account', async () => {
-    api.accountRequests.and.returnValue(of([{ id: 1, clientName: 'Duda', orderId: 1, name: 'Dudinha', username: 'duda.fur', requestedAtUtc: '' }]));
-    api.acceptAccount.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
-    await open('/estudio/clientes');
-    expect(text()).toContain('Dudinha (duda.fur), no pedido de Duda');
-    button('Confirmar')!.click();
+  it('replaces a code from the client page, and never shows it to another account', async () => {
+    api.sharing.and.returnValue(of(sharing({ clientCode: '7K4M9-XQ2TB' })));
+    api.newClientCode.and.returnValue(of(sharing({ clientCode: 'AAAAA-BBBBB' })));
+    await open('/estudio/clientes/1');
+    button('Trocar código')!.click();
     harness.detectChanges();
-    expect(text()).toContain('já está vinculado a outra conta');
-    api.accountRequests.and.returnValue(of([]));
-    api.acceptAccount.and.returnValue(of(undefined));
-    button('Confirmar')!.click();
+    expect(api.newClientCode).toHaveBeenCalledOnceWith(1);
+    expect(text()).toContain('AAAAA-BBBBB');
+    expect(text()).not.toContain('7K4M9-XQ2TB');
+    api.client.and.returnValue(new Subject());
+    user.next({ id: 8, name: 'Bia' });
     harness.detectChanges();
-    expect(api.acceptAccount).toHaveBeenCalledWith(1);
-    expect(text()).toContain('Dudinha agora acompanha os pedidos de Duda.');
-    expect(button('Confirmar')).toBeUndefined();
+    expect(text()).not.toContain('AAAAA-BBBBB');
   });
 
   it('unlinks an account from the client page', async () => {
-    api.sharing.and.returnValue(of(sharing({ accounts: [{ id: 5, name: 'Dudinha', username: 'duda.fur', status: 'LINKED' }] })));
+    api.sharing.and.returnValue(of(sharing({ account: { id: 5, name: 'Dudinha', username: 'duda.fur' } })));
     api.removeAccount.and.returnValue(of(undefined));
     await open('/estudio/clientes/1');
     button('Desvincular')!.click();

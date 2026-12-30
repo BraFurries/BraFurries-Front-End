@@ -12,10 +12,10 @@ const PT = {
   unavailable: 'Este link não está disponível', unavailableHint: 'Ele pode ter sido cancelado ou copiado pela metade. Peça um novo link ao artista.',
   own: 'É assim que o seu cliente vê este pedido.',
   followTitle: (artist: string) => `Todas as suas encomendas com ${artist} em um só lugar`,
-  followHint: (artist: string) => `Acompanhe pela sua conta da BraFurries. ${artist} confirma que é você.`,
-  follow: 'Acompanhar pela minha conta', signIn: 'Entrar e acompanhar', sending: 'Enviando…',
-  followFailed: 'Não deu para enviar o pedido. Tente de novo.',
-  pending: (artist: string) => `Pedido enviado. Quando ${artist} confirmar, suas encomendas aparecem na sua conta. Até lá, este link continua funcionando.`,
+  followHint: (artist: string) => `Use o código que ${artist} mandou junto com o link. Ele liga suas encomendas à sua conta da BraFurries.`,
+  follow: 'Acompanhar', signIn: 'Entrar e acompanhar', sending: 'Vinculando…',
+  code: 'Código do artista', badCode: 'Esse código não existe ou já foi usado. Peça outro ao artista.', ownCode: 'Este código é para o seu cliente usar na conta dele.',
+  followFailed: 'Não deu para usar o código agora. Tente de novo.',
   linked: (artist: string) => `Você acompanha suas encomendas com ${artist} pela sua conta.`, all: 'Ver minhas encomendas',
   other: 'English', language: 'Ver em inglês'
 };
@@ -29,10 +29,10 @@ const EN: typeof PT = {
   unavailable: 'This link is not available', unavailableHint: 'It may have been cancelled or only partly copied. Ask the artist for a new link.',
   own: 'This is how your client sees this order.',
   followTitle: (artist) => `All your orders with ${artist} in one place`,
-  followHint: (artist) => `Follow them from your BraFurries account. ${artist} confirms it is you. The account pages are in Portuguese for now.`,
-  follow: 'Follow from my account', signIn: 'Sign in and follow', sending: 'Sending…',
-  followFailed: 'Your request could not be sent. Try again.',
-  pending: (artist) => `Request sent. Once ${artist} confirms, your orders show up in your account. This link keeps working meanwhile.`,
+  followHint: (artist) => `Use the code ${artist} sent with the link to add your orders to your BraFurries account. The account pages are in Portuguese for now.`,
+  follow: 'Follow', signIn: 'Sign in and follow', sending: 'Linking…',
+  code: 'Code from the artist', badCode: 'This code does not exist or was already used. Ask the artist for another one.', ownCode: 'This code is for your client to use in their own account.',
+  followFailed: 'The code could not be used right now. Try again.',
   linked: (artist) => `You follow your orders with ${artist} from your account.`, all: 'See my orders',
   other: 'Português', language: 'View in Portuguese'
 };
