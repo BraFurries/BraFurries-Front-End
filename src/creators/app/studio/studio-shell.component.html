@@ -22,8 +22,8 @@
                 class="relative flex min-h-9 items-center gap-3 rounded-xl px-3 font-semibold text-[#f3e6f5] no-underline transition-colors hover:bg-white/10" [class]="collapsed() ? 'justify-center !px-0' : ''">
                 <svg class="shrink-0" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
                 @if (!collapsed()) { <span class="min-w-0 flex-1 truncate">{{ item.label }}</span> }
-                @if (item.path === '/estudio/pedidos' && openOrders()) {
-                  <span aria-hidden="true" class="rounded-full bg-white/20 px-2 text-sm tabular-nums" [class]="collapsed() ? 'absolute right-0 top-0 !bg-braYellow !px-1 !text-[11px] !leading-4 !text-braDark' : ''">{{ openOrders()! > 99 ? '99+' : openOrders() }}</span>
+                @if (count(item); as total) {
+                  <span aria-hidden="true" class="rounded-full bg-white/20 px-2 text-sm tabular-nums" [class]="collapsed() ? 'absolute right-0 top-0 !bg-braYellow !px-1 !text-[11px] !leading-4 !text-braDark' : ''">{{ total > 99 ? '99+' : total }}</span>
                 }
               </a></li>
             }
@@ -71,9 +71,10 @@
       @for (item of bar; track item.path) {
         <a [routerLink]="item.path" routerLinkActive="bg-braPurple !text-white" [routerLinkActiveOptions]="item.match"
           ariaCurrentWhenActive="page"
-          class="my-1 flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold text-[#f3e6f5] no-underline">
+          class="relative my-1 flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold text-[#f3e6f5] no-underline">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
           {{ item.label }}
+          @if (item.path === '/estudio/clientes' && count(item); as total) { <span class="absolute right-2 top-0.5 rounded-full bg-braYellow px-1.5 leading-4 text-braDark"><span class="sr-only">, </span>{{ total }}<span class="sr-only"> esperando confirmação</span></span> }
         </a>
       }
     </nav>

@@ -6,7 +6,7 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
-import { CreatorCommission, CreatorCommissionStep, CreatorPace, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
+import { CreatorCommission, CreatorCommissionStep, CreatorPace, CreatorSharing, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
 import { UserService } from '../../../app/core/services/user.service';
 import { ToolSiteSessionService } from '../../../app/core/tool-site/tool-site-session.service';
 import { CREATOR_STUDIO_BASE } from '../../../app/modules/dashboard/creators/creator-studio-base';
@@ -25,6 +25,11 @@ const step = (id: number, name: string, status: CreatorCommissionStep['status'])
 const client = (orderId: number, name: string, notes: string | null = null) =>
   ({ orderId, name, totalOrders: 2, openOrders: 1, firstRequestedOn: '2026-03-10', lastRequestedOn: '2026-12-01', notes });
 const clientOrders = (id: number, notes: string | null) => ({ client: client(id, 'Duda', notes), orders: [order(1), order(2)] });
+const TOKEN = 'a'.repeat(64);
+const sharing = (change: Partial<CreatorSharing> = {}): CreatorSharing => ({
+  linkToken: null, visibility: { showSteps: true, showDue: false, showQueue: false }, hiddenFromAccount: false, accounts: [],
+  preview: { title: 'Pedido 1', artistName: 'Ana', status: 'IN_PROGRESS', requestedOn: '2026-12-01', deliveredAtUtc: null, currentStep: 'Lineart', steps: null, dueOn: null, queuePosition: null }, ...change
+});
 const page = (items: CreatorCommission[]) => ({ items, total: items.length, page: 1, pageSize: 25 });
 
 describe('order progress', () => {
@@ -65,7 +70,11 @@ describe('Creators studio', () => {
     registerLocaleData(localePt);
     api = jasmine.createSpyObj<CreatorStudioService>('CreatorStudioService', ['myAccess', 'commissions', 'calendar', 'unplannedCalendar',
       'retention', 'artTypes', 'workflows', 'stageDefinitions', 'commissionSteps', 'moveCommissionToStep', 'updateCommissionStep',
-      'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search', 'pace']);
+      'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search', 'pace',
+      'sharing', 'saveSharing', 'createOrderLink', 'cancelOrderLink', 'sharingDefaults', 'saveSharingDefaults', 'accountRequests', 'acceptAccount', 'removeAccount']);
+    api.sharing.and.callFake(() => of(sharing()));
+    api.accountRequests.and.returnValue(of([]));
+    api.sharingDefaults.and.returnValue(of({ showSteps: true, showDue: false, showQueue: false }));
     api.myAccess.and.returnValue(of({ allowed: true, tier: 'PRO', status: 'ACTIVE' } as any));
     api.commissions.and.callFake((status) => of(page(status === 'IN_PROGRESS' || status === null ? [order(1), order(2)] : [])));
     api.calendar.and.returnValue(of({ items: [], hasMore: false } as any));
@@ -455,5 +464,71 @@ describe('Creators studio', () => {
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     harness.detectChanges();
     expect(menu()).toBeNull();
+  });
+
+  it('creates the client link and cancels it only after a second step', async () => {
+    api.createOrderLink.and.returnValue(of(sharing({ linkToken: TOKEN })));
+    api.cancelOrderLink.and.returnValue(of(sharing()));
+    await open('/estudio/pedidos?pedido=1');
+    button('Criar link')!.click();
+    harness.detectChanges();
+    const address = harness.routeNativeElement!.querySelector<HTMLInputElement>('input[aria-label="Link do cliente"]')!;
+    expect(address.value).toMatch(new RegExp(`/encomenda#${TOKEN}$`));
+    button('Cancelar link')!.click();
+    harness.detectChanges();
+    expect(api.cancelOrderLink).not.toHaveBeenCalled();
+    button('Cancelar link')!.click();
+    harness.detectChanges();
+    expect(api.cancelOrderLink).toHaveBeenCalledOnceWith(1);
+    expect(button('Criar link')).toBeTruthy();
+  });
+
+  it('keeps the other choices when one of them changes, and the box follows the server', async () => {
+    api.sharing.and.returnValue(of(sharing({ hiddenFromAccount: true })));
+    api.saveSharing.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    await open('/estudio/pedidos?pedido=1');
+    const box = harness.routeNativeElement!.querySelectorAll<HTMLInputElement>('studio-visibility-options input')[1];
+    box.click();
+    harness.detectChanges();
+    expect(api.saveSharing).toHaveBeenCalledOnceWith(1, { showSteps: true, showDue: true, showQueue: false, hiddenFromAccount: true });
+    expect(box.checked).toBeFalse();
+    expect(text()).toContain('Não deu para salvar a mudança');
+  });
+
+  it('never leaves one account looking at the other one\'s link', async () => {
+    api.sharing.and.returnValue(of(sharing({ linkToken: TOKEN })));
+    await open('/estudio/pedidos?pedido=1');
+    api.sharing.and.returnValue(new Subject<CreatorSharing>());
+    user.next({ id: 8, name: 'Bia' });
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.innerHTML).not.toContain(TOKEN);
+  });
+
+  it('confirms who may follow, and explains a client that already has an account', async () => {
+    api.accountRequests.and.returnValue(of([{ id: 1, clientName: 'Duda', orderId: 1, name: 'Dudinha', username: 'duda.fur', requestedAtUtc: '' }]));
+    api.acceptAccount.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    await open('/estudio/clientes');
+    expect(text()).toContain('Dudinha (duda.fur), no pedido de Duda');
+    button('Confirmar')!.click();
+    harness.detectChanges();
+    expect(text()).toContain('já está vinculado a outra conta');
+    api.accountRequests.and.returnValue(of([]));
+    api.acceptAccount.and.returnValue(of(undefined));
+    button('Confirmar')!.click();
+    harness.detectChanges();
+    expect(api.acceptAccount).toHaveBeenCalledWith(1);
+    expect(text()).toContain('Dudinha agora acompanha os pedidos de Duda.');
+    expect(button('Confirmar')).toBeUndefined();
+  });
+
+  it('unlinks an account from the client page', async () => {
+    api.sharing.and.returnValue(of(sharing({ accounts: [{ id: 5, name: 'Dudinha', username: 'duda.fur', status: 'LINKED' }] })));
+    api.removeAccount.and.returnValue(of(undefined));
+    await open('/estudio/clientes/1');
+    button('Desvincular')!.click();
+    harness.detectChanges();
+    expect(api.removeAccount).not.toHaveBeenCalled();
+    button('Desvincular')!.click();
+    expect(api.removeAccount).toHaveBeenCalledOnceWith(5);
   });
 });

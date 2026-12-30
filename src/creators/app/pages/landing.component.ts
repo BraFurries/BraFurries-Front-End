@@ -39,8 +39,8 @@ export class CreatorsLandingComponent {
     ] },
     { id: 'duvidas', title: 'Dúvidas', items: [
       { name: 'Quem pode usar?', text: 'Artistas convidados. O Creators está em piloto, e os convites saem pela equipe da BraFurries.' },
-      { name: 'Meu cliente precisa de conta?', text: 'Não. O estúdio é só para a sua organização, e o cliente não acessa nada nele.' },
-      { name: 'Quem vê meus pedidos?', text: 'Sua fila e suas anotações não aparecem para outros artistas nem para os clientes.' },
+      { name: 'Meu cliente precisa de conta?', text: 'Não. Você manda um link privado e ele vê o andamento, em português ou inglês. Se quiser, também acompanha pela conta da BraFurries.' },
+      { name: 'Quem vê meus pedidos?', text: 'Só você. O cliente vê o andamento do próprio pedido, se você mandar o link ou confirmar a conta dele. Suas anotações nunca aparecem.' },
       { name: 'Ele recebe pagamentos?', text: 'Não. Venda, cobrança e conversa continuam onde você já faz hoje.' },
       { name: 'Funciona no celular?', text: 'Sim, direto no navegador. Não há aplicativo para instalar.' },
       { name: 'Posso levar meus dados?', text: 'Sim. Pedidos, etapas, referências e anotações saem em um arquivo quando você quiser.' }

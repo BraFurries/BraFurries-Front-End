@@ -28,6 +28,7 @@
       </ul>
       @if (client.totalOrders > data()!.orders.length) { <p class="mt-3 text-gray-600">Mostrando os {{ data()!.orders.length }} mais recentes de {{ client.totalOrders }}.</p> }
     </section>
+    <div class="flex flex-col gap-5">
     <section class="rounded-2xl bg-[#fff1c9] p-5 lg:p-4">
       <label for="anotacao" class="font-amaranth text-xl font-bold">Para lembrar</label>
       <p class="mb-3 text-[#5c4300]">Só você vê. Aparece em todo pedido de {{ client.name }}.</p>
@@ -38,5 +39,7 @@
         <button type="button" (click)="save()" [disabled]="saving()" class="mt-3 min-h-11 lg:min-h-9 rounded-xl bg-braPurple px-5 font-bold text-white disabled:opacity-60">{{ saving() ? 'Salvando…' : 'Salvar anotação' }}</button>
       }
     </section>
+    <studio-client-account [client]="client" class="block rounded-2xl bg-white p-5 lg:p-4"></studio-client-account>
+    </div>
   </div>
 } @else { <p role="status" class="py-16 text-center text-lg text-gray-600">Abrindo o cliente…</p> }

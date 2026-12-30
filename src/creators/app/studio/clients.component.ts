@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CreatorClient, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
+import { ClientRequestsComponent } from './client-requests.component';
 import { BrowseList } from './browse-list';
 import { civilDate } from './order-progress';
 import { PagerComponent } from './pager.component';
@@ -13,9 +14,10 @@ type Order = 'RECENT' | 'FREQUENT';
 @Component({
   selector: 'studio-clients',
   standalone: true,
-  imports: [FormsModule, RouterLink, PagerComponent, StudioHeaderComponent],
+  imports: [ClientRequestsComponent, FormsModule, RouterLink, PagerComponent, StudioHeaderComponent],
   template: `
     <studio-header title="Clientes"></studio-header>
+    <studio-client-requests></studio-client-requests>
     @if (list.result()?.total || list.applied() || list.filter()) {
       <div class="mb-5 flex flex-wrap gap-3">
         <input type="search" aria-label="Filtrar clientes" placeholder="Filtrar por nome" maxlength="100" [ngModel]="list.filter()" (ngModelChange)="list.filter.set($event)"
@@ -40,6 +42,7 @@ type Order = 'RECENT' | 'FREQUENT';
             <a [routerLink]="['/estudio/clientes', client.orderId]" class="flex h-full flex-col gap-1 rounded-2xl bg-white p-5 text-braDark no-underline transition-shadow hover:shadow-[0_6px_18px_rgba(59,21,65,.12)] lg:p-4">
               <strong class="break-words font-amaranth text-xl leading-tight">{{ client.name }}</strong>
               <span class="text-gray-600">{{ summary(client) }}</span>
+              @if (client.accountName) { <span class="break-words text-[#1c5130]">{{ client.accountName }} acompanha pela conta</span> }
               @if (client.notes) { <span class="mt-2 line-clamp-2 break-words rounded-xl bg-[#fff1c9] px-3 py-2 text-[#5c4300]">{{ client.notes }}</span> }
             </a>
           </li>
