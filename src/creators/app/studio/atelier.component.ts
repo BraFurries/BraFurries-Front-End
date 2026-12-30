@@ -41,6 +41,9 @@ import { VisibilityOptionsComponent } from './visibility-options.component';
           <h2 class="mb-2.5 mt-6 font-amaranth text-xl font-bold">Mostrar meu andamento</h2>
           <div class="rounded-2xl bg-white px-5 py-4 lg:px-4"><p class="mb-3 text-gray-700">Avise no seu servidor quando um pedido andar e tenha um link com a sua fila.</p>
             <a routerLink="/estudio/producao/andamento" class="inline-flex min-h-11 items-center rounded-xl border-2 border-braPurple/25 px-4 font-bold text-braPurple no-underline hover:border-braPurple lg:min-h-10">Avisos e fila pública</a></div>
+          <h2 class="mb-2.5 mt-6 font-amaranth text-xl font-bold">Trazer do Trello</h2>
+          <div class="rounded-2xl bg-white px-5 py-4 lg:px-4"><p class="mb-3 text-gray-700">Traga seus pedidos de uma vez, com as filas na ordem em que estão no quadro.</p>
+            <a routerLink="/estudio/importar" class="inline-flex min-h-11 items-center rounded-xl border-2 border-braPurple/25 px-4 font-bold text-braPurple no-underline hover:border-braPurple lg:min-h-10">Trazer meu quadro</a></div>
           <h2 class="mb-2.5 mt-6 font-amaranth text-xl font-bold">O que os clientes veem</h2>
           <div class="rounded-2xl bg-white px-5 py-4 lg:px-4">
             @if (visibility(); as value) {

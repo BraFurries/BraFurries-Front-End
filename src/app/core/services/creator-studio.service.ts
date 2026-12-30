@@ -223,6 +223,17 @@ export interface CreatorNoticeSettings {
   /** Why the notices stopped by themselves. */
   problem: string | null;
 }
+export interface CreatorImportOrder {
+  title: string;
+  clientName: string;
+  description: string | null;
+  requestedOn: string;
+  dueOn: string | null;
+  /** Empty: the artist's usual process. */
+  steps: { name: string; done: boolean }[];
+}
+/** queue: null is the main one; a name not used yet creates the queue. */
+export interface CreatorImportGroup { queue: string | null; status: CreatorCommissionStatus; orders: CreatorImportOrder[]; }
 export type CreatorNoticeInput = Omit<CreatorNoticeSettings, 'channelName' | 'problem'> & { avatar: string | null };
 export interface CreatorPage<T> { items: T[]; page: number; pageSize: number; total: number; }
 export interface CreatorClientOrders { client: CreatorClient; orders: CreatorCommission[]; }
@@ -501,6 +512,10 @@ export class CreatorStudioService {
 
   moveToQueue(orderId: number, queueId: number | null): Observable<void> {
     return this.http.put<void>(`${this.base}/commissions/${orderId}/queue`, { queueId });
+  }
+
+  importOrders(groups: CreatorImportGroup[]): Observable<{ created: number; skipped: number }> {
+    return this.http.post<{ created: number; skipped: number }>(`${this.base}/imports`, { groups });
   }
 
   publicQueue(): Observable<CreatorPublicQueueSettings> {

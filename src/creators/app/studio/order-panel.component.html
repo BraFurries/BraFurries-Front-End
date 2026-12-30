@@ -12,7 +12,7 @@
     </div>
 
     @if (open.client?.notes; as notes) { <p class="-mt-2 whitespace-pre-line break-words rounded-xl bg-[#fff1c9] px-3.5 py-2.5 text-[#5c4300]">{{ notes }}</p> }
-    @if (open.steps.length) { <studio-stroke [value]="progress()" [thick]="true"></studio-stroke> }
+    @if (open.steps.length) { <studio-stroke [value]="progress()" [steps]="open.steps.length" [thick]="true"></studio-stroke> }
 
     <button type="button" (click)="store.advance(order)" [disabled]="busy()"
       class="min-h-12 lg:min-h-10 break-words rounded-2xl px-4 py-2 text-lg font-bold disabled:opacity-60"

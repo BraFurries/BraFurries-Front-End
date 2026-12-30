@@ -8,6 +8,7 @@ import { AtelierComponent } from './atelier.component';
 import { CalendarPageComponent } from './calendar-page.component';
 import { ClientComponent } from './client.component';
 import { ClientsComponent } from './clients.component';
+import { ImportBoardComponent } from './import-board.component';
 import { OrdersComponent } from './orders.component';
 import { PaceComponent } from './pace.component';
 import { ReferencesComponent } from './references.component';
@@ -33,6 +34,7 @@ export const studioRoutes: Routes = [{
   children: [
     { path: '', pathMatch: 'full', component: TodayComponent },
     { path: 'pedidos', component: OrdersComponent },
+    { path: 'importar', component: ImportBoardComponent },
     { path: 'calendario', component: CalendarPageComponent },
     { path: 'clientes', component: ClientsComponent },
     { path: 'clientes/:orderId', component: ClientComponent },
