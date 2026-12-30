@@ -53,7 +53,7 @@ describe('Creators site', () => {
     harness.detectChanges();
     const links = Array.from(harness.routeNativeElement!.querySelectorAll('a')).map(link => link.getAttribute('href'));
     expect(links).toContain('/estudio/producao/dados');
-    expect(links.some(link => link?.includes('/painel'))).toBeFalse();
+    expect(links.some(link => link?.startsWith('/painel'))).toBeFalse();
   });
 
   describe('shared session', () => {

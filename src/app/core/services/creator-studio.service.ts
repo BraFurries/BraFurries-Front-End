@@ -35,6 +35,8 @@ export interface CreatorCommission extends CreatorCommissionInput {
   currentStageDefinitionId?: number | null;
   sourceWorkflowId?: number | null;
   currentStagePosition?: number | null;
+  totalSteps?: number | null;
+  completedSteps?: number | null;
 }
 
 export interface CreatorCommissionPage {

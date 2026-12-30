@@ -6,7 +6,7 @@ import {
   CreatorGlobalWorkflow, CreatorStudioService, CreatorWorkflow, CreatorWorkflowDraft
 } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
-import { CREATOR_STUDIO_BASE } from './creator-studio-base';
+import { CREATOR_STUDIO_BASE, CREATOR_STUDIO_ORDERS } from './creator-studio-base';
 
 /**
  * Pro catalog: a small configuration page, independent of the selected
@@ -19,6 +19,7 @@ import { CREATOR_STUDIO_BASE } from './creator-studio-base';
 })
 export class CreatorProductionComponent implements OnInit, OnDestroy {
   readonly base = inject(CREATOR_STUDIO_BASE);
+  readonly ordersUrl = inject(CREATOR_STUDIO_ORDERS);
   loading = true;
   catalogLoading = false;
   allowed = false;

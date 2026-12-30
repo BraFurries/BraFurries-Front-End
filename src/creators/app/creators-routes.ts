@@ -15,7 +15,7 @@ export const creatorsRoutes: Routes = [
     loadComponent: () => import('../../app/modules/auth/social-register/social-register.component')
       .then(m => m.SocialRegisterComponent) },
   { path: 'estudio', canActivate: [toolSiteSessionGuard],
-    loadChildren: () => import('../../app/modules/dashboard/creators/creator-studio.module').then(m => m.CreatorStudioModule) },
+    loadChildren: () => import('./studio/studio-routes').then(m => m.CreatorsStudioModule) },
   { path: 'login', redirectTo: 'entrar' },
   // The studio's old path; the rest of the address is kept.
   { path: 'painel/creators', redirectTo: 'estudio' },

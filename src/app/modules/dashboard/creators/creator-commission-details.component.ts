@@ -10,7 +10,7 @@ import {
   CreatorStudioService
 } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
-import { CREATOR_STUDIO_BASE } from './creator-studio-base';
+import { CREATOR_STUDIO_BASE, CREATOR_STUDIO_ORDERS } from './creator-studio-base';
 
 /**
  * Private Pro commission detail page: reference links and artist-entered updates.
@@ -24,6 +24,7 @@ import { CREATOR_STUDIO_BASE } from './creator-studio-base';
 })
 export class CreatorCommissionDetailsComponent implements OnInit, OnDestroy {
   readonly base = inject(CREATOR_STUDIO_BASE);
+  readonly ordersUrl = inject(CREATOR_STUDIO_ORDERS);
   readonly kinds: { value: CreatorActivityKind; label: string }[] = [
     { value: 'NOTE', label: 'Observação' },
     { value: 'REVISION_REQUEST', label: 'Pedido de correção' },
