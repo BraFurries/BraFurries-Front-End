@@ -8,7 +8,6 @@ import { BehaviorSubject, of } from 'rxjs';
 import { UserService } from '../../app/core/services/user.service';
 import { TOOL_SITE } from '../../app/core/tool-site/tool-site';
 import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-session.service';
-import { CREATOR_STUDIO_BASE } from '../../app/modules/dashboard/creators/creator-studio-base';
 import { creatorsRoutes } from './creators-routes';
 import { CreatorsLandingComponent } from './pages/landing.component';
 import { CreatorsLoginComponent } from './pages/login.component';
@@ -39,7 +38,6 @@ describe('Creators site', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(creatorsRoutes), provideHttpClient(), provideHttpClientTesting(), site,
-        { provide: CREATOR_STUDIO_BASE, useValue: '/estudio' },
         { provide: UserService, useValue: {
           user$: new BehaviorSubject(user), getUser: () => user, ensureValidSession: () => of(true), hasRecoverableSession: () => false
         } }

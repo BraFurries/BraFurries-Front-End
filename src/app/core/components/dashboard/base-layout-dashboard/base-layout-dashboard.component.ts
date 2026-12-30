@@ -13,6 +13,7 @@ import { CommunitySummary } from '../../../services/community-access.service';
 import { GoogleDriveBrowserService } from '../../../services/google-drive-browser.service';
 import { PlatformAccessService } from '../../../services/platform-access.service';
 import { CommerceArtistService } from '../../../services/commerce-artist.service';
+import { environment } from '../../../../../environments/environment';
 import { CreatorStudioService } from '../../../services/creator-studio.service';
 import { PartnerDiscordService } from '../../../services/partner-discord.service';
 import { UserPermissionsService } from '../../../services/user-permissions.service';
@@ -35,6 +36,7 @@ export class BaseLayoutDashboardComponent implements OnInit, OnDestroy {
   showPartnersMenu = false;
   showMyPartnerPublications = false;
   showMyArtistPortal = false;
+  readonly creatorStudioUrl = `${environment.creatorsSiteUrl}/estudio`;
   showCreatorStudio = false;
   showCreatorStudioData = false;
   currentUser: User | null = null;

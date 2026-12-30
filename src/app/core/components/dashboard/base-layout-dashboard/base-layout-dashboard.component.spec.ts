@@ -267,7 +267,7 @@ describe('BaseLayoutDashboardComponent', () => {
   it('hides the Studio menu from people without explicit Pro authorization', () => {
     expect(creators.myAccess).toHaveBeenCalledTimes(1);
     expect(component.showCreatorStudio).toBeFalse();
-    expect(fixture.nativeElement.querySelector('a[href="/painel/creators"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href*="/estudio"]')).toBeNull();
   });
 
   it('shows the Studio menu only when the authenticated account has active Pro', () => {
@@ -278,7 +278,7 @@ describe('BaseLayoutDashboardComponent', () => {
     user$.next({ ...user, id: 2 });
     fixture.detectChanges();
     expect(component.showCreatorStudio).toBeTrue();
-    expect(fixture.nativeElement.querySelector('a[href="/painel/creators"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[href*="/estudio"]')).toBeTruthy();
 
     creators.myAccess.and.returnValue(of({
       allowed: true, tier: 'FREE', status: 'ACTIVE',
@@ -288,7 +288,7 @@ describe('BaseLayoutDashboardComponent', () => {
     fixture.detectChanges();
     expect(component.showCreatorStudio).toBeFalse();
     expect(component.showCreatorStudioData).toBeTrue();
-    expect(fixture.nativeElement.querySelector('a[href="/painel/creators"]')?.textContent)
+    expect(fixture.nativeElement.querySelector('a[href*="/estudio"]')?.textContent)
       .toContain('Meus dados Creators');
   });
 
@@ -301,12 +301,12 @@ describe('BaseLayoutDashboardComponent', () => {
     fixture.detectChanges();
     expect(component.showCreatorStudio).toBeFalse();
     expect(component.showCreatorStudioData).toBeTrue();
-    expect(fixture.nativeElement.querySelector('a[href="/painel/creators"]')?.textContent)
+    expect(fixture.nativeElement.querySelector('a[href*="/estudio"]')?.textContent)
       .toContain('Meus dados Creators');
     user$.next(null);
     fixture.detectChanges();
     expect(component.showCreatorStudioData).toBeFalse();
-    expect(fixture.nativeElement.querySelector('a[href="/painel/creators"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href*="/estudio"]')).toBeNull();
   });
 
   it('hides Minhas Artes for ordinary accounts without an artist link', () => {

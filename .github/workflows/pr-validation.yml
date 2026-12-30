@@ -165,6 +165,7 @@ jobs:
           --include=**/tool-site-handoff.component.spec.ts
           --include=**/coddy-site.spec.ts
           --include=**/creators-site.spec.ts
+          --include=**/creators-redirect.component.spec.ts
           --include=**/studio.spec.ts
           --include=**/economy-panel.component.spec.ts
 
