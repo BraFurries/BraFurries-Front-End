@@ -1,0 +1,14 @@
+/* Creators site (creators.brafurries.com.br): browser-only app that reuses src/app. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/creators",
+    "types": []
+  },
+  "files": [
+    "src/creators/main.ts"
+  ],
+  "include": [
+    "src/**/*.d.ts"
+  ]
+}

@@ -4,11 +4,11 @@ import { environment } from '../../../environments/environment';
 
 /** Dashboard links shared with the BraFurries site (e.g. partner admin) open there. */
 @Component({
-  selector: 'coddy-brafurries-redirect',
+  selector: 'app-brafurries-redirect',
   standalone: true,
   template: `<p class="px-6 py-24 text-center text-gray-600" role="status">Abrindo na BraFurries…</p>`
 })
-export class CoddyBraFurriesRedirectComponent implements OnInit {
+export class BraFurriesRedirectComponent implements OnInit {
   constructor(private readonly router: Router) {}
 
   ngOnInit(): void {

@@ -1,12 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { CdkDragEnd, CdkDragMove, DragDropModule } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AfterViewChecked, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, inject, Input, NgZone, OnChanges, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { distinctUntilChanged, forkJoin, Subject, takeUntil } from 'rxjs';
 import { CreatorCalendarItem, CreatorCalendarKind, CreatorCalendarStatusFilter, CreatorStudioService } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
+import { CREATOR_STUDIO_BASE } from './creator-studio-base';
 
 interface CalendarDay {
   date: string;
@@ -28,6 +29,7 @@ const STATUS_FILTER_KEY = 'creator_calendar_status_filter';
   styleUrls: ['./creator-calendar.component.css']
 })
 export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
+  readonly base = inject(CREATOR_STUDIO_BASE);
   @Input() commissionId: number | null = null;
   @ViewChildren('calendarTarget', { read: ElementRef }) private targets!: QueryList<ElementRef<HTMLElement>>;
 

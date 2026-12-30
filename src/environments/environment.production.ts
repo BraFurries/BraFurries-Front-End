@@ -9,4 +9,5 @@ export const environment = {
   apiBaseUrl: 'https://api.brafurries.com.br',
   brafurriesSiteUrl: 'https://brafurries.com.br',
   coddySiteUrl: 'https://coddy.brafurries.com.br',
+  creatorsSiteUrl: 'https://creators.brafurries.com.br',
 };

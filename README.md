@@ -1,6 +1,6 @@
 # BraFurries Front-End
 
-Interface da [BraFurries](https://brafurries.com.br), plataforma de gestão de comunidades, eventos, equipes e artistas. Este repositório gera dois sites a partir do mesmo código: o da BraFurries e o do [Coddy](https://coddy.brafurries.com.br), o bot da plataforma no Discord.
+Interface da [BraFurries](https://brafurries.com.br), plataforma de gestão de comunidades, eventos, equipes e artistas. Este repositório gera três sites a partir do mesmo código: o da BraFurries, o do [Coddy](https://coddy.brafurries.com.br), o bot da plataforma no Discord, e o do Creators, o estúdio de encomendas para artistas.
 
 > **English:** Angular 19 front-end for BraFurries, a multi-tenant platform for managing online communities, events, teams and artists. It builds two sites from one codebase.
 
@@ -31,7 +31,7 @@ Também fazem parte:
 
 ## Decisões do projeto
 
-- **Dois sites e um só código.** O painel do Coddy aparece nos dois endereços sem duplicar telas.
+- **Três sites e um só código.** As telas do Coddy e do Creator Studio são reaproveitadas entre os endereços, sem duplicação.
 - **Permissão é da API.** A interface mostra o que cada pessoa pode fazer, mas nunca é a única proteção.
 - **Carregamento sob demanda.** As áreas principais só são baixadas quando a pessoa entra nelas.
 - **TypeScript estrito** no código e nos templates.
@@ -50,12 +50,13 @@ npm run start:local-api
 O site abre em `http://localhost:4200`.
 
 > [!WARNING]
-> `npm start` e `npm run start:coddy` usam a API de **produção**. Para desenvolver, use `start:local-api`.
+> `npm start`, `npm run start:coddy` e `npm run start:creators` usam a API de **produção**. Para desenvolver, use `start:local-api`.
 
 | Comando | O que faz |
 |---|---|
 | `npm run build` | Gera o site da BraFurries |
 | `npm run build:coddy` | Gera o site do Coddy |
+| `npm run build:creators` | Gera o site do Creators |
 | `npm test` | Executa os testes no Karma |
 
 São mais de 1.500 testes automatizados.
@@ -69,6 +70,7 @@ src/
 │   ├── shared/     componentes e modelos reutilizáveis
 │   └── modules/    site público, autenticação, painel e sala de prova
 ├── coddy/          site do Coddy
+├── creators/       site do Creators
 └── environments/   configuração por ambiente
 ```
 

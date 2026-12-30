@@ -1,14 +1,17 @@
+import type { ToolSiteId } from '../tool-site/tool-site';
+
 /**
- * Shared session between brafurries.com.br and coddy.brafurries.com.br.
+ * Shared session between brafurries.com.br and its tool sites (coddy. and
+ * creators.brafurries.com.br).
  *
- * The Coddy site keeps a PKCE verifier in sessionStorage and sends only its
+ * The tool site keeps a PKCE verifier in sessionStorage and sends only its
  * S256 challenge to the BraFurries site. The BraFurries site, if signed in,
- * asks the API for a one-time code bound to the Coddy origin and that
+ * asks the API for a one-time code bound to that site's origin and that
  * challenge, and returns it in the URL fragment (never sent to servers or in
- * Referer). The Coddy site exchanges code + verifier for its own session.
+ * Referer). The tool site exchanges code + verifier for its own session.
  */
 
-export const SESSION_HANDOFF_BRAFURRIES_PATH = '/auth/coddy';
+export const sessionHandoffPath = (site: ToolSiteId): string => `/auth/${site}`;
 export const SESSION_HANDOFF_RETURN_PATH = '/auth/retorno';
 
 const CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;

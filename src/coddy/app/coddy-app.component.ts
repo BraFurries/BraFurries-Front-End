@@ -4,7 +4,7 @@ import { ActivatedRoute, NavigationEnd, NavigationError, Router, RouterLink, Rou
 import { Subscription, filter } from 'rxjs';
 import { StaleChunkRecoveryService } from '../../app/core/services/stale-chunk-recovery.service';
 import { UserService } from '../../app/core/services/user.service';
-import { CoddySessionHandoffService } from './coddy-session-handoff.service';
+import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-session.service';
 
 type Layout = 'full' | 'app' | 'bare';
 
@@ -59,7 +59,7 @@ export class CoddyAppComponent implements OnDestroy {
     readonly users: UserService,
     private readonly router: Router,
     private readonly route: ActivatedRoute,
-    private readonly handoff: CoddySessionHandoffService,
+    private readonly handoff: ToolSiteSessionService,
     staleChunkRecovery: StaleChunkRecoveryService
   ) {
     this.subscriptions.add(router.events

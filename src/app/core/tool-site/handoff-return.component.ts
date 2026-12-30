@@ -1,28 +1,30 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { fragmentParams, safeReturnPath } from '../../../app/core/auth/session-handoff';
-import { UserService } from '../../../app/core/services/user.service';
-import { CoddySessionHandoffService } from '../coddy-session-handoff.service';
+import { fragmentParams, safeReturnPath } from '../auth/session-handoff';
+import { UserService } from '../services/user.service';
+import { TOOL_SITE, ToolSite } from './tool-site';
+import { ToolSiteSessionService } from './tool-site-session.service';
 
-/** coddy.brafurries.com.br/auth/retorno#code=…&return=… */
+/** <tool site>/auth/retorno#code=…&return=… */
 @Component({
-  selector: 'coddy-handoff-return',
+  selector: 'app-tool-site-handoff-return',
   standalone: true,
   template: `<p class="px-6 py-24 text-center text-lg text-gray-600" role="status" aria-live="polite">Entrando…</p>`
 })
-export class CoddyHandoffReturnComponent implements OnInit {
+export class ToolSiteHandoffReturnComponent implements OnInit {
 
   constructor(
     private readonly router: Router,
     private readonly users: UserService,
-    private readonly handoff: CoddySessionHandoffService
+    private readonly handoff: ToolSiteSessionService,
+    @Inject(TOOL_SITE) private readonly site: ToolSite
   ) {}
 
   ngOnInit(): void {
     const params = fragmentParams(window.location.hash);
     // The one-time code must not stay in history.
     window.history.replaceState(null, '', window.location.pathname);
-    const returnPath = safeReturnPath(params.get('return'), '/servidores');
+    const returnPath = safeReturnPath(params.get('return'), this.site.home);
     const code = params.get('code');
     const verifier = this.handoff.takeVerifier();
 

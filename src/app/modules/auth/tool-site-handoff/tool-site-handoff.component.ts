@@ -9,14 +9,20 @@ import {
   safeReturnPath
 } from '../../../core/auth/session-handoff';
 import { UserService } from '../../../core/services/user.service';
+import { ToolSiteId } from '../../../core/tool-site/tool-site';
+
+const SITES: Record<ToolSiteId, { name: string; url: string; home: string }> = {
+  coddy: { name: 'Coddy', url: environment.coddySiteUrl, home: '/servidores' },
+  creators: { name: 'Creators', url: environment.creatorsSiteUrl, home: '/estudio' }
+};
 
 /**
- * brafurries.com.br/auth/coddy — hands the current BraFurries session to the
- * Coddy site. Never shows a login unless the Coddy site asked for one
- * (`entrar=1`); otherwise an anonymous visitor goes straight back to Coddy.
+ * brafurries.com.br/auth/coddy and /auth/creators — hands the current BraFurries
+ * session to that tool site. Never shows a login unless the site asked for one
+ * (`entrar=1`); otherwise an anonymous visitor goes straight back.
  */
 @Component({
-  selector: 'app-coddy-handoff',
+  selector: 'app-tool-site-handoff',
   standalone: true,
   template: `
     <main class="flex min-h-screen items-center justify-center bg-braDark px-6 font-archivo text-white">
@@ -24,8 +30,9 @@ import { UserService } from '../../../core/services/user.service';
     </main>
   `
 })
-export class CoddyHandoffComponent implements OnInit {
-  message = 'Abrindo o Coddy…';
+export class ToolSiteHandoffComponent implements OnInit {
+  private readonly site = SITES[this.route.snapshot.data['site'] as ToolSiteId];
+  message = `Abrindo o ${this.site.name}…`;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -42,7 +49,7 @@ export class CoddyHandoffComponent implements OnInit {
   private async handOff(): Promise<void> {
     const query = this.route.snapshot.queryParamMap;
     const challenge = query.get('challenge');
-    const returnPath = safeReturnPath(query.get('return'), '/servidores');
+    const returnPath = safeReturnPath(query.get('return'), this.site.home);
 
     if (!isValidChallenge(challenge)) {
       this.back({ erro: 'pedido-invalido', return: returnPath });
@@ -61,18 +68,18 @@ export class CoddyHandoffComponent implements OnInit {
 
     try {
       const { code } = await firstValueFrom(
-        this.userService.requestSessionHandoff(environment.coddySiteUrl, challenge)
+        this.userService.requestSessionHandoff(this.site.url, challenge)
       );
       this.back({ code, return: returnPath });
     } catch {
-      this.message = 'Não foi possível abrir o Coddy. Voltando…';
+      this.message = `Não foi possível abrir o ${this.site.name}. Voltando…`;
       this.back({ erro: 'falha', return: returnPath });
     }
   }
 
   private back(params: Record<string, string>): void {
     const fragment = new URLSearchParams(params).toString();
-    this.redirect(`${environment.coddySiteUrl}${SESSION_HANDOFF_RETURN_PATH}#${fragment}`);
+    this.redirect(`${this.site.url}${SESSION_HANDOFF_RETURN_PATH}#${fragment}`);
   }
 
   protected redirect(url: string): void {

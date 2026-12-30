@@ -14,9 +14,6 @@ import { CommerceAccessComponent } from './commerce/commerce-access.component';
 import { CommerceCatalogComponent } from './commerce/commerce-catalog.component';
 import { CommerceFinanceComponent } from './commerce/commerce-finance.component';
 import { CommerceArtistPortalComponent } from './commerce/commerce-artist-portal.component';
-import { CreatorStudioComponent } from './creators/creator-studio.component';
-import { CreatorProductionComponent } from './creators/creator-production.component';
-import { CreatorCommissionDetailsComponent } from './creators/creator-commission-details.component';
 import { RecrutamentoComponent } from './recrutamento/recrutamento.component';
 import { InscricoesComponent } from './inscricoes/inscricoes.component';
 import { TriagemComponent } from './triagem/triagem.component';
@@ -30,14 +27,7 @@ const routes: Routes = [
       { path: 'perfil', component: PerfilComponent },
       { path: 'arquivos', loadComponent: () => import('./arquivos/google-drive-browser.component').then(m => m.GoogleDriveBrowserComponent) },
       { path: 'minhas-artes', component: CommerceArtistPortalComponent },
-      { path: 'creators', component: CreatorStudioComponent },
-      // Existing deep link becomes a quiet overview, with focused child pages.
-      { path: 'creators/producao', component: CreatorProductionComponent, data: { section: 'home' } },
-      { path: 'creators/producao/artes', component: CreatorProductionComponent, data: { section: 'arts' } },
-      { path: 'creators/producao/dados', component: CreatorStudioComponent, data: { privacyOnly: true } },
-      { path: 'creators/producao/processos', component: CreatorProductionComponent, data: { section: 'processes' } },
-      { path: 'creators/producao/quadro', redirectTo: 'creators', pathMatch: 'full' },
-      { path: 'creators/pedido/:id', component: CreatorCommissionDetailsComponent },
+      { path: 'creators', loadChildren: () => import('./creators/creator-studio.module').then(m => m.CreatorStudioModule) },
       { path: 'minhas-parcerias', component: PartnerPostingComponent },
       { path: 'meus-cargos', loadComponent: () => import('./meus-cargos/my-store-roles.component').then(m => m.MyStoreRolesComponent) },
       { path: 'gestao-comercial/financeiro', component: CommerceFinanceComponent },

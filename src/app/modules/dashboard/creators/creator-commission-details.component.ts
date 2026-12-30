@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { combineLatest, forkJoin, Observable, Subject, takeUntil } from 'rxjs';
 import {
@@ -10,6 +10,7 @@ import {
   CreatorStudioService
 } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
+import { CREATOR_STUDIO_BASE } from './creator-studio-base';
 
 /**
  * Private Pro commission detail page: reference links and artist-entered updates.
@@ -22,6 +23,7 @@ import { UserService } from '../../../core/services/user.service';
   templateUrl: './creator-commission-details.component.html'
 })
 export class CreatorCommissionDetailsComponent implements OnInit, OnDestroy {
+  readonly base = inject(CREATOR_STUDIO_BASE);
   readonly kinds: { value: CreatorActivityKind; label: string }[] = [
     { value: 'NOTE', label: 'Observação' },
     { value: 'REVISION_REQUEST', label: 'Pedido de correção' },

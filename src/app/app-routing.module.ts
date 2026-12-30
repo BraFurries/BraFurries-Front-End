@@ -24,12 +24,13 @@ const routes: Routes = [
     loadComponent: () => import('./modules/auth/access-invite/access-invite.component')
       .then(m => m.AccessInviteComponent)
   },
-  // Session handoff to coddy.brafurries.com.br: must work signed in or out.
-  {
-    path: 'auth/coddy',
-    loadComponent: () => import('./modules/auth/coddy-handoff/coddy-handoff.component')
-      .then(m => m.CoddyHandoffComponent)
-  },
+  // Session handoff to the tool sites: must work signed in or out.
+  ...(['coddy', 'creators'] as const).map(site => ({
+    path: `auth/${site}`,
+    data: { site },
+    loadComponent: () => import('./modules/auth/tool-site-handoff/tool-site-handoff.component')
+      .then(m => m.ToolSiteHandoffComponent)
+  })),
   // Isolated exam room: no dashboard shell, only the attempt itself.
   {
     path: 'prova/:communityId/:applicationId',

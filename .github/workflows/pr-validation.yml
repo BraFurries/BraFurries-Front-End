@@ -162,8 +162,9 @@ jobs:
           --include=**/social-register.component.spec.ts
           --include=**/sobre-nos.component.spec.ts
           --include=**/session-handoff.spec.ts
-          --include=**/coddy-handoff.component.spec.ts
+          --include=**/tool-site-handoff.component.spec.ts
           --include=**/coddy-site.spec.ts
+          --include=**/creators-site.spec.ts
           --include=**/economy-panel.component.spec.ts
 
       - name: Partner Markdown editor regression tests
@@ -200,3 +201,6 @@ jobs:
 
       - name: Build Coddy site
         run: npm run build:coddy
+
+      - name: Build Creators site
+        run: npm run build:creators
