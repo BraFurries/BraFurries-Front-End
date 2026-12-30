@@ -1,0 +1,136 @@
+<studio-header title="Meu ritmo"></studio-header>
+<div role="group" aria-label="Período" class="mb-5 flex flex-wrap gap-2">
+  @for (months of periods; track months) {
+    <button type="button" (click)="period.set(months)" [attr.aria-pressed]="period() === months"
+      class="min-h-11 rounded-xl px-3.5 font-semibold transition-colors lg:min-h-9"
+      [class]="period() === months ? 'bg-[#3b1541] text-white' : 'bg-[#e6dfec] hover:bg-[#d9cfe1]'">{{ months }} meses</button>
+  }
+</div>
+
+@if (failed()) {
+  <section role="alert" class="rounded-2xl bg-white p-7">
+    <h2 class="font-amaranth text-xl font-bold">Não conseguimos carregar o seu ritmo</h2>
+    <button type="button" (click)="store.refresh()" class="mt-4 min-h-11 rounded-2xl bg-braPurple px-6 font-bold text-white lg:min-h-10">Tentar de novo</button>
+  </section>
+} @else if (data()) {
+  @let pace = data()!;
+  @if (!pace.orders && !pace.deliveries) {
+    <section class="rounded-2xl bg-white p-8">
+      <h2 class="font-amaranth text-xl font-bold">Nada para contar neste período</h2>
+      <p class="mt-2">Os números aparecem conforme você anota pedidos e marca entregas.</p>
+    </section>
+  } @else {
+    <div class="flex flex-col gap-6 transition-opacity" [class.opacity-50]="loading()">
+      <dl class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div class="flex flex-col rounded-2xl bg-white p-4">
+          <dt class="order-2 text-gray-600">{{ pace.orders === 1 ? 'pedido chegou' : 'pedidos chegaram' }}</dt>
+          <dd class="font-amaranth text-3xl font-bold">{{ pace.orders }}</dd>
+        </div>
+        <div class="flex flex-col rounded-2xl bg-white p-4">
+          <dt class="order-2 text-gray-600">{{ pace.deliveries === 1 ? 'entregue' : 'entregues' }}</dt>
+          <dd class="font-amaranth text-3xl font-bold">{{ pace.deliveries }}</dd>
+        </div>
+        <div class="flex flex-col rounded-2xl bg-white p-4">
+          @if (pace.onTime.of) {
+            <dt class="order-2 text-gray-600">{{ pace.onTime.of === 1 ? 'entrega com data saiu no prazo' : 'entregas com data saíram no prazo' }}</dt>
+            <dd class="font-amaranth text-3xl font-bold">{{ pace.onTime.deliveries }} <span class="text-xl">de {{ pace.onTime.of }}</span></dd>
+          } @else {
+            <dt class="font-semibold">No prazo</dt><dd class="text-gray-600">Combine a data de entrega nos pedidos para acompanhar.</dd>
+          }
+        </div>
+        <div class="flex flex-col rounded-2xl bg-white p-4">
+          @if (pace.clients.total) {
+            <dt class="order-2 text-gray-600">{{ pace.clients.total === 1 ? 'cliente pediu mais de uma vez' : 'clientes pediram mais de uma vez' }}</dt>
+            <dd class="font-amaranth text-3xl font-bold">{{ pace.clients.returning }} <span class="text-xl">de {{ pace.clients.total }}</span></dd>
+          } @else {
+            <dt class="font-semibold">Clientes que voltam</dt><dd class="text-gray-600">Nenhum pedido novo neste período.</dd>
+          }
+        </div>
+      </dl>
+
+      <div class="grid items-start gap-6 xl:grid-cols-2">
+        <section class="rounded-2xl bg-white p-5">
+          <h2 class="font-amaranth text-xl font-bold">Artes que mais saem</h2>
+          @if (popular().length) {
+            <ul class="mt-4 flex flex-col gap-4">
+              @for (row of popular(); track row.id) {
+                <li>
+                  <p class="flex justify-between gap-4"><span class="min-w-0 break-words font-semibold">{{ row.name }}</span><span class="shrink-0">{{ row.value === 1 ? '1 pedido' : row.value + ' pedidos' }}</span></p>
+                  <div aria-hidden="true" class="mt-1.5 h-3"><div class="h-3 rounded-r bg-braPurple transition-[width] duration-500 motion-reduce:transition-none" [style.width.%]="row.width"></div></div>
+                </li>
+              }
+            </ul>
+          } @else { <p class="mt-3">Nenhum pedido novo neste período.</p> }
+        </section>
+
+        <section class="rounded-2xl bg-white p-5">
+          <h2 class="font-amaranth text-xl font-bold">Quanto tempo cada arte leva</h2>
+          <div role="group" aria-label="Contar o tempo" class="mt-3 flex flex-wrap gap-2">
+            @for (option of options; track option.id) {
+              <button type="button" (click)="show(option.id)" [attr.aria-pressed]="from() === option.id"
+                class="min-h-11 rounded-xl px-3 font-semibold transition-colors lg:min-h-9"
+                [class]="from() === option.id ? 'bg-[#f3e2f6] text-[#5a1e62]' : 'text-gray-600 hover:bg-[#f6f4f9]'">{{ option.label }}</button>
+            }
+          </div>
+          @if (durations().length) {
+            <ul class="mt-4 flex flex-col gap-4">
+              @for (row of durations(); track row.id) {
+                <li>
+                  <p class="flex flex-wrap justify-between gap-x-4"><span class="min-w-0 break-words font-semibold">{{ row.name }}</span>
+                    <span>{{ daysLabel(row.value) }}&ngsp;<span class="text-gray-600">em {{ row.deliveries === 1 ? '1 entrega' : row.deliveries + ' entregas' }}</span></span></p>
+                  <div aria-hidden="true" class="mt-1.5 h-3"><div class="h-3 rounded-r bg-braPurple transition-[width] duration-500 motion-reduce:transition-none" [style.width.%]="row.width"></div></div>
+                </li>
+              }
+            </ul>
+            <p class="mt-4 text-gray-600">Metade das entregas levou até esse tempo.</p>
+          } @else if (!pace.deliveries) {
+            <p class="mt-3">Aparece depois da primeira entrega do período.</p>
+          } @else {
+            <p class="mt-3">{{ from() === 'sinceStart' ? 'O dia em que você começa cada pedido passou a ser guardado agora. Os próximos entregues aparecem aqui.' : 'Confira a data dos pedidos: elas estão depois da entrega.' }}</p>
+          }
+        </section>
+      </div>
+
+      <section class="rounded-2xl bg-white p-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h2 class="font-amaranth text-xl font-bold">O que chega e o que sai</h2>
+          <p class="flex gap-4"><span class="flex items-center gap-1.5"><span aria-hidden="true" class="h-3 w-3 rounded-sm bg-braPurple"></span>Chegaram</span>
+            <span class="flex items-center gap-1.5"><span aria-hidden="true" class="h-3 w-3 rounded-sm bg-[#1f9ed4]"></span>Entregues</span></p>
+        </div>
+        <p class="text-gray-600">{{ balance() }}</p>
+        <ol class="mt-6 flex h-56 items-stretch">
+          @for (month of months(); track month.month) {
+            <li tabindex="0" [attr.aria-label]="month.fullName + ': ' + month.orders + ' chegaram, ' + month.deliveries + ' entregues'"
+              class="group relative flex min-w-0 flex-1 flex-col rounded-lg px-0.5 outline-offset-2 hover:bg-[#f6f4f9] sm:px-2">
+              <div aria-hidden="true" class="flex min-h-0 flex-1 items-end justify-center gap-0.5 border-b border-[#cfc5d6] pt-6">
+                @for (bar of [{ value: month.orders, height: month.ordersHeight, color: '#8a3594' }, { value: month.deliveries, height: month.deliveriesHeight, color: '#1f9ed4' }]; track bar.color) {
+                  <div class="relative w-full max-w-8 rounded-t transition-[height] duration-500 motion-reduce:transition-none" [style.height.%]="bar.height" [style.background]="bar.color">
+                    @if (bar.value && period() < 12) { <span class="absolute inset-x-0 -top-6 text-center">{{ bar.value }}</span> }
+                  </div>
+                }
+              </div>
+              <span aria-hidden="true" class="pt-1.5 text-center text-sm text-gray-600 sm:text-base">
+                @if (period() === 12) { <span class="sm:hidden">{{ month.name.charAt(0) }}</span><span class="hidden sm:inline">{{ month.name }}</span> } @else { {{ month.name }} }
+              </span>
+              <div aria-hidden="true" class="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-xl bg-[#3b1541] px-3 py-2 text-white shadow-lg group-hover:block group-focus-visible:block"
+                [class]="$index < $count / 2 ? 'left-0' : 'right-0'">
+                <p>{{ month.fullName }}</p><p><strong>{{ month.orders }}</strong> chegaram</p><p><strong>{{ month.deliveries }}</strong> entregues</p>
+              </div>
+            </li>
+          }
+        </ol>
+        <details class="mt-4">
+          <summary class="cursor-pointer py-1.5 font-semibold text-braPurple">Ver em tabela</summary>
+          <table class="mt-2 w-full max-w-md text-left">
+            <thead><tr class="border-b border-[#cfc5d6]"><th scope="col" class="py-2 font-semibold">Mês</th><th scope="col" class="text-right font-semibold">Chegaram</th><th scope="col" class="text-right font-semibold">Entregues</th></tr></thead>
+            <tbody>
+              @for (month of months(); track month.month) {
+                <tr class="border-b border-[#ebe5ef]"><th scope="row" class="py-1.5 font-normal">{{ month.fullName }}</th><td class="text-right tabular-nums">{{ month.orders }}</td><td class="text-right tabular-nums">{{ month.deliveries }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      </section>
+    </div>
+  }
+} @else { <p role="status" class="py-16 text-center text-lg text-gray-600">Fazendo as contas…</p> }

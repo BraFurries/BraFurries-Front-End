@@ -6,7 +6,7 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
-import { CreatorCommission, CreatorCommissionStep, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
+import { CreatorCommission, CreatorCommissionStep, CreatorPace, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
 import { UserService } from '../../../app/core/services/user.service';
 import { ToolSiteSessionService } from '../../../app/core/tool-site/tool-site-session.service';
 import { CREATOR_STUDIO_BASE } from '../../../app/modules/dashboard/creators/creator-studio-base';
@@ -63,7 +63,7 @@ describe('Creators studio', () => {
     registerLocaleData(localePt);
     api = jasmine.createSpyObj<CreatorStudioService>('CreatorStudioService', ['myAccess', 'commissions', 'calendar', 'unplannedCalendar',
       'retention', 'artTypes', 'workflows', 'stageDefinitions', 'commissionSteps', 'moveCommissionToStep', 'updateCommissionStep',
-      'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search']);
+      'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search', 'pace']);
     api.myAccess.and.returnValue(of({ allowed: true, tier: 'PRO', status: 'ACTIVE' } as any));
     api.commissions.and.callFake((status) => of(page(status === 'IN_PROGRESS' ? [order(1), order(2)] : [])));
     api.calendar.and.returnValue(of({ items: [], hasMore: false } as any));
@@ -291,4 +291,46 @@ describe('Creators studio', () => {
     expect(TestBed.inject(Router).url).toBe('/estudio/referencias?pedido=2');
     expect(harness.routeNativeElement!.querySelector('dialog')).toBeNull();
   }));
+
+  const pace = (change: Partial<CreatorPace> = {}): CreatorPace => ({
+    orders: 5, deliveries: 3, onTime: { deliveries: 2, of: 3 }, clients: { total: 4, returning: 1 },
+    types: [{ artTypeId: 1, name: 'Badge', orders: 5, deliveries: 3, sinceRequest: { days: 12, deliveries: 3 }, sinceStart: { days: null, deliveries: 0 } }],
+    months: [{ month: '2026-12', orders: 4, deliveries: 1 }, { month: '2027-01', orders: 1, deliveries: 2 }], ...change
+  });
+
+  it('shows demand, dates, returning clients and what the months add up to', async () => {
+    api.pace.and.returnValue(of(pace()));
+    await open('/estudio/ritmo');
+    expect(api.pace).toHaveBeenCalledOnceWith(6);
+    ['5 pedidos', '2 de 3', '1 de 4', 'Chegaram 2 pedidos a mais do que você entregou'].forEach((part) => expect(text()).toContain(part));
+    expect(harness.routeNativeElement!.querySelector('[aria-label="dezembro de 2026: 4 chegaram, 1 entregues"]')).not.toBeNull();
+    api.pace.and.returnValue(of(pace({ orders: 2, deliveries: 3 })));
+    button('12 meses')!.click();
+    harness.detectChanges();
+    expect(api.pace).toHaveBeenCalledWith(12);
+    expect(text()).toContain('Você entregou 1 pedido a mais do que recebeu');
+  });
+
+  it('counts from the request until there is working time to show', async () => {
+    api.pace.and.returnValue(of(pace()));
+    await open('/estudio/ritmo');
+    expect(text()).toContain('12 dias em 3 entregas');
+    button('Do começo à entrega')!.click();
+    harness.detectChanges();
+    expect(text()).toContain('passou a ser guardado agora');
+    expect(text()).not.toContain('12 dias');
+
+    await TestBed.inject(Router).navigateByUrl('/estudio');
+    api.pace.and.returnValue(of(pace({ types: [{ ...pace().types[0], sinceStart: { days: 1, deliveries: 1 } }] })));
+    await TestBed.inject(Router).navigateByUrl('/estudio/ritmo');
+    harness.detectChanges();
+    expect(text()).toContain('1 dia em 1 entrega');
+  });
+
+  it('says there is nothing to count instead of showing zeros', async () => {
+    api.pace.and.returnValue(of(pace({ orders: 0, deliveries: 0, types: [] })));
+    await open('/estudio/ritmo');
+    expect(text()).toContain('Nada para contar neste período');
+    expect(harness.routeNativeElement!.querySelector('studio-pace dl')).toBeNull();
+  });
 });

@@ -76,6 +76,10 @@ export function dueLabel(due: string | null, today = localToday()): string {
   return due < today ? `Venceu em ${civilDate(due, today)}` : civilDate(due, today);
 }
 
+export function daysLabel(days: number): string {
+  return days < 1 ? 'menos de um dia' : days === 1 ? '1 dia' : `${days} dias`;
+}
+
 function isNear(date: string, today: string): boolean {
   return date >= addDays(today, -90) && date <= addDays(today, 90);
 }
