@@ -198,9 +198,21 @@ export interface CreatorSearchResult { orders: CreatorCommission[]; clients: Cre
 
 /** Median days, from this many deliveries; null when there is none to measure. */
 export interface CreatorDuration { days: number | null; deliveries: number; }
+export interface CreatorTypePace {
+  artTypeId: number | null;
+  name: string | null;
+  orders: number;
+  deliveries: number;
+  sinceRequest: CreatorDuration;
+  sinceStart: CreatorDuration;
+}
 export interface CreatorPace {
-  types: { artTypeId: number | null; name: string | null; deliveries: number; sinceRequest: CreatorDuration; sinceStart: CreatorDuration }[];
-  months: { month: string; deliveries: number }[];
+  orders: number;
+  deliveries: number;
+  onTime: { deliveries: number; of: number };
+  clients: { total: number; returning: number };
+  types: CreatorTypePace[];
+  months: { month: string; orders: number; deliveries: number }[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -393,8 +405,8 @@ export class CreatorStudioService {
     return this.http.get<CreatorPage<CreatorReferenceItem>>(`${this.base}/references`, { params: { q, page, pageSize } });
   }
 
-  pace(): Observable<CreatorPace> {
-    return this.http.get<CreatorPace>(`${this.base}/pace`);
+  pace(months: number): Observable<CreatorPace> {
+    return this.http.get<CreatorPace>(`${this.base}/pace`, { params: { months } });
   }
 
   search(q: string): Observable<CreatorSearchResult> {

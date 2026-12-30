@@ -76,7 +76,7 @@ export class AtelierComponent {
       switchMap((source) => {
         this.failed.set(false);
         return source ? forkJoin({ types: this.studio.artTypes(), workflows: this.studio.workflows(),
-          pace: this.studio.pace().pipe(catchError(() => of(null))) })
+          pace: this.studio.pace(12).pipe(catchError(() => of(null))) })
           .pipe(catchError(() => { this.failed.set(true); return of(null); })) : of(null);
       }), takeUntilDestroyed()
     ).subscribe((data) => this.data.set(data));
