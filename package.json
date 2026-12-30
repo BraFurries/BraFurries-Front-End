@@ -7,6 +7,7 @@
     "start:local-api": "ng serve --configuration local-api",
     "start:production-api": "ng serve --configuration production-api",
     "build": "ng build",
+    "postbuild": "node scripts/event-shell.mjs",
     "build:coddy": "ng build coddy-website",
     "start:coddy": "ng serve coddy-website --configuration production-api",
     "build:creators": "ng build creators-website",

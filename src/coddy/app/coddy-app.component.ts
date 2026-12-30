@@ -54,7 +54,8 @@ type Layout = 'full' | 'app' | 'bare';
   `
 })
 export class CoddyAppComponent implements OnDestroy {
-  layout: Layout = 'full';
+  /** Nothing around the page until the route says what goes there. */
+  layout: Layout = 'bare';
   private readonly subscriptions = new Subscription();
 
   constructor(

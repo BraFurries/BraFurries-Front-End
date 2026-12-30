@@ -1,6 +1,6 @@
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, Location } from '@angular/common';
 import { PublicAnalyticsComponent } from '../../app/core/analytics/public-analytics.component';
-import { Component, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { NavigationEnd, NavigationError, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { StaleChunkRecoveryService } from '../../app/core/services/stale-chunk-recovery.service';
@@ -57,6 +57,7 @@ export class CreatorsAppComponent implements OnDestroy {
   /** The studio brings its own menu in place of the site's header and footer. */
   readonly inStudio = signal(false);
   readonly atHome = signal(false);
+  private readonly location = inject(Location);
   private readonly events: Subscription;
 
   constructor(
@@ -65,15 +66,19 @@ export class CreatorsAppComponent implements OnDestroy {
     private readonly handoff: ToolSiteSessionService,
     staleChunkRecovery: StaleChunkRecoveryService
   ) {
+    // From the address itself: the public header must not show while the studio loads.
+    this.frameFor(this.location.path(true));
     this.events = router.events
       .pipe(filter(event => event instanceof NavigationError || event instanceof NavigationEnd))
       .subscribe(event => {
         if (event instanceof NavigationError) staleChunkRecovery.recover(event.error);
-        else {
-          this.inStudio.set(/^\/estudio(\/|\?|#|$)/.test(router.url));
-          this.atHome.set(/^\/([?#]|$)/.test(router.url));
-        }
+        else this.frameFor(router.url);
       });
+  }
+
+  private frameFor(url: string): void {
+    this.inStudio.set(/^\/(estudio|painel\/creators)(\/|\?|#|$)/.test(url));
+    this.atHome.set(/^\/?([?#]|$)/.test(url));
   }
 
   logout(): void {
