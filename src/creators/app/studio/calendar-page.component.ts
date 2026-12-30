@@ -17,13 +17,13 @@ export class CalendarPageComponent {
   private readonly calendar = viewChild(CreatorCalendarComponent);
 
   constructor() {
-    // The calendar loads by itself; reload it when an order changed in the panel.
+    // The calendar loads by itself; refresh it when an order changed in the panel.
     let seen = this.store.source();
     effect(() => {
       const source = this.store.source();
       if (source === seen) return;
       seen = source;
-      if (source) untracked(() => this.calendar()?.reload());
+      if (source) untracked(() => this.calendar()?.refresh());
     });
   }
 }

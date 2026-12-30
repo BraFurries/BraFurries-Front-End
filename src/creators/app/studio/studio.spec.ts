@@ -91,6 +91,7 @@ describe('Creators studio', () => {
 
   /** Signals reach the debounced search only when the view is checked. */
   function settle(): void {
+    tick(300); // the page itself opens asynchronously
     for (let round = 0; round < 3; round++) { harness.detectChanges(); tick(300); }
     harness.detectChanges();
   }
@@ -424,6 +425,17 @@ describe('Creators studio', () => {
     harness.detectChanges();
     expect(harness.routeNativeElement!.querySelector('nav [aria-label="Clientes"]')?.getAttribute('title')).toBe('Clientes');
     expect(localStorage.getItem('brf.creators.menu-collapsed')).toBe('1');
+  });
+
+  it('shows the account photo, and the initial when it does not load', async () => {
+    user.next({ id: 7, name: 'Ana', profileImageUrl: 'data:image/png;base64,quebrada' } as any);
+    await open('/estudio');
+    const photo = harness.routeNativeElement!.querySelector('studio-account-menu img');
+    expect(photo).not.toBeNull();
+    photo!.dispatchEvent(new Event('error'));
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('studio-account-menu img')).toBeNull();
+    expect(harness.routeNativeElement!.querySelector('studio-account-menu button')?.textContent).toContain('A');
   });
 
   it('account menu closes on Escape without closing the open order, and on an outside click', async () => {

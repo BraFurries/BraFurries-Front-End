@@ -10,7 +10,11 @@ import { RouterLink } from '@angular/router';
   template: `
     <button #trigger type="button" (click)="open.set(!open())" [attr.aria-expanded]="open()" aria-controls="menu-da-conta" [attr.aria-label]="'Conta de ' + shown()" [title]="collapsed() ? shown() : ''"
       class="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors hover:bg-white/15" [class]="(open() ? 'bg-white/15 ' : '') + (collapsed() ? 'lg:justify-center' : 'lg:bg-white/10')">
-      <span aria-hidden="true" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-braYellow font-amaranth text-lg font-bold text-braDark lg:h-8 lg:w-8">{{ initial() }}</span>
+      @if (photo() && photo() !== broken()) {
+        <img [src]="photo()" alt="" referrerpolicy="no-referrer" (error)="broken.set(photo())" class="h-9 w-9 shrink-0 rounded-full object-cover lg:h-8 lg:w-8">
+      } @else {
+        <span aria-hidden="true" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-braYellow font-amaranth text-lg font-bold text-braDark lg:h-8 lg:w-8">{{ initial() }}</span>
+      }
       <span class="hidden min-w-0 flex-1 truncate font-semibold" [class]="collapsed() ? '' : 'lg:block'">{{ shown() }}</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mr-1 hidden shrink-0" [class]="collapsed() ? '' : 'lg:block'"><path d="m8 10 4-4 4 4M8 14l4 4 4-4"></path></svg>
     </button>
@@ -37,6 +41,9 @@ import { RouterLink } from '@angular/router';
 })
 export class AccountMenuComponent {
   readonly name = input.required<string>();
+  readonly photo = input<string | null>(null);
+  /** The address that failed, so a new photo gets its own chance. */
+  readonly broken = signal<string | null>(null);
   readonly collapsed = input(false);
   /** Studio pages that do not fit the phone bar. */
   readonly pages = input<{ label: string; path: string; icon: string }[]>([]);
