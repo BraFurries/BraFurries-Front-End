@@ -1,17 +1,18 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
-import { CreatorArtType, CreatorPace, CreatorStudioService, CreatorWorkflow } from '../../../app/core/services/creator-studio.service';
+import { CreatorArtType, CreatorPace, CreatorStudioService, CreatorVisibility, CreatorWorkflow } from '../../../app/core/services/creator-studio.service';
 import { daysLabel } from './order-progress';
 import { StudioHeaderComponent } from './studio-header.component';
 import { StudioStore } from './studio-store.service';
+import { VisibilityOptionsComponent } from './visibility-options.component';
 
 /** What the artist makes and how; the editors are one click away. */
 @Component({
   selector: 'studio-atelier',
   standalone: true,
-  imports: [RouterLink, StudioHeaderComponent],
+  imports: [RouterLink, StudioHeaderComponent, VisibilityOptionsComponent],
   template: `
     <studio-header title="Meu ateliê"></studio-header>
     @if (failed()) {
@@ -37,6 +38,14 @@ import { StudioStore } from './studio-store.service';
                 <a routerLink="/estudio/producao/artes" class="inline-flex min-h-11 lg:min-h-9 items-center rounded-xl bg-braPurple px-5 font-bold text-white no-underline">Adicionar arte</a></li>
             }
           </ul>
+          <h2 class="mb-2.5 mt-6 font-amaranth text-xl font-bold">O que os clientes veem</h2>
+          <div class="rounded-2xl bg-white px-5 py-4 lg:px-4">
+            @if (visibility(); as value) {
+              <p class="mb-2 text-gray-700">Vale para os pedidos em que você não escolher diferente. O nome do pedido e a situação sempre aparecem.</p>
+              <studio-visibility-options [value]="value" [disabled]="saving()" (changed)="show($event)"></studio-visibility-options>
+              @if (saveFailed()) { <p role="alert" class="mt-2 font-semibold text-[#8f1d1d]">Não deu para salvar. Tente de novo.</p> }
+            } @else { <p>Não conseguimos carregar esta parte agora.</p> }
+          </div>
         </section>
         <section>
           <div class="mb-2.5 flex items-center justify-between gap-3">
@@ -70,16 +79,36 @@ export class AtelierComponent {
   private readonly studio = inject(CreatorStudioService);
   readonly data = signal<{ types: CreatorArtType[]; workflows: CreatorWorkflow[]; pace: CreatorPace | null } | null>(null);
   readonly failed = signal(false);
+  readonly visibility = signal<CreatorVisibility | null>(null);
+  readonly saving = signal(false);
+  readonly saveFailed = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     toObservable(this.store.source).pipe(
       switchMap((source) => {
         this.failed.set(false);
         return source ? forkJoin({ types: this.studio.artTypes(), workflows: this.studio.workflows(),
+          visibility: this.studio.sharingDefaults().pipe(catchError(() => of(null))),
           pace: this.studio.pace(12).pipe(catchError(() => of(null))) })
           .pipe(catchError(() => { this.failed.set(true); return of(null); })) : of(null);
       }), takeUntilDestroyed()
-    ).subscribe((data) => this.data.set(data));
+    ).subscribe((data) => {
+      this.data.set(data);
+      this.visibility.set(data?.visibility ?? null);
+      this.saving.set(false);
+      this.saveFailed.set(false);
+    });
+  }
+
+  show(visibility: CreatorVisibility): void {
+    const user = this.store.userId();
+    this.saving.set(true);
+    this.saveFailed.set(false);
+    this.studio.saveSharingDefaults(visibility).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (saved) => { if (this.store.userId() !== user) return; this.saving.set(false); this.visibility.set(saved); },
+      error: () => { if (this.store.userId() !== user) return; this.saving.set(false); this.saveFailed.set(true); }
+    });
   }
 
   /** Only the time actually spent working; nothing until there is some to show. */

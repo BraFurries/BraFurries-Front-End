@@ -7,6 +7,7 @@ import {
 } from '../../../app/core/services/creator-studio.service';
 import { addDays, civilDate, dueLabel, localToday, nextAction, progressOf, stageLabel } from './order-progress';
 import { StrokeComponent } from './stroke.component';
+import { ClientRequestsComponent } from './client-requests.component';
 import { StudioHeaderComponent } from './studio-header.component';
 import { StudioStore } from './studio-store.service';
 
@@ -24,7 +25,7 @@ interface TodayData {
 @Component({
   selector: 'studio-today',
   standalone: true,
-  imports: [RouterLink, StrokeComponent, StudioHeaderComponent],
+  imports: [ClientRequestsComponent, RouterLink, StrokeComponent, StudioHeaderComponent],
   templateUrl: './today.component.html'
 })
 export class TodayComponent {

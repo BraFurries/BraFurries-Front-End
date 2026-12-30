@@ -7,6 +7,7 @@ import {
   CreatorClient, CreatorCommission, CreatorCommissionStatus, CreatorCommissionStep, CreatorReference, CreatorStudioService
 } from '../../../app/core/services/creator-studio.service';
 import { STATUS_LABELS, civilDate, currentStep, dueLabel, nextAction, progressOf, sorted } from './order-progress';
+import { OrderSharingComponent } from './order-sharing.component';
 import { StrokeComponent } from './stroke.component';
 import { StudioStore } from './studio-store.service';
 
@@ -16,7 +17,7 @@ interface OrderDetails { order: CreatorCommission; steps: CreatorCommissionStep[
 @Component({
   selector: 'studio-order-panel',
   standalone: true,
-  imports: [FormsModule, RouterLink, StrokeComponent],
+  imports: [FormsModule, OrderSharingComponent, RouterLink, StrokeComponent],
   templateUrl: './order-panel.component.html'
 })
 export class OrderPanelComponent implements OnDestroy {

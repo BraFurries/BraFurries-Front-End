@@ -29,6 +29,7 @@ const routes: Routes = [
       { path: 'minhas-artes', component: CommerceArtistPortalComponent },
       { path: 'creators', loadChildren: () => import('./creators/creator-studio.module').then(m => m.CreatorStudioModule) },
       { path: 'minhas-parcerias', component: PartnerPostingComponent },
+      { path: 'minhas-encomendas', loadComponent: () => import('../order-tracking/my-orders.component').then(m => m.MyOrdersComponent) },
       { path: 'meus-cargos', loadComponent: () => import('./meus-cargos/my-store-roles.component').then(m => m.MyStoreRolesComponent) },
       { path: 'gestao-comercial/financeiro', component: CommerceFinanceComponent },
       { path: 'gestao-comercial/catalogo', component: CommerceCatalogComponent },

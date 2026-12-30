@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { CreatorClientOrders, CreatorCommission, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
+import { ClientAccountComponent } from './client-account.component';
 import { STATUS_LABELS, civilDate, dueLabel, localToday, stageLabel } from './order-progress';
 import { StudioHeaderComponent } from './studio-header.component';
 import { StudioStore } from './studio-store.service';
@@ -12,7 +13,7 @@ import { StudioStore } from './studio-store.service';
 @Component({
   selector: 'studio-client',
   standalone: true,
-  imports: [FormsModule, RouterLink, StudioHeaderComponent],
+  imports: [ClientAccountComponent, FormsModule, RouterLink, StudioHeaderComponent],
   templateUrl: './client.component.html'
 })
 export class ClientComponent {

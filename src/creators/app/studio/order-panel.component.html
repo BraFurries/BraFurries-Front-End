@@ -42,6 +42,8 @@
       </select>
     </label>
 
+    <studio-order-sharing [orderId]="order.id" class="block"></studio-order-sharing>
+
     <section>
       <h3 class="font-amaranth text-xl font-bold">O que foi pedido</h3>
       <p class="mt-1 whitespace-pre-line break-words" [class.text-gray-600]="!order.description">{{ order.description || 'Sem detalhes ainda.' }}</p>

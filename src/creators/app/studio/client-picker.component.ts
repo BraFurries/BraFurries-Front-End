@@ -32,6 +32,7 @@ import { CreatorClient, CreatorStudioService } from '../../../app/core/services/
     <div id="cliente-situacao" aria-live="polite">
       @if (known(); as client) {
         <p class="mt-1.5 break-words text-[#1c5130]">Já é cliente, com {{ orders(client) }}.</p>
+        @if (client.accountName) { <p class="mt-1 break-words text-[#1c5130]">{{ client.accountName }} acompanha pela conta e vai ver este pedido.</p> }
         @if (client.notes) { <p class="mt-1.5 break-words rounded-xl bg-[#fff1c9] px-3 py-2 text-[#5c4300]">{{ client.notes }}</p> }
         @if (!picked()) { <p class="mt-1 text-gray-600">Se for outra pessoa, diferencie o nome. Por exemplo: {{ client.name }} do Telegram.</p> }
       } @else if (isNew()) { <p class="mt-1.5 text-gray-600">Cliente novo</p> }

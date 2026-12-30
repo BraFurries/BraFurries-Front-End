@@ -24,6 +24,11 @@ const routes: Routes = [
     loadComponent: () => import('./modules/auth/access-invite/access-invite.component')
       .then(m => m.AccessInviteComponent)
   },
+  // An artist's private link to one order: signed in or out, the token stays in the fragment.
+  {
+    path: 'encomenda',
+    loadComponent: () => import('./modules/order-tracking/order-link.component').then(m => m.OrderLinkComponent)
+  },
   // Session handoff to the tool sites: must work signed in or out.
   ...(['coddy', 'creators'] as const).map(site => ({
     path: `auth/${site}`,
