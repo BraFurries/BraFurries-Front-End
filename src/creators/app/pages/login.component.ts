@@ -38,8 +38,12 @@ const MESSAGES: Record<string, string> = {
             <a href="https://brafurries.com.br/privacidade" class="text-braPurple underline">Política de Privacidade</a>.</p>
         </div>
       </section>
-      <div aria-hidden="true" class="relative hidden overflow-hidden border-l border-[#e3dde7] bg-[#f6f4f9] lg:block">
-        <img src="assets/creators/hoje.webp" width="2200" height="1083" alt="" class="absolute left-16 top-1/2 h-auto w-[70rem] max-w-none -translate-y-1/2 rounded-xl border border-[#cfc5d6] shadow-[0_18px_50px_-12px_rgba(59,21,65,.28)]">
+      <div class="hidden items-center border-l border-[#e3dde7] bg-[#f6f4f9] px-16 lg:flex xl:px-24">
+        <div class="w-full max-w-xl">
+          <p class="text-balance text-2xl font-semibold leading-snug tracking-[-0.015em]">Seus pedidos, etapas, prazos e clientes em um só lugar.</p>
+          <img src="assets/creators/pedido.webp" width="1232" height="338" alt="" class="mt-8 block h-auto w-full rounded-xl">
+          <img src="assets/creators/entregas.webp" width="786" height="432" alt="" class="ml-auto mt-7 block h-auto w-3/4">
+        </div>
       </div>
     </div>
   `

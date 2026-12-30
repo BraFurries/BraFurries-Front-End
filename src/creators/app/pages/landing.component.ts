@@ -3,7 +3,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UserService } from '../../../app/core/services/user.service';
 
-/** Shows the studio itself: the images are captures of the real screens with invented orders. */
+/** Describes the studio to artists who do not know it. Images are cut from the real screens, with invented orders. */
 @Component({
   selector: 'creators-landing',
   standalone: true,
@@ -11,26 +11,35 @@ import { UserService } from '../../../app/core/services/user.service';
   templateUrl: './landing.component.html'
 })
 export class CreatorsLandingComponent {
-  readonly screens = [
-    { image: 'pedidos', height: 874, title: 'Cada encomenda na situação certa',
-      text: 'Veja o que está na fila, em produção ou esperando resposta do cliente. As etapas seguem o processo que você definir para cada tipo de arte.',
-      alt: 'Quadro de pedidos com as colunas Na fila, Em produção, Esperando o cliente e Em pausa' },
-    { image: 'calendario', height: 933, title: 'Produção planejada por dia',
-      text: 'Arraste as etapas para os dias em que vai trabalhar nelas. Os prazos de entrega combinados aparecem no mesmo calendário.',
-      alt: 'Calendário do mês com etapas planejadas, prazos de entrega e a lista do que falta planejar' },
-    { image: 'cliente', height: 685, title: 'Histórico de cada cliente',
-      text: 'Consulte tudo o que a pessoa já encomendou e as suas anotações sobre ela, que também aparecem ao abrir um pedido novo.',
-      alt: 'Página de um cliente com os pedidos anteriores e um campo de anotações' },
-    { image: 'ritmo', height: 816, title: 'Prazos baseados no seu histórico',
-      text: 'Saiba quanto tempo cada tipo de arte costuma levar, quais têm mais procura e quantas entregas saíram no prazo.',
-      alt: 'Página Meu ritmo com pedidos recebidos, entregues, artes mais pedidas e tempo por arte' }
+  readonly steps: { title: string; image: string; narrow?: string; width: number; height: number; text: string; alt: string }[] = [
+    { title: 'Registre o pedido', image: 'novo', width: 872, height: 446,
+      text: 'Basta dizer o que é e de quem. Se a pessoa já encomendou antes, o sistema reconhece e mostra o que você anotou sobre ela. Prazo, descrição e referências podem vir depois.',
+      alt: 'Novo pedido em que o cliente é reconhecido, com a anotação sobre ele' },
+    { title: 'Planeje os dias', image: 'calendario', narrow: 'calendario-celular', width: 1164, height: 464,
+      text: 'Arraste cada etapa para o dia em que pretende trabalhar nela. As entregas combinadas aparecem no mesmo calendário, então dá para ver cedo quando a semana ficou apertada.',
+      alt: 'Duas semanas do calendário com etapas planejadas e prazos de entrega' },
+    { title: 'Avance etapa por etapa', image: 'etapas', width: 786, height: 600,
+      text: 'Cada tipo de arte segue o processo que você montar. Ao concluir uma etapa, o pedido passa para a próxima e você sempre sabe onde parou.',
+      alt: 'Etapas de um pedido: rascunho e lineart prontos, cores base em andamento' },
+    { title: 'Entregue e aprenda com o histórico', image: 'ritmo', width: 984, height: 304,
+      text: 'Os pedidos entregues mostram quanto tempo cada arte costuma levar, quais têm mais procura e se os prazos estão sendo cumpridos. Ajuda a combinar a próxima data.',
+      alt: 'Tempo mais comum por tipo de arte: ref sheet 12 dias, badge 3 dias' }
+  ];
+
+  readonly features = [
+    { name: 'Página do dia', text: 'O que está em produção, o próximo da fila e as entregas mais próximas.' },
+    { name: 'Quadro de pedidos', text: 'Por situação, por etapa ou em lista, incluindo os já entregues.' },
+    { name: 'Processos por tipo de arte', text: 'Uma sequência para ref sheet, outra para ícone. Há modelos prontos para começar.' },
+    { name: 'Referências', text: 'Os links de todos os pedidos reunidos e fáceis de filtrar.' },
+    { name: 'Busca', text: 'Encontra um pedido ou cliente a partir de qualquer página.' },
+    { name: 'Exportação', text: 'Pedidos, etapas, referências e anotações em um arquivo, quando quiser.' }
   ];
 
   readonly questions = [
-    { question: 'Quem pode usar?', answer: 'O estúdio está em piloto, com um grupo pequeno de artistas. Os convites saem pela equipe da BraFurries.' },
-    { question: 'Preciso criar outra conta?', answer: 'Não. Você entra com a conta da BraFurries ou com o Discord.' },
+    { question: 'Quem pode usar?', answer: 'O Creators está em piloto, com um grupo pequeno de artistas. Os convites saem pela equipe da BraFurries.' },
+    { question: 'Meus clientes precisam de conta?', answer: 'Não. O estúdio é a sua organização interna, e o cliente não acessa nada nele.' },
     { question: 'Quem vê meus pedidos?', answer: 'Sua fila e suas anotações não aparecem para outros artistas nem para os clientes.' },
-    { question: 'Posso levar meus dados?', answer: 'Sim. Você exporta pedidos, etapas, referências e anotações quando quiser.' },
+    { question: 'Ele recebe pagamentos?', answer: 'Não. Venda, cobrança e negociação continuam onde você já faz hoje.' },
     { question: 'Funciona no celular?', answer: 'Sim, direto no navegador. Não há aplicativo para instalar.' }
   ];
 
