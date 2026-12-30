@@ -45,6 +45,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
               <li><strong>Moderação:</strong> advertências, punições e motivos registrados pela equipe do servidor.</li>
               <li><strong>Falhas de comandos:</strong> quando um comando falha, guardamos o código da ocorrência, seu ID e os IDs do servidor e do canal, o comando e o tipo do erro, por até 90 dias, para corrigir o problema e, se a equipe decidir, avisar você por mensagem direta. Não guardamos o que você digitou no comando.</li>
               <li><strong>Estatísticas de uso:</strong> contagem de comandos usados por servidor, sem identificar quem usou.</li>
+              <li><strong>Estatísticas de navegação (opcionais):</strong> com sua autorização, o Google Analytics mede visitas às páginas públicas, origem do acesso, dispositivo e região aproximada por cookies de estatísticas. Não é usado para publicidade ou para identificar contas e áreas autenticadas. Você pode recusar ou alterar a escolha em “Preferências de cookies” nas páginas públicas. A preferência vale também para BraFurries e Creators por até 180 dias. Veja a <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">política de privacidade do Google</a>.</li>
               <li><strong>Site:</strong> dados da sua conta e da sessão quando você entra com Discord ou com sua conta BraFurries.</li>
             </ul>
           </section>
@@ -163,6 +164,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
   `]
 })
 export class CoddyLegalComponent {
-  readonly updated = '22 de dezembro de 2026';
   readonly doc: 'privacy' | 'terms' = inject(ActivatedRoute).snapshot.data['doc'] === 'terms' ? 'terms' : 'privacy';
+  readonly updated = this.doc === 'privacy' ? '30 de dezembro de 2026' : '22 de dezembro de 2026';
 }
