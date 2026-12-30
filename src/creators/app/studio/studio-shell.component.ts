@@ -1,13 +1,17 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, IsActiveMatchOptions, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, map, startWith } from 'rxjs';
+import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
+import { CreatorStudioService } from '../../../app/core/services/creator-studio.service';
 import { UserService } from '../../../app/core/services/user.service';
 import { ToolSiteSessionService } from '../../../app/core/tool-site/tool-site-session.service';
+import { AccountMenuComponent } from './account-menu.component';
 import { NewOrderComponent } from './new-order.component';
 import { OrderPanelComponent } from './order-panel.component';
 import { SearchComponent } from './search.component';
 import { StudioStore } from './studio-store.service';
+
+const BAR_KEY = 'brf.creators.menu-collapsed';
 
 /** The open order lives in the query string and must not unmark the menu. */
 const matching = (paths: 'exact' | 'subset'): IsActiveMatchOptions =>
@@ -17,7 +21,7 @@ const matching = (paths: 'exact' | 'subset'): IsActiveMatchOptions =>
 @Component({
   selector: 'studio-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NewOrderComponent, OrderPanelComponent, SearchComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AccountMenuComponent, NewOrderComponent, OrderPanelComponent, SearchComponent],
   templateUrl: './studio-shell.component.html'
 })
 export class StudioShellComponent {
@@ -41,6 +45,11 @@ export class StudioShellComponent {
   /** The phone bar has room for the daily pages; the others go with the account. */
   readonly bar = this.menu.slice(0, 5);
   readonly more = this.menu.slice(5);
+  /** The day's work, what to look up, and the setup. */
+  readonly groups = [this.menu.slice(0, 3), this.menu.slice(3, 6), this.menu.slice(6)];
+
+  readonly collapsed = signal(readCollapsed());
+  readonly openOrders = signal<number | null>(null);
   readonly searching = signal(false);
 
   readonly user = toSignal(this.users.user$, { initialValue: null });
@@ -57,6 +66,23 @@ export class StudioShellComponent {
   readonly showPage = computed(() =>
     this.store.gate() === 'open' || this.url().split(/[?#]/)[0] === '/estudio/producao/dados');
 
+  constructor() {
+    const studio = inject(CreatorStudioService);
+    toObservable(this.store.source).pipe(
+      switchMap((source) => source ? studio.commissions(null, 1, 1).pipe(map((page) => page.total), catchError(() => of(null))) : of(null)),
+      takeUntilDestroyed()
+    ).subscribe((total) => this.openOrders.set(total));
+  }
+
+  label(item: { label: string; path: string }): string {
+    return item.path === '/estudio/pedidos' && this.openOrders() ? `${item.label}, ${this.openOrders()} em aberto` : item.label;
+  }
+
+  toggleBar(): void {
+    this.collapsed.update((value) => !value);
+    try { localStorage.setItem(BAR_KEY, this.collapsed() ? '1' : '0'); } catch { /* Open again next time. */ }
+  }
+
   closeOrder(): void {
     void this.router.navigate([], { queryParams: { pedido: null }, queryParamsHandling: 'merge' });
   }
@@ -66,4 +92,8 @@ export class StudioShellComponent {
     const home = () => this.router.navigate(['/']);
     this.users.logout().subscribe({ next: home, error: home });
   }
+}
+
+function readCollapsed(): boolean {
+  try { return localStorage.getItem(BAR_KEY) === '1'; } catch { return false; }
 }

@@ -59,13 +59,15 @@ describe('Creators studio', () => {
   const button = (label: string) => Array.from(harness.routeNativeElement!.querySelectorAll('button'))
     .find((item) => item.textContent?.trim() === label);
 
+  afterEach(() => localStorage.removeItem('brf.creators.menu-collapsed'));
+
   beforeEach(() => {
     registerLocaleData(localePt);
     api = jasmine.createSpyObj<CreatorStudioService>('CreatorStudioService', ['myAccess', 'commissions', 'calendar', 'unplannedCalendar',
       'retention', 'artTypes', 'workflows', 'stageDefinitions', 'commissionSteps', 'moveCommissionToStep', 'updateCommissionStep',
       'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search', 'pace']);
     api.myAccess.and.returnValue(of({ allowed: true, tier: 'PRO', status: 'ACTIVE' } as any));
-    api.commissions.and.callFake((status) => of(page(status === 'IN_PROGRESS' ? [order(1), order(2)] : [])));
+    api.commissions.and.callFake((status) => of(page(status === 'IN_PROGRESS' || status === null ? [order(1), order(2)] : [])));
     api.calendar.and.returnValue(of({ items: [], hasMore: false } as any));
     api.retention.and.returnValue(of({ commissions: [] } as any));
     api.artTypes.and.returnValue(of([]));
@@ -403,5 +405,43 @@ describe('Creators studio', () => {
       settle();
       expect(field().value).toBe('');
     }));
+  });
+
+  it('says how many orders are open and forgets it when the account leaves', async () => {
+    await open('/estudio');
+    expect(harness.routeNativeElement!.querySelector('[aria-label="Pedidos, 2 em aberto"]')).not.toBeNull();
+    api.myAccess.and.returnValue(of({ allowed: false, tier: 'FREE', status: 'ACTIVE' } as any));
+    user.next({ id: 8, name: 'Bia' });
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(text()).not.toContain('em aberto');
+  });
+
+  it('remembers the collapsed menu and keeps every page named', async () => {
+    await open('/estudio');
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('[aria-label="Recolher menu"]')!.click();
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('nav [aria-label="Clientes"]')?.getAttribute('title')).toBe('Clientes');
+    expect(localStorage.getItem('brf.creators.menu-collapsed')).toBe('1');
+  });
+
+  it('account menu closes on Escape without closing the open order, and on an outside click', async () => {
+    await open('/estudio?pedido=1');
+    const trigger = harness.routeNativeElement!.querySelector<HTMLButtonElement>('[aria-label="Conta de Ana"]')!;
+    const menu = () => harness.routeNativeElement!.querySelector('#menu-da-conta');
+    trigger.click();
+    harness.detectChanges();
+    expect(menu()?.textContent).toContain('Dados e privacidade');
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    expect(menu()).toBeNull();
+    expect(TestBed.inject(Router).url).toContain('pedido=1');
+    trigger.click();
+    harness.detectChanges();
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    harness.detectChanges();
+    expect(menu()).toBeNull();
   });
 });
