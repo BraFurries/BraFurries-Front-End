@@ -15,11 +15,16 @@ import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-sessi
   template: `
     @if (inStudio()) { <router-outlet></router-outlet> } @else {
     <header class="sticky top-0 z-50 border-b border-[#e3dde7] bg-white font-archivo text-[#211a26]">
-      <nav class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-6" aria-label="Principal">
+      <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6" aria-label="Principal">
         <a routerLink="/" class="flex items-baseline gap-2 text-[#211a26] no-underline">
           <span class="font-amaranth text-2xl font-bold">Creators</span>
           <span class="hidden text-sm text-[#5f5768] sm:inline">por BraFurries</span>
         </a>
+        <div class="ml-auto hidden items-center gap-1 text-[.9375rem] md:flex">
+          @for (link of atHome() ? sections : []; track link.id) {
+            <a routerLink="/" [fragment]="link.id" class="flex h-10 items-center rounded-lg px-3 text-[#5f5768] no-underline hover:text-braPurple">{{ link.label }}</a>
+          }
+        </div>
         <div class="flex items-center gap-2 text-[.9375rem] font-medium">
           @if (users.user$ | async; as user) {
             <span class="hidden max-w-[12rem] truncate px-2 text-[#5f5768] md:inline" [title]="user.name">{{ user.name }}</span>
@@ -35,7 +40,7 @@ import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-sessi
       <router-outlet></router-outlet>
     </main>
     <footer class="border-t border-[#e3dde7] bg-white font-archivo text-sm text-[#5f5768]">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-6">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-6">
         <a href="https://brafurries.com.br" class="py-1 text-[#5f5768] no-underline hover:text-braPurple">Uma ferramenta da BraFurries</a>
         <nav class="flex flex-wrap gap-x-6" aria-label="Documentos legais">
           <a href="https://brafurries.com.br/privacidade" class="py-1 text-[#5f5768] no-underline hover:text-braPurple">Privacidade</a>
@@ -48,8 +53,10 @@ import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-sessi
   `
 })
 export class CreatorsAppComponent implements OnDestroy {
+  readonly sections = [{ id: 'como-funciona', label: 'Como funciona' }, { id: 'recursos', label: 'Recursos' }, { id: 'duvidas', label: 'Dúvidas' }];
   /** The studio brings its own menu in place of the site's header and footer. */
   readonly inStudio = signal(false);
+  readonly atHome = signal(false);
   private readonly events: Subscription;
 
   constructor(
@@ -62,7 +69,10 @@ export class CreatorsAppComponent implements OnDestroy {
       .pipe(filter(event => event instanceof NavigationError || event instanceof NavigationEnd))
       .subscribe(event => {
         if (event instanceof NavigationError) staleChunkRecovery.recover(event.error);
-        else this.inStudio.set(/^\/estudio(\/|\?|#|$)/.test(router.url));
+        else {
+          this.inStudio.set(/^\/estudio(\/|\?|#|$)/.test(router.url));
+          this.atHome.set(/^\/([?#]|$)/.test(router.url));
+        }
       });
   }
 

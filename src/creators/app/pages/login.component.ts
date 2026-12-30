@@ -42,7 +42,6 @@ const MESSAGES: Record<string, string> = {
         <div class="w-full max-w-xl">
           <p class="text-balance text-2xl font-semibold leading-snug tracking-[-0.015em]">Seus pedidos, etapas, prazos e clientes em um só lugar.</p>
           <img src="assets/creators/pedido.webp" width="1232" height="338" alt="" class="mt-8 block h-auto w-full rounded-xl">
-          <img src="assets/creators/entregas.webp" width="786" height="432" alt="" class="ml-auto mt-7 block h-auto w-3/4">
         </div>
       </div>
     </div>
