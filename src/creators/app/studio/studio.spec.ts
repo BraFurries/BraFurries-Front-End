@@ -91,6 +91,7 @@ describe('Creators studio', () => {
 
   /** Signals reach the debounced search only when the view is checked. */
   function settle(): void {
+    tick(300); // the page itself opens asynchronously
     for (let round = 0; round < 3; round++) { harness.detectChanges(); tick(300); }
     harness.detectChanges();
   }
