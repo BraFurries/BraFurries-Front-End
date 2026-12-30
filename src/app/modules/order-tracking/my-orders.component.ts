@@ -3,14 +3,15 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { catchError, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { CreatorOrdersService, FollowedOrders } from '../../core/services/creator-orders.service';
 import { UserService } from '../../core/services/user.service';
+import { OrderCodeFormComponent } from './order-code-form.component';
 import { trackingDate, trackingSummary } from './order-tracking-texts';
 import { TrackedOrderComponent } from './tracked-order.component';
 
-/** Everything the person ordered, from every artist who confirmed them. */
+/** Everything the person ordered, from every artist whose code they used. */
 @Component({
   selector: 'app-my-orders',
   standalone: true,
-  imports: [TrackedOrderComponent],
+  imports: [OrderCodeFormComponent, TrackedOrderComponent],
   template: `
     <section class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <h1 class="font-amaranth text-4xl font-bold text-gray-900">Minhas encomendas</h1>
@@ -22,7 +23,7 @@ import { TrackedOrderComponent } from './tracked-order.component';
         @let all = data()!;
         @if (!all.artists.length) {
           <div class="mt-8 rounded-2xl bg-white p-7 shadow-sm"><p class="font-amaranth text-xl font-bold">Nenhuma encomenda por aqui</p>
-            <p class="mt-2 max-w-prose text-gray-700">Abra o link que o artista mandou e escolha “Acompanhar pela minha conta”. Quando ele confirmar, suas encomendas aparecem aqui.</p></div>
+            <p class="mt-2 max-w-prose text-gray-700">O artista manda um código junto com o link da encomenda. Use-o aqui e tudo o que você pedir a ele aparece nesta página.</p></div>
         } @else {
           @for (group of groups(); track group.title) {
             <h2 class="mb-3 mt-8 font-amaranth text-2xl font-bold">{{ group.title }}</h2>
@@ -47,16 +48,19 @@ import { TrackedOrderComponent } from './tracked-order.component';
           <ul class="divide-y divide-gray-100 rounded-2xl bg-white px-5 shadow-sm">
             @for (artist of all.artists; track artist.id) {
               <li class="flex min-h-14 flex-wrap items-center justify-between gap-x-5 gap-y-1 py-2.5">
-                <span><strong class="break-words">{{ artist.artistName }}</strong>@if (artist.status === 'PENDING') { <span class="block text-gray-600">Esperando confirmação</span> }</span>
+                <span><strong class="break-words">{{ artist.artistName }}</strong></span>
                 @if (leaving() === artist.id) {
-                  <span class="flex flex-wrap items-center gap-2">As encomendas saem daqui.
+                  <span class="flex flex-wrap items-center gap-2">As encomendas saem daqui. Para voltar, será preciso outro código.
                     <button type="button" (click)="leave(artist.id)" [disabled]="busy()" class="min-h-11 rounded-xl bg-[#8f1d1d] px-4 font-bold text-white disabled:opacity-60">Confirmar</button>
                     <button type="button" (click)="leaving.set(null)" class="min-h-11 px-2 font-bold text-gray-700">Voltar</button></span>
-                } @else { <button type="button" (click)="leaving.set(artist.id)" [attr.aria-label]="leaveLabel(artist.status) + ': ' + artist.artistName" class="min-h-11 font-semibold text-braPurple">{{ leaveLabel(artist.status) }}</button> }
+                } @else { <button type="button" (click)="leaving.set(artist.id)" [attr.aria-label]="'Deixar de acompanhar ' + artist.artistName" class="min-h-11 font-semibold text-braPurple">Deixar de acompanhar</button> }
               </li>
             }
           </ul>
         }
+        <section class="mt-6 rounded-2xl bg-white p-5 shadow-sm"><h2 class="mb-3 font-amaranth text-xl font-bold">Tenho um código</h2>
+          <app-order-code-form [userId]="user()" (linked)="added($event)"></app-order-code-form>
+          <p role="status" class="font-semibold text-[#1c5130]" [class.mt-2]="welcome()">{{ welcome() }}</p></section>
       } @else { <p role="status" class="mt-10 text-gray-600">Carregando suas encomendas…</p> }
     </section>
   `
@@ -68,6 +72,7 @@ export class MyOrdersComponent {
   readonly leaving = signal<number | null>(null);
   readonly busy = signal(false);
   readonly leaveFailed = signal(false);
+  readonly welcome = signal('');
   readonly summary = trackingSummary;
   readonly date = trackingDate;
   readonly groups = computed(() => {
@@ -79,22 +84,25 @@ export class MyOrdersComponent {
   });
 
   private readonly version = signal(0);
-  private readonly user = toSignal(inject(UserService).user$.pipe(map((user) => user?.id ?? null), distinctUntilChanged()), { initialValue: null });
+  readonly user = toSignal(inject(UserService).user$.pipe(map((user) => user?.id ?? null), distinctUntilChanged()), { initialValue: null });
 
   constructor() {
     let shown: number | null = null;
     toObservable(computed(() => ({ user: this.user(), version: this.version() }))).pipe(
       switchMap(({ user }) => {
         this.failed.set(false);
-        if (user !== shown) { shown = user; this.data.set(null); this.leaving.set(null); this.busy.set(false); }
+        if (user !== shown) { shown = user; this.data.set(null); this.welcome.set(''); this.leaving.set(null); this.busy.set(false); }
         return user === null ? of(null) : this.orders.followed().pipe(catchError(() => { this.failed.set(true); return of(null); }));
       }), takeUntilDestroyed()
     ).subscribe((data) => this.data.set(data));
   }
 
-  reload(): void { this.version.update((value) => value + 1); }
+  added(artistName: string): void {
+    this.welcome.set(`Agora você acompanha suas encomendas com ${artistName}.`);
+    this.reload();
+  }
 
-  leaveLabel(status: 'PENDING' | 'LINKED'): string { return status === 'PENDING' ? 'Cancelar pedido' : 'Deixar de acompanhar'; }
+  reload(): void { this.version.update((value) => value + 1); }
 
   leave(id: number): void {
     if (this.busy()) return;

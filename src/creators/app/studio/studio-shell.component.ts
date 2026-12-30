@@ -72,21 +72,14 @@ export class StudioShellComponent {
       switchMap((source) => source ? studio.commissions(null, 1, 1).pipe(map((page) => page.total), catchError(() => of(null))) : of(null)),
       takeUntilDestroyed()
     ).subscribe((total) => this.openOrders.set(total));
-    toObservable(this.store.source).pipe(
-      switchMap((source) => source ? studio.accountRequests().pipe(catchError(() => of([]))) : of([])), takeUntilDestroyed()
-    ).subscribe((requests) => this.store.accountRequests.set(requests));
   }
 
   label(item: { label: string; path: string }): string {
-    const count = this.count(item);
-    if (!count) return item.label;
-    return item.path === '/estudio/pedidos' ? `${item.label}, ${count} em aberto` : `${item.label}, ${count} esperando confirmação`;
+    return this.count(item) ? `${item.label}, ${this.openOrders()} em aberto` : item.label;
   }
 
   /** The number beside a menu item, when there is something to count. */
-  count(item: { path: string }): number {
-    return item.path === '/estudio/pedidos' ? this.openOrders() ?? 0 : item.path === '/estudio/clientes' ? this.store.accountRequests().length : 0;
-  }
+  count(item: { path: string }): number { return item.path === '/estudio/pedidos' ? this.openOrders() ?? 0 : 0; }
 
   toggleBar(): void {
     this.collapsed.update((value) => !value);

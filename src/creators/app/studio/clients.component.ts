@@ -2,7 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CreatorClient, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
-import { ClientRequestsComponent } from './client-requests.component';
 import { BrowseList } from './browse-list';
 import { civilDate } from './order-progress';
 import { PagerComponent } from './pager.component';
@@ -14,10 +13,9 @@ type Order = 'RECENT' | 'FREQUENT';
 @Component({
   selector: 'studio-clients',
   standalone: true,
-  imports: [ClientRequestsComponent, FormsModule, RouterLink, PagerComponent, StudioHeaderComponent],
+  imports: [FormsModule, RouterLink, PagerComponent, StudioHeaderComponent],
   template: `
     <studio-header title="Clientes"></studio-header>
-    <studio-client-requests></studio-client-requests>
     @if (list.result()?.total || list.applied() || list.filter()) {
       <div class="mb-5 flex flex-wrap gap-3">
         <input type="search" aria-label="Filtrar clientes" placeholder="Filtrar por nome" maxlength="100" [ngModel]="list.filter()" (ngModelChange)="list.filter.set($event)"

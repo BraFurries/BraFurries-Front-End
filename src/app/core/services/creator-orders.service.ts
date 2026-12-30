@@ -16,9 +16,9 @@ export interface TrackedOrder {
   dueOn: string | null;
   queuePosition: number | null;
 }
-export type FollowState = 'OWN_ORDER' | 'NONE' | 'PENDING' | 'LINKED';
+export type FollowState = 'OWN_ORDER' | 'NONE' | 'LINKED';
 export interface FollowedOrders {
-  artists: { id: number; artistName: string; status: 'PENDING' | 'LINKED' }[];
+  artists: { id: number; artistName: string }[];
   orders: { id: number; followId: number; order: TrackedOrder }[];
 }
 
@@ -45,8 +45,9 @@ export class CreatorOrdersService {
     return this.http.post<{ state: FollowState }>(`${this.mine}/follow-state`, { token });
   }
 
-  follow(token: string): Observable<{ state: FollowState }> {
-    return this.http.post<{ state: FollowState }>(`${this.mine}/follow`, { token });
+  /** Links the account for good; the code stops working. */
+  redeem(code: string): Observable<{ artistName: string }> {
+    return this.http.post<{ artistName: string }>(`${this.mine}/redeem`, { code });
   }
 
   followed(): Observable<FollowedOrders> { return this.http.get<FollowedOrders>(this.mine); }
