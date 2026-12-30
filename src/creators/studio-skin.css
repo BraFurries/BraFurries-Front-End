@@ -1,0 +1,37 @@
+/* The screens shared with the BraFurries dashboard, dressed like the rest of
+   the Creators studio. Only this site loads this file. */
+app-creator-calendar, app-creator-production, app-creator-commission-details,
+app-creator-studio, app-creator-stage-board { display: block; }
+
+body :is(app-creator-production, app-creator-commission-details, app-creator-studio) > section.mx-auto {
+  max-width: 68rem; margin-inline: 0; padding: 0;
+}
+:is(app-creator-production, app-creator-commission-details, app-creator-studio) p.uppercase.tracking-widest { display: none; }
+:is(app-creator-production, app-creator-commission-details, app-creator-studio) h1 { font-size: clamp(1.875rem, 4vw, 2.25rem); line-height: 1.2; }
+:is(app-creator-production, app-creator-commission-details, app-creator-studio, app-creator-calendar) .shadow-sm {
+  border-color: transparent; border-radius: 1.4rem; box-shadow: none;
+}
+:is(app-creator-production, app-creator-commission-details, app-creator-studio, app-creator-calendar) .text-sm { font-size: 1rem; line-height: 1.5rem; }
+:is(app-creator-production, app-creator-commission-details, app-creator-studio, app-creator-calendar) .text-xs:not(.rounded-full) { font-size: .875rem; line-height: 1.25rem; }
+:is(app-creator-production, app-creator-commission-details, app-creator-studio) :is(button, select, input:not([type=checkbox]), textarea) { border-radius: .75rem; min-height: 2.75rem; }
+
+app-creator-stage-board .shadow-sm { border-color: transparent; border-radius: 1rem; box-shadow: none; }
+app-creator-stage-board .text-xs { font-size: .875rem; line-height: 1.25rem; }
+
+/* Calendar: bigger days, readable items, and the controls first. */
+body app-creator-calendar > section.relative { padding: 0; background: transparent; }
+body app-creator-calendar .calendar-toolbar h2 { min-width: 13rem; font-size: 1.5rem; line-height: 2rem; text-transform: none; }
+body app-creator-calendar .calendar-toolbar h2::first-letter { text-transform: uppercase; }
+body app-creator-calendar .calendar-toolbar :is(button, select) { min-height: 2.5rem; border-color: #d3c7da; border-radius: .75rem; background-color: #fff; }
+body app-creator-calendar .calendar-toolbar button.bg-braPurple { background-color: #3b1541; }
+body app-creator-calendar .calendar-toolbar ~ p { display: none; }
+body app-creator-calendar .calendar-day.calendar-day { border-color: transparent; border-radius: .9rem; background-color: #fff; padding: .35rem; }
+body app-creator-calendar .calendar-day.calendar-day.bg-gray-50 { background-color: #ece7f1; }
+body app-creator-calendar .calendar-day.calendar-day.border-dashed { border-color: #8a3594; background-color: #f3e2f6; }
+body app-creator-calendar .calendar-layout > aside > div { border-color: transparent; border-radius: 1.4rem; }
+body app-creator-calendar .calendar-layout > aside > div.border-dashed { border-color: #8a3594; }
+@media (min-width: 1024px) {
+  body app-creator-calendar .calendar-day.calendar-day { height: 8.75rem; }
+  body app-creator-calendar .calendar-chip.calendar-chip { height: 1.6rem; font-size: .8rem; line-height: 1.6rem; border-radius: .4rem; }
+  body app-creator-calendar .calendar-more.calendar-more { height: 1.2rem; font-size: .8rem; line-height: 1.2rem; }
+}

@@ -400,7 +400,8 @@
             "styles": [
               "@angular/material/prebuilt-themes/azure-blue.css",
               "src/styles/tailwind.css",
-              "src/styles/main.scss"
+              "src/styles/main.scss",
+              "src/creators/studio-skin.css"
             ],
             "stylePreprocessorOptions": {
               "includePaths": [

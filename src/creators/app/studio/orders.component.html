@@ -99,13 +99,7 @@
             </ul>
           }
         }
-        @if (pageCount() > 1) {
-          <nav aria-label="Páginas" class="mt-5 flex items-center gap-4">
-            <button type="button" (click)="goToPage(page() - 1)" [disabled]="page() <= 1" class="min-h-11 rounded-xl bg-white px-4 font-bold text-braPurple disabled:opacity-50">Anterior</button>
-            <span>{{ page() }} de {{ pageCount() }}</span>
-            <button type="button" (click)="goToPage(page() + 1)" [disabled]="page() >= pageCount()" class="min-h-11 rounded-xl bg-white px-4 font-bold text-braPurple disabled:opacity-50">Próxima</button>
-          </nav>
-        }
+        <studio-pager [page]="page()" [count]="pageCount()" (changed)="goToPage($event)"></studio-pager>
       } @else { <p role="status" class="py-16 text-center text-lg text-gray-600">Carregando pedidos…</p> }
     }
   }
