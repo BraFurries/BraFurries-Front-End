@@ -31,7 +31,7 @@
                     <button type="button" (click)="open(order.id)" class="break-words text-left font-amaranth text-lg font-bold leading-tight hover:text-braPurple">{{ order.title }}</button>
                     <span class="break-words text-gray-600">{{ order.clientName }}</span>
                     @if (queue() === null && store.queueName(order); as name) { <span class="max-w-full self-start truncate rounded-lg bg-[#f3e2f6] px-2 text-sm font-semibold text-[#4a1851]">{{ name }}</span> }
-                    @if (progressOf(order) !== null) { <studio-stroke [value]="progressOf(order)"></studio-stroke> }
+                    @if (progressOf(order) !== null) { <studio-stroke [value]="progressOf(order)" [steps]="order.totalSteps"></studio-stroke> }
                     <span class="flex flex-wrap justify-between gap-x-3 text-sm"><strong class="font-semibold text-[#6b2574]">{{ stageLabel(order) }}</strong>
                       <span [class]="order.dueOn && order.dueOn < today ? 'font-bold text-[#8f1d1d]' : 'text-gray-600'">{{ dueLabel(order.dueOn, today) }}</span></span>
                   </article>

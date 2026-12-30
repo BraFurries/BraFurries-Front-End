@@ -77,7 +77,7 @@ describe('Creators studio', () => {
       'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search', 'pace',
       'sharing', 'saveSharing', 'createOrderLink', 'cancelOrderLink', 'sharingDefaults', 'saveSharingDefaults', 'newClientCode', 'removeAccount',
       'queues', 'addQueue', 'removeQueue', 'reorderQueues', 'moveToQueue', 'setPublicMode', 'publicQueue', 'savePublicQueue',
-      'discordNotices', 'saveDiscordNotices', 'disconnectDiscordNotices']);
+      'importOrders', 'discordNotices', 'saveDiscordNotices', 'disconnectDiscordNotices']);
     api.queues.and.returnValue(of([]));
     api.sharing.and.callFake(() => of(sharing()));
     api.sharingDefaults.and.returnValue(of({ showSteps: true, showDue: false, showQueue: false }));
@@ -701,6 +701,43 @@ describe('Creators studio', () => {
       api.queues.and.returnValue(of([patreon]));
       await open('/estudio/pedidos?fila=99');
       expect(TestBed.inject(Router).url).not.toContain('fila');
+    });
+  });
+
+  describe('bringing a Trello board', () => {
+    const board = JSON.stringify({ name: 'Quadro', lists: [{ id: 'a', name: 'Fila', pos: 1 }, { id: 'b', name: 'Entregues', pos: 2 }],
+      cards: [{ id: '6a00a0f00000000000000001', idList: 'a', name: 'Lua 2', pos: 1 }, { id: '6a00a0f00000000000000002', idList: 'a', name: 'Sol', pos: 2 }, { id: '6a00a0f00000000000000003', idList: 'b', name: 'Velho', pos: 1 }] });
+    const choose = async (content: string) => {
+      const input = harness.routeNativeElement!.querySelector<HTMLInputElement>('input[type=file]')!;
+      const files = new DataTransfer();
+      files.items.add(new File([content], 'quadro.json'));
+      input.files = files.files;
+      input.dispatchEvent(new Event('change'));
+      for (let round = 0; round < 5; round++) { await new Promise((next) => setTimeout(next, 10)); harness.detectChanges(); }
+    };
+
+    it('sends only what was chosen and says how it went', async () => {
+      api.importOrders.and.returnValue(of({ created: 1, skipped: 1 }));
+      await open('/estudio/importar');
+      await choose('não é um quadro');
+      expect(text()).toContain('não é um quadro exportado do Trello');
+      await choose(board);
+      expect(button('Trazer 2 pedidos')).toBeDefined();
+      button('Trazer 2 pedidos')!.click(); harness.detectChanges();
+      const [group, ...others] = api.importOrders.calls.mostRecent().args[0];
+      expect(others).toEqual([]);
+      expect([group.queue, group.status, group.orders.map((item) => [item.title, item.clientName])]).toEqual([null, 'QUEUED', [['Lua 2', 'Lua'], ['Sol', 'Sol']]]);
+      expect(text()).toContain('1 pedido chegou');
+      expect(text()).toContain('1 já estava aqui');
+    });
+
+    it('forgets the board when the account changes', async () => {
+      await open('/estudio/importar');
+      await choose(board);
+      expect(text()).toContain('Lua 2');
+      user.next({ id: 8, name: 'Bia' });
+      harness.detectChanges(); await harness.fixture.whenStable(); harness.detectChanges();
+      expect(text()).not.toContain('Lua 2');
     });
   });
 });

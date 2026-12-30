@@ -22,6 +22,7 @@
     <h2 class="font-amaranth text-xl font-bold">Sua mesa está livre</h2>
     <p class="mt-2 text-lg text-gray-700">Anote a primeira encomenda: basta dizer o que é e de quem.</p>
     <button type="button" (click)="store.startOrder()" class="mt-5 min-h-11 lg:min-h-10 rounded-2xl bg-braPurple px-6 font-bold text-white">Anotar encomenda</button>
+    <p class="mt-4">Já organiza seus pedidos no Trello? <a routerLink="/estudio/importar" class="font-bold text-braPurple">Traga o quadro inteiro</a>.</p>
   </section>
 } @else {
 @if (data(); as day) {
@@ -40,7 +41,7 @@
               <button type="button" (click)="store.advance(order)" [disabled]="store.busyId() !== null"
                 class="min-h-11 lg:min-h-9 max-w-full break-words rounded-2xl bg-braYellow px-4 font-bold disabled:opacity-60">{{ store.busyId() === order.id ? 'Salvando…' : nextAction(order).label }}</button>
             </div>
-            @if (progressOf(order) !== null) { <studio-stroke [value]="progressOf(order)" [thick]="true"></studio-stroke> }
+            @if (progressOf(order) !== null) { <studio-stroke [value]="progressOf(order)" [steps]="order.totalSteps" [thick]="true"></studio-stroke> }
             <p class="flex flex-wrap justify-between gap-x-5 text-gray-600">
               <span>{{ stageLabel(order) }}@if (order.totalSteps) {, {{ order.completedSteps }} de {{ order.totalSteps }} prontas}</span>
               <span [class]="order.dueOn && order.dueOn < today ? 'font-bold text-[#8f1d1d]' : ''">{{ dueLabel(order.dueOn, today) }}</span>
