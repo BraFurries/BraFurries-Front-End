@@ -1,4 +1,5 @@
 import { AsyncPipe } from '@angular/common';
+import { PublicAnalyticsComponent } from '../../app/core/analytics/public-analytics.component';
 import { Component, OnDestroy, signal } from '@angular/core';
 import { NavigationEnd, NavigationError, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
@@ -10,7 +11,7 @@ import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-sessi
 @Component({
   selector: 'creators-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, AsyncPipe],
+  imports: [RouterOutlet, RouterLink, AsyncPipe, PublicAnalyticsComponent],
   template: `
     @if (inStudio()) { <router-outlet></router-outlet> } @else {
     <header class="sticky top-0 z-50 border-b border-gray-200 bg-white font-archivo text-braDark">
@@ -44,6 +45,7 @@ import { ToolSiteSessionService } from '../../app/core/tool-site/tool-site-sessi
       </div>
     </footer>
     }
+    <brf-public-analytics></brf-public-analytics>
   `
 })
 export class CreatorsAppComponent implements OnDestroy {

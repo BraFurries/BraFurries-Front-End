@@ -5,6 +5,7 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { CoreModule } from './core/core.module';
+import { PublicAnalyticsComponent } from './core/analytics/public-analytics.component';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authTokenInterceptor } from './core/interceptors/auth-token.interceptor';
 import { registerLocaleData } from '@angular/common';
@@ -21,6 +22,7 @@ registerLocaleData(localePt);
     BrowserAnimationsModule,
     AppRoutingModule,
     CoreModule,
+    PublicAnalyticsComponent,
   ],
   providers: [provideHttpClient(withInterceptors([authTokenInterceptor])),
   { provide: LOCALE_ID, useValue: 'pt-BR' },
