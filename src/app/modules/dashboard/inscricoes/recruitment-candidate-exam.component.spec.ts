@@ -308,7 +308,8 @@ describe('RecruitmentCandidateExamComponent',()=>{
   });
 
   it('blocks client-side submission when the server deadline is past',()=>{
-    service.start.and.returnValue(of({...session,expiresAt:
+    // Both from now: the shared session carries the time this file was loaded.
+    service.start.and.returnValue(of({...session,serverNow:new Date().toISOString(),expiresAt:
       new Date(Date.now()-10000).toISOString()}));
     component.start();
     component.answers['first']='a';component.confirmed=true;
