@@ -166,6 +166,7 @@ jobs:
           --include=**/coddy-site.spec.ts
           --include=**/creators-site.spec.ts
           --include=**/creators-redirect.component.spec.ts
+          --include=**/studio.spec.ts
           --include=**/economy-panel.component.spec.ts
 
       - name: Partner Markdown editor regression tests

@@ -35,6 +35,9 @@ export interface CreatorCommission extends CreatorCommissionInput {
   currentStageDefinitionId?: number | null;
   sourceWorkflowId?: number | null;
   currentStagePosition?: number | null;
+  totalSteps?: number | null;
+  completedSteps?: number | null;
+  startedAtUtc?: string | null;
 }
 
 export interface CreatorCommissionPage {
@@ -172,6 +175,27 @@ export interface CreatorRetentionOverview {
  * Backend is the authority for artist ownership and effective subscription.
  * Browser-side access checks only improve UX; they never grant access.
  */
+/** orderId is the client's latest order; it stands for the client in links. */
+export interface CreatorClient {
+  orderId: number;
+  name: string;
+  totalOrders: number;
+  openOrders: number;
+  lastRequestedOn: string;
+  notes: string | null;
+}
+export interface CreatorPage<T> { items: T[]; page: number; pageSize: number; total: number; }
+export interface CreatorClientOrders { client: CreatorClient; orders: CreatorCommission[]; }
+export interface CreatorReferenceItem {
+  id: number;
+  commissionId: number;
+  commissionTitle: string;
+  clientName: string;
+  label: string | null;
+  url: string;
+}
+export interface CreatorSearchResult { orders: CreatorCommission[]; clients: CreatorClient[]; }
+
 @Injectable({ providedIn: 'root' })
 export class CreatorStudioService {
   private readonly base = `${environment.apiBaseUrl}/user/me/creator-studio`;
@@ -346,6 +370,26 @@ export class CreatorStudioService {
   }
 
   // Both methods work for the account owner even after Pro is revoked.
+  clients(q: string, page: number, pageSize: number): Observable<CreatorPage<CreatorClient>> {
+    return this.http.get<CreatorPage<CreatorClient>>(`${this.base}/clients`, { params: { q, page, pageSize } });
+  }
+
+  client(orderId: number): Observable<CreatorClientOrders> {
+    return this.http.get<CreatorClientOrders>(`${this.base}/clients/${orderId}`);
+  }
+
+  saveClientNotes(orderId: number, notes: string): Observable<CreatorClientOrders> {
+    return this.http.put<CreatorClientOrders>(`${this.base}/clients/${orderId}/notes`, { notes });
+  }
+
+  allReferences(q: string, page: number, pageSize: number): Observable<CreatorPage<CreatorReferenceItem>> {
+    return this.http.get<CreatorPage<CreatorReferenceItem>>(`${this.base}/references`, { params: { q, page, pageSize } });
+  }
+
+  search(q: string): Observable<CreatorSearchResult> {
+    return this.http.get<CreatorSearchResult>(`${this.base}/search`, { params: { q } });
+  }
+
   retention(): Observable<CreatorRetentionOverview> {
     return this.http.get<CreatorRetentionOverview>(`${this.base}/retention`);
   }

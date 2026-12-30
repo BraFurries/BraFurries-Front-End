@@ -6,6 +6,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { authTokenInterceptor } from '../../app/core/interceptors/auth-token.interceptor';
 import { TOOL_SITE } from '../../app/core/tool-site/tool-site';
+import { CREATOR_STUDIO_BASE, CREATOR_STUDIO_ORDERS } from '../../app/modules/dashboard/creators/creator-studio-base';
 import { creatorsRoutes } from './creators-routes';
 
 registerLocaleData(localePt);
@@ -19,6 +20,8 @@ export const creatorsAppConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authTokenInterceptor])),
     provideAnimations(),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
-    { provide: TOOL_SITE, useValue: { id: 'creators', home: '/estudio' } }
+    { provide: TOOL_SITE, useValue: { id: 'creators', home: '/estudio' } },
+    { provide: CREATOR_STUDIO_BASE, useValue: '/estudio' },
+    { provide: CREATOR_STUDIO_ORDERS, useValue: '/estudio/pedidos' }
   ]
 };

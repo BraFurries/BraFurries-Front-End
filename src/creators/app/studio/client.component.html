@@ -1,0 +1,42 @@
+<a routerLink="/estudio/clientes" class="mb-2 inline-block py-2 font-bold text-braPurple">Todos os clientes</a>
+@if (failed()) {
+  <section role="alert" class="rounded-2xl bg-white p-7">
+    <h2 class="font-amaranth text-xl font-bold">Não conseguimos abrir este cliente</h2>
+    <p class="mt-2">O pedido pode ter sido apagado ou o endereço não é seu.</p>
+    <button type="button" (click)="store.refresh()" class="mt-4 min-h-11 lg:min-h-10 rounded-2xl bg-braPurple px-6 font-bold text-white">Tentar de novo</button>
+  </section>
+} @else if (data()) {
+  @let client = data()!.client;
+  <studio-header [title]="client.name"></studio-header>
+  <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <section>
+      <h2 class="mb-2.5 font-amaranth text-xl font-bold">Pedidos</h2>
+      <ul class="rounded-2xl bg-white px-5 py-1.5 lg:px-4">
+        @for (order of data()!.orders; track order.id) {
+          <li class="border-b border-[#ebe5ef] last:border-0">
+            <button type="button" (click)="open(order)" class="flex min-h-14 lg:min-h-12 w-full flex-wrap items-center gap-x-5 gap-y-1 py-3 text-left hover:text-braPurple">
+              <span class="min-w-0 flex-[2] basis-48"><strong class="block break-words font-amaranth text-lg">{{ order.title }}</strong><span class="text-gray-600">Pediu em {{ civilDate(order.requestedOn, today) }}</span></span>
+              @if (order.status === 'COMPLETED') {
+                <span class="basis-40 text-gray-600">Entregue em {{ civilDate(order.completedAtUtc, today) }}</span>
+              } @else {
+                <span class="basis-40"><span class="block font-semibold text-[#6b2574]">{{ order.status === 'IN_PROGRESS' ? stageLabel(order) : statusLabels[order.status] }}</span>
+                  <span [class]="order.dueOn && order.dueOn < today ? 'font-bold text-[#8f1d1d]' : 'text-gray-600'">{{ dueLabel(order.dueOn, today) }}</span></span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+      @if (client.totalOrders > data()!.orders.length) { <p class="mt-3 text-gray-600">Mostrando os {{ data()!.orders.length }} mais recentes de {{ client.totalOrders }}.</p> }
+    </section>
+    <section class="rounded-2xl bg-[#fff1c9] p-5 lg:p-4">
+      <label for="anotacao" class="font-amaranth text-xl font-bold">Para lembrar</label>
+      <p class="mb-3 text-[#5c4300]">Só você vê. Aparece em todo pedido de {{ client.name }}.</p>
+      <textarea id="anotacao" rows="6" maxlength="2000" placeholder="Prefere tons frios, responde melhor à noite…" [ngModel]="draft()" (ngModelChange)="draft.set($event)" [disabled]="saving()"
+        class="w-full rounded-xl border border-[#c9a63a] bg-white p-3"></textarea>
+      @if (saveFailed()) { <p role="alert" class="mt-2 font-semibold text-[#8f1d1d]">Não deu para salvar. Seu texto continua aqui; tente de novo.</p> }
+      @if (changed() || saving()) {
+        <button type="button" (click)="save()" [disabled]="saving()" class="mt-3 min-h-11 lg:min-h-9 rounded-xl bg-braPurple px-5 font-bold text-white disabled:opacity-60">{{ saving() ? 'Salvando…' : 'Salvar anotação' }}</button>
+      }
+    </section>
+  </div>
+} @else { <p role="status" class="py-16 text-center text-lg text-gray-600">Abrindo o cliente…</p> }

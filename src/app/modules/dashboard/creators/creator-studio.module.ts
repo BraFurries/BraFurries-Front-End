@@ -20,7 +20,7 @@ const routes: Routes = [
   { path: 'pedido/:id', component: CreatorCommissionDetailsComponent }
 ];
 
-/** The whole studio, loaded under CREATOR_STUDIO_BASE by its host app. */
+/** Studio screens, for hosts that bring their own routes (the Creators site). */
 @NgModule({
   declarations: [
     CreatorStudioComponent,
@@ -28,6 +28,11 @@ const routes: Routes = [
     CreatorCommissionDetailsComponent,
     CreatorStageBoardComponent
   ],
-  imports: [CommonModule, FormsModule, DragDropModule, CreatorCalendarComponent, RouterModule.forChild(routes)]
+  imports: [CommonModule, FormsModule, DragDropModule, CreatorCalendarComponent, RouterModule],
+  exports: [CreatorStageBoardComponent]
 })
+export class CreatorStudioScreensModule { }
+
+/** The studio as it is in the BraFurries dashboard. */
+@NgModule({ imports: [CreatorStudioScreensModule, RouterModule.forChild(routes)] })
 export class CreatorStudioModule { }
