@@ -3,15 +3,15 @@
 <div role="group" aria-label="Organizar pedidos" class="mb-6 flex flex-wrap gap-2">
   @for (item of views; track item.id) {
     <button type="button" (click)="show(item.id)" [attr.aria-pressed]="view() === item.id"
-      class="min-h-11 rounded-xl px-4 font-semibold transition-colors"
+      class="min-h-11 lg:min-h-9 rounded-xl px-4 font-semibold transition-colors"
       [class]="view() === item.id ? 'bg-[#3b1541] text-white' : 'bg-[#e6dfec] hover:bg-[#d9cfe1]'">{{ item.label }}</button>
   }
 </div>
 
 @if (failed()) {
-  <section role="alert" class="rounded-3xl bg-white p-7">
-    <h2 class="font-amaranth text-2xl font-bold">Não conseguimos carregar os pedidos</h2>
-    <button type="button" (click)="store.refresh()" class="mt-4 min-h-12 rounded-2xl bg-braPurple px-6 font-bold text-white">Tentar de novo</button>
+  <section role="alert" class="rounded-2xl bg-white p-7">
+    <h2 class="font-amaranth text-xl font-bold">Não conseguimos carregar os pedidos</h2>
+    <button type="button" (click)="store.refresh()" class="mt-4 min-h-11 lg:min-h-10 rounded-2xl bg-braPurple px-6 font-bold text-white">Tentar de novo</button>
   </section>
 } @else {
   @switch (view()) {
@@ -21,7 +21,7 @@
           <div class="-mx-4 flex snap-x items-stretch gap-4 overflow-x-auto px-4 pb-3 sm:-mx-8 sm:px-8 xl:mx-0 xl:grid xl:grid-cols-4 xl:overflow-visible xl:px-0">
             @for (column of board; track column.status) {
               <section cdkDropList cdkDropListSortingDisabled [cdkDropListData]="column.status" (cdkDropListDropped)="drop($event)" [attr.data-column]="column.status"
-                class="flex min-h-[20rem] w-[17rem] shrink-0 snap-start flex-col gap-3 rounded-[1.4rem] bg-[#ece7f1] p-3.5 xl:w-auto [&.cdk-drop-list-dragging]:ring-2 [&.cdk-drop-list-dragging]:ring-braPurple">
+                class="flex min-h-[20rem] w-[17rem] shrink-0 snap-start flex-col gap-3 rounded-2xl bg-[#ece7f1] p-3.5 xl:w-auto [&.cdk-drop-list-dragging]:ring-2 [&.cdk-drop-list-dragging]:ring-braPurple">
                 <h2 class="flex justify-between gap-2 px-1.5 font-amaranth text-xl font-bold"><span>{{ column.label }}</span><span class="text-gray-600">{{ column.total }}</span></h2>
                 @for (order of column.items; track order.id) {
                   <article cdkDrag [cdkDragData]="order" [cdkDragDisabled]="store.busyId() !== null" [cdkDragStartDelay]="dragDelay"
@@ -34,26 +34,26 @@
                   </article>
                 }
                 @if (column.total > column.items.length) {
-                  <button type="button" (click)="show('lista', column.status)" class="min-h-11 rounded-xl font-bold text-braPurple hover:bg-white/60">Ver os {{ column.total }}</button>
+                  <button type="button" (click)="show('lista', column.status)" class="min-h-11 lg:min-h-9 rounded-xl font-bold text-braPurple hover:bg-white/60">Ver os {{ column.total }}</button>
                 }
               </section>
             }
           </div>
           <div cdkDropList cdkDropListSortingDisabled [cdkDropListData]="completed" (cdkDropListDropped)="drop($event)" data-column="COMPLETED"
-            class="mt-4 hidden min-h-16 items-center justify-center rounded-[1.4rem] border-2 border-dashed border-braPurple/40 p-3 font-semibold text-[#6b2574] sm:flex [&.cdk-drop-list-dragging]:bg-[#dff3e4]">Entregou? Arraste o pedido para cá</div>
+            class="mt-4 hidden min-h-14 lg:min-h-12 items-center justify-center rounded-2xl border-2 border-dashed border-braPurple/40 p-3 font-semibold text-[#6b2574] sm:flex [&.cdk-drop-list-dragging]:bg-[#dff3e4]">Entregou? Arraste o pedido para cá</div>
         </div>
       } @else { <p role="status" class="py-16 text-center text-lg text-gray-600">Carregando pedidos…</p> }
     }
     @case ('etapas') {
       <div class="mb-4 flex flex-wrap items-end gap-3">
         <label class="flex flex-col gap-1.5 font-semibold">Processo
-          <select [ngModel]="workflowId()" (ngModelChange)="workflowId.set($event)" [disabled]="organizing()" class="h-12 min-w-56 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+          <select [ngModel]="workflowId()" (ngModelChange)="workflowId.set($event)" [disabled]="organizing()" class="h-11 lg:h-10 min-w-56 rounded-xl border border-gray-400 bg-white px-3 font-normal">
             <option [ngValue]="null">Todos, só para consultar</option>
             @for (workflow of workflows(); track workflow.id) { <option [ngValue]="workflow.id">{{ workflow.name }}</option> }
           </select>
         </label>
         @if (workflowId() === null && canOrganize() && !organizing()) {
-          <button type="button" (click)="stageBoard()?.openStageOrder()" class="min-h-12 rounded-xl border-2 border-braPurple/25 bg-white px-4 font-bold text-braPurple">Mudar ordem das colunas</button>
+          <button type="button" (click)="stageBoard()?.openStageOrder()" class="min-h-11 lg:min-h-10 rounded-xl border-2 border-braPurple/25 bg-white px-4 font-bold text-braPurple">Mudar ordem das colunas</button>
         }
       </div>
       <app-creator-stage-board [workflowId]="workflowId()" (orderAvailableChange)="canOrganize.set($event)" (orderEditingChange)="organizing.set($event)"></app-creator-stage-board>
@@ -62,13 +62,13 @@
       @if (view() === 'lista') {
         <div class="mb-4 flex flex-wrap gap-4">
           <label class="flex flex-col gap-1.5 font-semibold">Mostrar
-            <select [ngModel]="status()" (ngModelChange)="show('lista', $event)" class="h-12 min-w-48 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+            <select [ngModel]="status()" (ngModelChange)="show('lista', $event)" class="h-11 lg:h-10 min-w-48 rounded-xl border border-gray-400 bg-white px-3 font-normal">
               <option [ngValue]="null">Todos em aberto</option>
               @for (filter of filters; track filter.value) { <option [ngValue]="filter.value">{{ filter.label }}</option> }
             </select>
           </label>
           <label class="flex flex-col gap-1.5 font-semibold">Separar por
-            <select [ngModel]="grouping()" (ngModelChange)="grouping.set($event)" class="h-12 min-w-48 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+            <select [ngModel]="grouping()" (ngModelChange)="grouping.set($event)" class="h-11 lg:h-10 min-w-48 rounded-xl border border-gray-400 bg-white px-3 font-normal">
               <option value="none">Não separar</option><option value="type">Tipo de arte</option><option value="stage">Etapa atual</option>
             </select>
           </label>
@@ -76,15 +76,15 @@
       }
       @if (list(); as result) {
         @if (!result.items.length) {
-          <p class="rounded-[1.4rem] bg-white p-7 text-lg">{{ view() === 'entregues' ? 'Os pedidos entregues aparecem aqui.' : 'Nenhum pedido por aqui.' }}</p>
+          <p class="rounded-2xl bg-white p-7 text-lg">{{ view() === 'entregues' ? 'Os pedidos entregues aparecem aqui.' : 'Nenhum pedido por aqui.' }}</p>
         }
         @for (group of groups(); track group.name) {
-          @if (group.name) { <h2 class="mb-2 mt-6 font-amaranth text-2xl font-bold">{{ group.name }}</h2> }
+          @if (group.name) { <h2 class="mb-2 mt-6 font-amaranth text-xl font-bold">{{ group.name }}</h2> }
           @if (group.items.length) {
-            <ul class="rounded-[1.4rem] bg-white px-5 py-1.5 sm:px-6">
+            <ul class="rounded-2xl bg-white px-5 py-1.5 lg:px-4">
               @for (order of group.items; track order.id) {
                 <li class="border-b border-[#ebe5ef] last:border-0">
-                  <button type="button" (click)="open(order.id)" class="flex min-h-16 w-full flex-wrap items-center gap-x-5 gap-y-1 py-3 text-left hover:text-braPurple">
+                  <button type="button" (click)="open(order.id)" class="flex min-h-14 lg:min-h-12 w-full flex-wrap items-center gap-x-5 gap-y-1 py-3 text-left hover:text-braPurple">
                     <span class="min-w-0 flex-[2] basis-56"><strong class="block break-words font-amaranth text-lg">{{ order.title }}</strong><span class="text-gray-600">{{ order.clientName }}</span></span>
                     @if (view() === 'entregues') {
                       <span class="flex-1 basis-32 text-gray-600">Entregue em {{ civilDate(order.completedAtUtc, today) }}</span>

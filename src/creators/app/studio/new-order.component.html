@@ -1,16 +1,16 @@
 <dialog #dialog (cancel)="cancelled($event)" aria-labelledby="novo-pedido"
-  class="w-[min(32rem,calc(100vw-2rem))] rounded-3xl bg-white p-6 text-braDark backdrop:bg-[#260e2a]/60 sm:p-7">
+  class="w-[min(32rem,calc(100vw-2rem))] rounded-2xl bg-white p-6 text-braDark backdrop:bg-[#260e2a]/60 sm:p-7">
   <form (ngSubmit)="save()" class="flex flex-col gap-4">
-    <h2 id="novo-pedido" class="font-amaranth text-3xl font-bold">Novo pedido</h2>
+    <h2 id="novo-pedido" class="font-amaranth text-xl font-bold">Novo pedido</h2>
     <label class="flex flex-col gap-1.5 font-semibold">O que é?
-      <input name="title" required maxlength="160" autocomplete="off" placeholder="Ref sheet da Luna" [(ngModel)]="title" class="h-12 rounded-xl border border-gray-400 px-3.5 font-normal">
+      <input name="title" required maxlength="160" autocomplete="off" placeholder="Ref sheet da Luna" [(ngModel)]="title" class="h-11 lg:h-10 rounded-xl border border-gray-400 px-3.5 font-normal">
     </label>
     <label class="flex flex-col gap-1.5 font-semibold">De quem?
-      <input name="clientName" required maxlength="120" autocomplete="off" placeholder="Nome ou apelido" [(ngModel)]="clientName" class="h-12 rounded-xl border border-gray-400 px-3.5 font-normal">
+      <input name="clientName" required maxlength="120" autocomplete="off" placeholder="Nome ou apelido" [(ngModel)]="clientName" class="h-11 lg:h-10 rounded-xl border border-gray-400 px-3.5 font-normal">
     </label>
     @if (artTypes().length) {
       <label class="flex flex-col gap-1.5 font-semibold">Tipo de arte
-        <select name="artTypeId" [(ngModel)]="artTypeId" class="h-12 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+        <select name="artTypeId" [(ngModel)]="artTypeId" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">
           <option [ngValue]="null">Não definir agora</option>
           @for (type of artTypes(); track type.id) { <option [ngValue]="type.id">{{ type.name }}</option> }
         </select>
@@ -21,10 +21,10 @@
       <div class="flex flex-col gap-4 pb-4">
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5 font-semibold">Pedido em
-            <input type="date" name="requestedOn" required [(ngModel)]="requestedOn" class="h-12 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+            <input type="date" name="requestedOn" required [(ngModel)]="requestedOn" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">
           </label>
           <label class="flex flex-col gap-1.5 font-semibold">Entrega combinada
-            <input type="date" name="dueOn" [(ngModel)]="dueOn" class="h-12 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+            <input type="date" name="dueOn" [(ngModel)]="dueOn" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">
           </label>
         </div>
         <label class="flex flex-col gap-1.5 font-semibold">O que foi pedido
@@ -34,8 +34,8 @@
     </details>
     @if (error) { <p role="alert" class="font-semibold text-[#8f1d1d]">{{ error }}</p> }
     <div class="flex gap-2.5">
-      <button type="submit" [disabled]="saving" class="min-h-[50px] flex-1 rounded-2xl bg-braPurple font-bold text-white disabled:opacity-60">{{ saving ? 'Salvando…' : 'Colocar na fila' }}</button>
-      <button type="button" (click)="close()" [disabled]="saving" class="min-h-[50px] rounded-2xl border-2 border-braPurple/25 px-5 font-bold text-braPurple">Cancelar</button>
+      <button type="submit" [disabled]="saving" class="min-h-12 lg:min-h-10 flex-1 rounded-2xl bg-braPurple font-bold text-white disabled:opacity-60">{{ saving ? 'Salvando…' : 'Colocar na fila' }}</button>
+      <button type="button" (click)="close()" [disabled]="saving" class="min-h-12 lg:min-h-10 rounded-2xl border-2 border-braPurple/25 px-5 font-bold text-braPurple">Cancelar</button>
     </div>
   </form>
 </dialog>

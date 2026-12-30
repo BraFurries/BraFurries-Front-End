@@ -13,11 +13,11 @@ import { STATUS_LABELS } from './order-progress';
   imports: [FormsModule],
   template: `
     <dialog #dialog (cancel)="closed.emit()" aria-label="Buscar no estúdio"
-      class="mx-auto mt-[8vh] max-h-[80vh] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl bg-white p-4 text-braDark backdrop:bg-[#260e2a]/60 sm:p-5">
+      class="mx-auto mt-[8vh] max-h-[80vh] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-white p-4 text-braDark backdrop:bg-[#260e2a]/60 sm:p-5">
       <div class="flex gap-2">
         <input type="search" autofocus aria-label="Pedido ou cliente" placeholder="Pedido ou cliente" maxlength="100" autocomplete="off" [ngModel]="text()" (ngModelChange)="text.set($event)"
           class="h-12 min-w-0 flex-1 rounded-xl border border-gray-400 px-3.5 text-lg">
-        <button type="button" (click)="closed.emit()" class="min-h-12 rounded-xl px-3 font-bold text-braPurple">Fechar</button>
+        <button type="button" (click)="closed.emit()" class="min-h-11 lg:min-h-10 rounded-xl px-3 font-bold text-braPurple">Fechar</button>
       </div>
       <div aria-live="polite">
         @if (failed()) { <p class="px-1 pt-4 font-semibold text-[#8f1d1d]">A busca falhou. Tente de novo em instantes.</p> }
@@ -26,7 +26,7 @@ import { STATUS_LABELS } from './order-progress';
           @if (found.clients.length) {
             <h2 class="px-3 pb-1 pt-5 font-amaranth text-lg font-bold">Clientes</h2>
             @for (client of found.clients; track client.orderId) {
-              <button type="button" (click)="openClient(client.orderId)" class="flex min-h-12 w-full items-center rounded-xl px-3 py-2 text-left font-semibold hover:bg-[#f1ecf5]"><span class="min-w-0 break-words">{{ client.name }}</span></button>
+              <button type="button" (click)="openClient(client.orderId)" class="flex min-h-11 lg:min-h-10 w-full items-center rounded-xl px-3 py-2 text-left font-semibold hover:bg-[#f1ecf5]"><span class="min-w-0 break-words">{{ client.name }}</span></button>
             }
           }
           @if (found.orders.length) {
