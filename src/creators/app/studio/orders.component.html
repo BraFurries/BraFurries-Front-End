@@ -1,6 +1,8 @@
 <studio-header title="Pedidos"></studio-header>
 
-<div role="group" aria-label="Organizar pedidos" class="mb-6 flex flex-wrap gap-2">
+<div cdkDropListGroup>
+<studio-queue-tabs [selected]="queue()" [counted]="view() !== 'entregues'" [disabled]="organizing() || movingStep()" (picked)="filterQueue($event)"></studio-queue-tabs>
+<div role="group" aria-label="Organizar pedidos" class="mb-6 mt-4 flex flex-wrap gap-2">
   @for (item of views; track item.id) {
     <button type="button" (click)="show(item.id)" [attr.aria-pressed]="view() === item.id"
       class="min-h-11 lg:min-h-9 rounded-xl px-4 font-semibold transition-colors"
@@ -17,7 +19,7 @@
   @switch (view()) {
     @case ('situacao') {
       @if (columns(); as board) {
-        <div cdkDropListGroup>
+        <div>
           <div class="-mx-4 flex snap-x items-stretch gap-4 overflow-x-auto px-4 pb-3 sm:-mx-8 sm:px-8 xl:mx-0 xl:grid xl:grid-cols-4 xl:overflow-visible xl:px-0">
             @for (column of board; track column.status) {
               <section cdkDropList cdkDropListSortingDisabled [cdkDropListData]="column.status" (cdkDropListDropped)="drop($event)" [attr.data-column]="column.status"
@@ -28,6 +30,7 @@
                     class="flex cursor-grab flex-col gap-2 rounded-2xl bg-white p-4 transition-shadow hover:shadow-[0_6px_18px_rgba(59,21,65,.12)] active:cursor-grabbing">
                     <button type="button" (click)="open(order.id)" class="break-words text-left font-amaranth text-lg font-bold leading-tight hover:text-braPurple">{{ order.title }}</button>
                     <span class="break-words text-gray-600">{{ order.clientName }}</span>
+                    @if (queue() === null && store.queueName(order); as name) { <span class="max-w-full self-start truncate rounded-lg bg-[#f3e2f6] px-2 text-sm font-semibold text-[#4a1851]">{{ name }}</span> }
                     @if (progressOf(order) !== null) { <studio-stroke [value]="progressOf(order)"></studio-stroke> }
                     <span class="flex flex-wrap justify-between gap-x-3 text-sm"><strong class="font-semibold text-[#6b2574]">{{ stageLabel(order) }}</strong>
                       <span [class]="order.dueOn && order.dueOn < today ? 'font-bold text-[#8f1d1d]' : 'text-gray-600'">{{ dueLabel(order.dueOn, today) }}</span></span>
@@ -56,7 +59,7 @@
           <button type="button" (click)="stageBoard()?.openStageOrder()" class="min-h-11 lg:min-h-10 rounded-xl border-2 border-braPurple/25 bg-white px-4 font-bold text-braPurple">Mudar ordem das colunas</button>
         }
       </div>
-      <app-creator-stage-board [workflowId]="workflowId()" (orderAvailableChange)="canOrganize.set($event)" (orderEditingChange)="organizing.set($event)"></app-creator-stage-board>
+      <app-creator-stage-board [workflowId]="workflowId()" [queueId]="queue()" (moveInProgressChange)="movingStep.set($event)" (orderAvailableChange)="canOrganize.set($event)" (orderEditingChange)="organizing.set($event)"></app-creator-stage-board>
     }
     @default {
       @if (view() === 'lista') {
@@ -85,7 +88,7 @@
               @for (order of group.items; track order.id) {
                 <li class="border-b border-[#ebe5ef] last:border-0">
                   <button type="button" (click)="open(order.id)" class="flex min-h-14 lg:min-h-12 w-full flex-wrap items-center gap-x-5 gap-y-1 py-3 text-left hover:text-braPurple">
-                    <span class="min-w-0 flex-[2] basis-56"><strong class="block break-words font-amaranth text-lg">{{ order.title }}</strong><span class="text-gray-600">{{ order.clientName }}</span></span>
+                    <span class="min-w-0 flex-[2] basis-56"><strong class="block break-words font-amaranth text-lg">{{ order.title }}</strong><span class="text-gray-600">{{ order.clientName }}@if (queue() === null && store.queueName(order); as name) {, fila {{ name }}}</span></span>
                     @if (view() === 'entregues') {
                       <span class="flex-1 basis-32 text-gray-600">Entregue em {{ civilDate(order.completedAtUtc, today) }}</span>
                     } @else {
@@ -104,3 +107,4 @@
     }
   }
 }
+</div>

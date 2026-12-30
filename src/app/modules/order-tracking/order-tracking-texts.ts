@@ -37,6 +37,21 @@ const EN: typeof PT = {
   other: 'Português', language: 'View in Portuguese'
 };
 
+const LANGUAGE_KEY = 'brf.order-language';
+
+/** The last language chosen on any of these pages, or the browser's. */
+export function preferredLanguage(document: Document): TrackingLanguage {
+  try {
+    const chosen = localStorage.getItem(LANGUAGE_KEY);
+    if (chosen === 'pt' || chosen === 'en') return chosen;
+  } catch { /* Fall back to the browser. */ }
+  return /^pt\b/i.test(document.defaultView?.navigator?.language ?? 'pt') ? 'pt' : 'en';
+}
+
+export function rememberLanguage(language: TrackingLanguage): void {
+  try { localStorage.setItem(LANGUAGE_KEY, language); } catch { /* Asked again next time. */ }
+}
+
 export const TRACKING_TEXTS: Record<TrackingLanguage, typeof PT> = { pt: PT, en: EN };
 
 export function trackingDate(date: string, language: TrackingLanguage): string {

@@ -11,6 +11,7 @@ import { ClientsComponent } from './clients.component';
 import { OrdersComponent } from './orders.component';
 import { PaceComponent } from './pace.component';
 import { ReferencesComponent } from './references.component';
+import { ShowProgressComponent } from './show-progress.component';
 import { StudioShellComponent } from './studio-shell.component';
 import { StudioStore } from './studio-store.service';
 import { TodayComponent } from './today.component';
@@ -40,6 +41,7 @@ export const studioRoutes: Routes = [{
     { path: 'pedido/:id', pathMatch: 'full', canActivate: [openOrderBeside], children: [] },
     { path: 'pedido/:id/ficha', component: CreatorCommissionDetailsComponent },
     { path: 'producao', component: AtelierComponent },
+    { path: 'producao/andamento', component: ShowProgressComponent },
     { path: 'producao/artes', component: CreatorProductionComponent, data: { section: 'arts' } },
     { path: 'producao/processos', component: CreatorProductionComponent, data: { section: 'processes' } },
     { path: 'producao/dados', component: CreatorStudioComponent, data: { privacyOnly: true } },

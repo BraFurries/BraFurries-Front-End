@@ -64,6 +64,6 @@ export class SeoService {
 
   private isNonIndexableUrl(url: string): boolean {
     const path = new URL(url).pathname;
-    return path === '/login' || path.startsWith('/painel') || path === '/encomenda' || path.startsWith('/social-') || path === '/register' || path.startsWith('/forgot-') || path.startsWith('/reset-') || path.startsWith('/confirm-');
+    return path === '/login' || path.startsWith('/painel') || path === '/encomenda' || path.startsWith('/fila/') || path.startsWith('/social-') || path === '/register' || path.startsWith('/forgot-') || path.startsWith('/reset-') || path.startsWith('/confirm-');
   }
 }

@@ -8,11 +8,10 @@ import { CreatorOrdersService, FollowState, ORDER_LINK_PATH, TrackedOrder, isOrd
 import { SeoService } from '../../core/services/seo-service.service';
 import { UserService } from '../../core/services/user.service';
 import { OrderCodeFormComponent } from './order-code-form.component';
-import { TRACKING_TEXTS, TrackingLanguage } from './order-tracking-texts';
+import { TRACKING_TEXTS, TrackingLanguage, preferredLanguage, rememberLanguage } from './order-tracking-texts';
 import { TrackedOrderComponent } from './tracked-order.component';
 
 const RESUME_KEY = 'brf.order-to-follow';
-const LANGUAGE_KEY = 'brf.order-language';
 
 /** Public page behind an artist's private link. The secret stays in the fragment, so it can be saved and reopened. */
 @Component({
@@ -56,7 +55,6 @@ const LANGUAGE_KEY = 'brf.order-language';
 export class OrderLinkComponent {
   private readonly orders = inject(CreatorOrdersService);
   private readonly router = inject(Router);
-  private readonly document = inject(DOCUMENT);
 
   readonly order = signal<TrackedOrder | null>(null);
   readonly problem = signal<'unavailable' | 'failed' | null>(null);
@@ -65,7 +63,7 @@ export class OrderLinkComponent {
   /** Whoever sent the code, in case it was not the artist of this order. */
   readonly linkedTo = signal('');
   readonly attempt = signal(0);
-  readonly language = signal<TrackingLanguage>(this.preferredLanguage());
+  readonly language = signal<TrackingLanguage>(preferredLanguage(inject(DOCUMENT)));
   readonly t = computed(() => TRACKING_TEXTS[this.language()]);
   readonly userId = toSignal(inject(UserService).user$.pipe(map((user) => user?.id ?? null), distinctUntilChanged()), { initialValue: null });
 
@@ -129,15 +127,7 @@ export class OrderLinkComponent {
 
   switchLanguage(): void {
     this.language.update((current) => current === 'pt' ? 'en' : 'pt');
-    try { localStorage.setItem(LANGUAGE_KEY, this.language()); } catch { /* Asked again next time. */ }
-  }
-
-  private preferredLanguage(): TrackingLanguage {
-    try {
-      const chosen = localStorage.getItem(LANGUAGE_KEY);
-      if (chosen === 'pt' || chosen === 'en') return chosen;
-    } catch { /* Fall back to the browser. */ }
-    return /^pt\b/i.test(this.document.defaultView?.navigator?.language ?? 'pt') ? 'pt' : 'en';
+    rememberLanguage(this.language());
   }
 }
 

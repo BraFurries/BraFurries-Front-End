@@ -7,6 +7,8 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { CreatorCommission, CreatorCommissionStep, CreatorPace, CreatorSharing, CreatorStudioService } from '../../../app/core/services/creator-studio.service';
+import { GuildWebhooksService } from '../../../app/core/services/guild-webhooks.service';
+import { ManagedServersService } from '../../../app/core/services/managed-servers.service';
 import { UserService } from '../../../app/core/services/user.service';
 import { ToolSiteSessionService } from '../../../app/core/tool-site/tool-site-session.service';
 import { CREATOR_STUDIO_BASE } from '../../../app/modules/dashboard/creators/creator-studio-base';
@@ -29,7 +31,8 @@ const clientOrders = (id: number, notes: string | null) => ({ client: client(id,
 const TOKEN = 'a'.repeat(64);
 const sharing = (change: Partial<CreatorSharing> = {}): CreatorSharing => ({
   linkToken: null, visibility: { showSteps: true, showDue: false, showQueue: false }, hiddenFromAccount: false, clientCode: null, account: null,
-  preview: { title: 'Pedido 1', artistName: 'Ana', status: 'IN_PROGRESS', requestedOn: '2026-12-01', deliveredAtUtc: null, currentStep: 'Lineart', steps: null, dueOn: null, queuePosition: null }, ...change
+  preview: { title: 'Pedido 1', artistName: 'Ana', status: 'IN_PROGRESS', requestedOn: '2026-12-01', deliveredAtUtc: null, currentStep: 'Lineart', steps: null, dueOn: null, queuePosition: null },
+  publicMode: 'NAME', shownPublicly: false, ...change
 });
 const page = (items: CreatorCommission[]) => ({ items, total: items.length, page: 1, pageSize: 25 });
 
@@ -72,7 +75,10 @@ describe('Creators studio', () => {
     api = jasmine.createSpyObj<CreatorStudioService>('CreatorStudioService', ['myAccess', 'commissions', 'calendar', 'unplannedCalendar',
       'retention', 'artTypes', 'workflows', 'stageDefinitions', 'commissionSteps', 'moveCommissionToStep', 'updateCommissionStep',
       'changeStatus', 'findCommission', 'references', 'create', 'client', 'clients', 'saveClientNotes', 'allReferences', 'search', 'pace',
-      'sharing', 'saveSharing', 'createOrderLink', 'cancelOrderLink', 'sharingDefaults', 'saveSharingDefaults', 'newClientCode', 'removeAccount']);
+      'sharing', 'saveSharing', 'createOrderLink', 'cancelOrderLink', 'sharingDefaults', 'saveSharingDefaults', 'newClientCode', 'removeAccount',
+      'queues', 'addQueue', 'removeQueue', 'reorderQueues', 'moveToQueue', 'setPublicMode', 'publicQueue', 'savePublicQueue',
+      'discordNotices', 'saveDiscordNotices', 'disconnectDiscordNotices']);
+    api.queues.and.returnValue(of([]));
     api.sharing.and.callFake(() => of(sharing()));
     api.sharingDefaults.and.returnValue(of({ showSteps: true, showDue: false, showQueue: false }));
     api.myAccess.and.returnValue(of({ allowed: true, tier: 'PRO', status: 'ACTIVE' } as any));
@@ -215,7 +221,7 @@ describe('Creators studio', () => {
     dialog.querySelector('form')!.dispatchEvent(new Event('submit'));
     harness.detectChanges();
     expect(api.create).toHaveBeenCalledOnceWith({ title: 'Badge', clientName: 'Teo', artTypeId: null, requestedOn: localToday(),
-      dueOn: null, description: null, privateNotes: null, workflowId: null });
+      dueOn: null, description: null, privateNotes: null, workflowId: null, queueId: null });
     expect(harness.routeNativeElement!.querySelector('dialog')).toBeNull();
     expect(text()).toContain('Badge entrou na fila');
   });
@@ -537,5 +543,164 @@ describe('Creators studio', () => {
     expect(api.removeAccount).not.toHaveBeenCalled();
     button('Desvincular')!.click();
     expect(api.removeAccount).toHaveBeenCalledOnceWith(5);
+  });
+
+  describe('showing progress', () => {
+    const notices = { enabled: true, guildId: '5', guildName: 'Patronos', channelId: '6', channelName: 'fila', name: 'Zy', language: 'pt' as const,
+      onStarted: false, onStep: true, onFinished: true, problem: null };
+    let webhooks: jasmine.SpyObj<GuildWebhooksService>;
+    const send = (label: string) => { button(label)!.click(); harness.detectChanges(); };
+
+    beforeEach(() => {
+      webhooks = jasmine.createSpyObj<GuildWebhooksService>('GuildWebhooksService', ['list']);
+      webhooks.list.and.callFake((guildId) => of({ guildId, botCanManage: true, webhooks: [],
+        channels: [{ id: '6', name: 'fila', canMentionEveryone: false }, { id: '8', name: 'avisos', canMentionEveryone: false }] }));
+      TestBed.overrideProvider(GuildWebhooksService, { useValue: webhooks });
+      TestBed.overrideProvider(ManagedServersService, { useValue: { getManagedServers: () => of([{ guildId: '5', name: 'Patronos', botOnline: true }, { guildId: '9', name: 'Outro', botOnline: true }]) } });
+      api.publicQueue.and.returnValue(of({ enabled: false, handle: 'zyria', message: null, openOrders: 4 }));
+      api.discordNotices.and.returnValue(of({ settings: null }));
+    });
+
+    it('opens the public queue only when asked, and explains a taken address', async () => {
+      await open('/estudio/producao/andamento');
+      expect(text()).not.toContain('Copiar');
+      api.savePublicQueue.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+      send('Ligar fila pública');
+      expect(api.savePublicQueue).toHaveBeenCalledOnceWith({ enabled: true, handle: 'zyria', message: null });
+      expect(text()).toContain('já é de outra pessoa');
+      api.savePublicQueue.and.returnValue(of({ enabled: true, handle: 'zyria', message: null, openOrders: 4 }));
+      send('Ligar fila pública');
+      expect(text()).toContain('/fila/zyria');
+      expect(text()).toContain('Mostra 4 pedidos em aberto.');
+    });
+
+    it('asks for what is missing before creating anything in Discord', async () => {
+      await open('/estudio/producao/andamento');
+      send('Ligar avisos');
+      expect(text()).toContain('Escolha o servidor e o canal.');
+      expect(api.saveDiscordNotices).not.toHaveBeenCalled();
+    });
+
+    it('turning notices off ignores unfinished changes', async () => {
+      api.discordNotices.and.returnValue(of({ settings: notices }));
+      api.saveDiscordNotices.and.returnValue(of({ settings: { ...notices, enabled: false } }));
+      await open('/estudio/producao/andamento');
+      const name = harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name=name]')!;
+      name.value = 'Pela metade'; name.dispatchEvent(new Event('input'));
+      const off = Array.from(harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('studio-discord-notices button')).find((item) => item.textContent!.trim() === 'Desligar')!;
+      off.click(); harness.detectChanges();
+      expect(api.saveDiscordNotices).toHaveBeenCalledOnceWith({ enabled: false, guildId: '5', guildName: 'Patronos', channelId: '6', name: 'Zy', avatar: null,
+        language: 'pt', onStarted: false, onStep: true, onFinished: true });
+      expect(text()).toContain('Avisos desligados.');
+    });
+
+    it('says why the notices stopped', async () => {
+      api.discordNotices.and.returnValue(of({ settings: { ...notices, enabled: false, problem: 'Você não administra mais esse servidor' } }));
+      await open('/estudio/producao/andamento');
+      expect(text()).toContain('Os avisos pararam. Você não administra mais esse servidor.');
+    });
+
+    it('never keeps one account settings on screen for another', async () => {
+      api.discordNotices.and.returnValue(of({ settings: notices }));
+      await open('/estudio/producao/andamento');
+      expect(harness.routeNativeElement!.querySelector<HTMLInputElement>('input[name=name]')!.value).toBe('Zy');
+      api.discordNotices.and.returnValue(new Subject());
+      api.publicQueue.and.returnValue(new Subject());
+      user.next({ id: 8, name: 'Bia' });
+      harness.detectChanges(); await harness.fixture.whenStable(); harness.detectChanges();
+      expect(harness.routeNativeElement!.querySelector('input[name=name]')).toBeNull();
+      expect(text()).not.toContain('zyria');
+    });
+
+    it('offers how the order appears only when something is public', async () => {
+      await open('/estudio/pedidos?pedido=1');
+      expect(text()).not.toContain('No Discord e na fila pública');
+      api.sharing.and.callFake(() => of(sharing({ shownPublicly: true, publicMode: api.setPublicMode.calls.any() ? 'ANONYMOUS' : 'NAME' })));
+      api.setPublicMode.and.returnValue(of(undefined));
+      await harness.navigateByUrl('/estudio/pedidos?pedido=2');
+      harness.detectChanges(); await harness.fixture.whenStable(); harness.detectChanges();
+      const options = harness.routeNativeElement!.querySelectorAll<HTMLInputElement>('input[name=public-mode]');
+      expect(options[0].checked).toBeTrue();
+      options[1].click(); harness.detectChanges();
+      expect(api.setPublicMode).toHaveBeenCalledOnceWith(2, 'ANONYMOUS');
+      expect(options[1].checked).toBeTrue();
+    });
+
+    it('queues appear in orders only for artists who have them', async () => {
+      await open('/estudio/pedidos');
+      expect(text()).not.toContain('Principal');
+      expect(button('+ Separar pedidos em filas')).toBeDefined();
+      expect(api.commissions).toHaveBeenCalledWith('QUEUED', 1, 12);
+    });
+
+    it('filters by queue and moves an order', async () => {
+      api.queues.and.returnValue(of([{ id: 3, name: 'Patreon', openOrders: 1 }]));
+      api.moveToQueue.and.returnValue(of(undefined));
+      await open('/estudio/pedidos?fila=3&pedido=1');
+      expect(api.commissions).toHaveBeenCalledWith('QUEUED', 1, 12, 3);
+      const select = Array.from(harness.routeNativeElement!.querySelectorAll('studio-order-panel label')).find((item) => item.textContent!.startsWith('Fila'))!.querySelector('select')!;
+      select.selectedIndex = 1; select.dispatchEvent(new Event('change')); harness.detectChanges();
+      expect(api.moveToQueue).toHaveBeenCalledOnceWith(1, 3);
+      expect(text()).toContain('Pedido 1 foi para Patreon.');
+    });
+
+    const patreon = { id: 3, name: 'Patreon', openOrders: 1 };
+    const submit = (value: string) => {
+      const field = harness.routeNativeElement!.querySelector<HTMLInputElement>('studio-queue-tabs input')!;
+      field.value = value; field.closest('form')!.dispatchEvent(new Event('submit')); harness.detectChanges();
+    };
+    const tabs = () => Array.from(harness.routeNativeElement!.querySelectorAll('[data-queue], [aria-label=Filas] [aria-pressed]')).map((item) => item.textContent!.replace(/\s+/g, ' ').trim());
+
+    it('creates the first queue right in the orders and opens it', async () => {
+      api.addQueue.and.returnValue(of([{ ...patreon, openOrders: 0 }]));
+      await open('/estudio/pedidos');
+      expect(tabs()).toEqual([]);
+      send('+ Separar pedidos em filas');
+      submit(' Patreon ');
+      expect(api.addQueue).toHaveBeenCalledOnceWith('Patreon');
+      await harness.fixture.whenStable(); harness.detectChanges();
+      expect(TestBed.inject(Router).url).toContain('fila=3');
+      expect(text()).toContain('Novo pedido nesta fila');
+      expect(api.commissions).toHaveBeenCalledWith('QUEUED', 1, 12, 3);
+    });
+
+    it('counts each queue and says where each order is', async () => {
+      api.queues.and.returnValue(of([patreon]));
+      api.commissions.and.callFake((status) => of(status === null ? { ...page([]), total: 5 } : page(status === 'QUEUED' ? [order(1, { status: 'QUEUED', queueId: 3 }), order(2, { status: 'QUEUED' })] : [])));
+      await open('/estudio/pedidos');
+      expect(tabs()).toEqual(['Todas5', 'Principal4', 'Patreon1']);
+      const cards = Array.from(harness.routeNativeElement!.querySelectorAll('article')).map((card) => card.textContent);
+      expect(cards[0]).toContain('Patreon');
+      expect(cards[1]).not.toContain('Principal');
+    });
+
+    it('explains a repeated name', async () => {
+      api.queues.and.returnValue(of([patreon]));
+      api.addQueue.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { message: 'Você já tem uma fila com esse nome' } })));
+      await open('/estudio/pedidos');
+      send('+ Nova fila');
+      submit('Patreon');
+      expect(text()).toContain('Você já tem uma fila com esse nome.');
+    });
+
+    it('removing a queue says where its orders go and returns to all of them', async () => {
+      api.queues.and.returnValue(of([patreon]));
+      api.removeQueue.and.returnValue(of([]));
+      await open('/estudio/pedidos?fila=3');
+      send('Editar fila');
+      send('Excluir');
+      expect(text()).toContain('Os pedidos voltam para a fila Principal');
+      api.queues.and.returnValue(of([]));
+      send('Excluir fila');
+      expect(api.removeQueue).toHaveBeenCalledOnceWith(3);
+      await harness.fixture.whenStable();
+      expect(TestBed.inject(Router).url).not.toContain('fila');
+    });
+
+    it('an old link to a queue that is gone shows every order', async () => {
+      api.queues.and.returnValue(of([patreon]));
+      await open('/estudio/pedidos?fila=99');
+      expect(TestBed.inject(Router).url).not.toContain('fila');
+    });
   });
 });

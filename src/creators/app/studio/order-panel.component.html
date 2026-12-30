@@ -42,6 +42,15 @@
       </select>
     </label>
 
+    @if (store.queues()?.length) {
+      <label class="flex flex-col gap-1.5 font-semibold">Fila
+        <select [ngModel]="order.queueId ?? null" (ngModelChange)="store.moveToQueue(order, $event)" [disabled]="busy()" class="h-11 lg:h-10 rounded-xl border border-gray-400 bg-white px-3 font-normal">
+          <option [ngValue]="null">Principal</option>
+          @for (queue of store.queues(); track queue.id) { <option [ngValue]="queue.id">{{ queue.name }}</option> }
+        </select>
+      </label>
+    }
+
     <studio-order-sharing [orderId]="order.id" class="block"></studio-order-sharing>
 
     <section>

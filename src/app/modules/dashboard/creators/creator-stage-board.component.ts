@@ -41,6 +41,14 @@ export class CreatorStageBoardComponent implements OnInit, OnDestroy {
 
   private readonly workflowSelection$ = new BehaviorSubject<number | null>(null);
   @Input() set workflowId(value: number | null) { this.workflowSelection$.next(value); }
+  /** Only this queue's orders: 0 is the main one, null is every queue. */
+  @Input() set queueId(value: number | null) {
+    if (value === this.queue) return;
+    this.queue = value;
+    this.reloadBoard();
+  }
+  private queue: number | null = null;
+  private get inQueue(): {queueId?: number} { return this.queue === null ? {} : {queueId: this.queue}; }
   mode: 'process' | 'shared' = 'shared';
   workflow: CreatorWorkflow | null = null;
   columns: StageLane[] = [];
@@ -369,8 +377,8 @@ export class CreatorStageBoardComponent implements OnInit, OnDestroy {
     const requestedLanes = this.columns.slice();
     const queries = requestedLanes.map(lane =>
       this.studio.commissionsForBoard(
-        lane.key === 'unlinked' ? {unlinked: true} :
-          {stageDefinitionId: lane.stageDefinitionId!}, 1, 12));
+        lane.key === 'unlinked' ? {unlinked: true, ...this.inQueue} :
+          {stageDefinitionId: lane.stageDefinitionId!, ...this.inQueue}, 1, 12));
     forkJoin(queries).pipe(takeUntil(this.destroy$)).subscribe({
       next: pages => {
         if (!this.stillCurrent(seq, account)) return;
@@ -403,8 +411,8 @@ export class CreatorStageBoardComponent implements OnInit, OnDestroy {
     const account = this.users.getUser()?.id;
     const page = (this.lanePages.get(lane.key) ?? 1) + 1;
     this.studio.commissionsForBoard(
-      lane.key === 'unlinked' ? {unlinked:true} :
-        {stageDefinitionId:lane.stageDefinitionId!}, page, 12)
+      lane.key === 'unlinked' ? {unlinked:true, ...this.inQueue} :
+        {stageDefinitionId:lane.stageDefinitionId!, ...this.inQueue}, page, 12)
       .pipe(takeUntil(this.destroy$)).subscribe({
         next: result => {
           if (!this.stillCurrent(seq, account)) return;
@@ -433,7 +441,7 @@ export class CreatorStageBoardComponent implements OnInit, OnDestroy {
 
   private loadProcessPage(seq: number, account: number | undefined, page: number): void {
     if (!this.workflow) return;
-    this.studio.commissionsForBoard({workflowId:this.workflow.id}, page, 100)
+    this.studio.commissionsForBoard({workflowId:this.workflow.id, ...this.inQueue}, page, 100)
       .pipe(takeUntil(this.destroy$)).subscribe({
         next: response => {
           if (!this.stillCurrent(seq, account)) return;
