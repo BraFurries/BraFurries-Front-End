@@ -404,4 +404,108 @@ describe('CreatorCalendarComponent',()=>{
     expect(component.events).toEqual([delivery,done]);
     expect(component.hasMoreEvents).toBeFalse();
   });
+
+  describe('saving without reloading',()=>{
+    const on=(date:string)=>component.days.find(day=>day.date===date)!.items.map(item=>component.key(item));
+    let answer:Subject<void>;
+    beforeEach(()=>{
+      answer=new Subject<void>();
+      studio.setPlanningDate.and.returnValue(answer);
+      studio.calendar.calls.reset();studio.unplannedCalendar.calls.reset();
+    });
+
+    it('shows a scheduled item on its day at once and reads nothing again',()=>{
+      const list=component.days.find(day=>day.date==='2026-11-20')!.items;
+      component.saveDate(step,'2026-11-19');
+      expect(on('2026-11-19')).toEqual(['STEP:80:81']);
+      expect(component.unplanned).toEqual([]);
+      expect(component.groups).toEqual([]);
+      expect(component.loading).toBeFalse();
+      expect(component.days.find(day=>day.date==='2026-11-20')!.items).toEqual(list);
+      answer.next();
+      expect(studio.calendar).not.toHaveBeenCalled();
+      expect(studio.unplannedCalendar).not.toHaveBeenCalled();
+      const moved=component.events.find(item=>item.stepId===81)!;
+      component.saveDate(moved,'2026-11-25');
+      expect(on('2026-11-19')).toEqual([]);
+      expect(on('2026-11-25')).toEqual(['STEP:80:81']);
+    });
+
+    it('waits for the answer before moving the same item again, but not the others',()=>{
+      const other={...step,commissionId:90,stepId:91};
+      component.unplanned=[step,other];
+      component.saveDate(step,'2026-11-19');
+      component.saveDate(component.events.find(item=>item.stepId===81)!,'2026-11-22');
+      expect(studio.setPlanningDate).toHaveBeenCalledTimes(1);
+      component.saveDate(other,'2026-11-19');
+      expect(studio.setPlanningDate).toHaveBeenCalledTimes(2);
+      expect(on('2026-11-19')).toEqual(['STEP:80:81','STEP:90:91']);
+    });
+
+    it('puts the item back and says so when saving fails',()=>{
+      component.saveDate(step,'2026-11-19');
+      answer.error(new HttpErrorResponse({status:500}));
+      expect(on('2026-11-19')).toEqual([]);
+      expect(component.unplanned).toEqual([step]);
+      expect(component.error).toContain('voltou para onde estava');
+      expect(studio.calendar).not.toHaveBeenCalled();
+    });
+
+    it('asks the API again, without a loading screen, when the order changed elsewhere',()=>{
+      studio.unplannedCalendar.and.returnValue(of({items:[],hasMore:false}));
+      component.saveDate(step,'2026-11-19');
+      answer.error(new HttpErrorResponse({status:409}));
+      expect(component.error).toContain('O pedido mudou');
+      expect(component.unplanned).toEqual([]);
+      expect(component.loading).toBeFalse();
+    });
+
+    it('takes the queue order from the API after removing a date',()=>{
+      const planned={...step,date:'2026-11-19'};
+      component.events=[planned];component.unplanned=[];
+      const first={...step,commissionId:1,stepId:2};
+      studio.unplannedCalendar.and.returnValue(of({items:[first,step],hasMore:false}));
+      component.saveDate(planned,null);
+      expect(component.unplanned).toEqual([step]);
+      answer.next();
+      expect(component.unplanned).toEqual([first,step]);
+      expect(component.loading).toBeFalse();
+    });
+
+    it('checks the month again when it was opened before the change was saved',()=>{
+      component.saveDate(step,'2026-12-03');
+      component.changeMonth(1);
+      studio.calendar.calls.reset();
+      studio.calendar.and.returnValue(of({items:[{...step,date:'2026-12-03'}],hasMore:false}));
+      answer.next();
+      expect(studio.calendar).toHaveBeenCalledTimes(1);
+      expect(on('2026-12-03')).toEqual(['STEP:80:81']);
+    });
+
+    it('a late answer never touches another account, and closing the page does not cancel the change',()=>{
+      component.saveDate(step,'2026-11-19');
+      expect(answer.observed).toBeTrue();
+      users$.next({...user,id:72});
+      studio.calendar.calls.reset();
+      answer.error(new HttpErrorResponse({status:500}));
+      expect(component.error).toBe('');
+      expect(studio.calendar).not.toHaveBeenCalled();
+      const later=new Subject<void>();
+      studio.setPlanningDate.and.returnValue(later);
+      component.saveDate(step,'2026-11-19');
+      fixture.destroy();
+      expect(later.observed).toBeTrue();
+    });
+
+    it('reads every page again after a move, so the next page skips nothing',()=>{
+      const more={...step,commissionId:95,stepId:96};
+      component.hasMoreUnplanned=true;
+      component.saveDate(step,'2026-11-19');
+      answer.next();
+      studio.unplannedCalendar.and.callFake(page=>of(page===1?{items:[more],hasMore:true}:{items:[],hasMore:false}));
+      component.loadMore('unplanned');
+      expect(studio.unplannedCalendar.calls.allArgs().map(args=>args[0])).toEqual([1,2]);
+      expect(component.unplanned).toEqual([more]);
+    });
+  });
 });

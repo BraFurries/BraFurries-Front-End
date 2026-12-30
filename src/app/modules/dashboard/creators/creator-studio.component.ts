@@ -272,7 +272,7 @@ export class CreatorStudioComponent implements OnInit, OnDestroy {
   }
 
   setViewMode(mode: 'board' | 'list' | 'stages' | 'calendar'): void {
-    if (mode === this.viewMode || !this.canUsePro || this.changingId !== null || this.stageMoveInProgress || this.calendar?.busy) return;
+    if (mode === this.viewMode || !this.canUsePro || this.changingId !== null || this.stageMoveInProgress) return;
     this.selectedWorkflowId = null;
     this.organizingStageColumns = false;
     this.stageOrderAvailable = false;
@@ -400,7 +400,7 @@ export class CreatorStudioComponent implements OnInit, OnDestroy {
       return;
     }
     if (this.viewMode === 'calendar') {
-      this.calendar?.reload();
+      this.calendar?.refresh();
       return;
     }
     if (this.viewMode === 'stages') {

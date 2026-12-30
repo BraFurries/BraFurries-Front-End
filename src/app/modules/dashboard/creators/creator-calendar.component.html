@@ -5,9 +5,9 @@
   </div>
   <p *ngIf="error && !dayModalOpen" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
     {{ error }}
-    <button type="button" (click)="reload()" [disabled]="busy" class="ml-2 font-semibold underline">Tentar novamente</button>
+    <button type="button" (click)="reload()" class="ml-2 font-semibold underline">Tentar novamente</button>
   </p>
-  <p *ngIf="commissionId !== null && (loading || busy)" role="status" class="text-sm text-gray-600">{{ busy ? 'Salvando planejamento...' : 'Carregando planejamento...' }}</p>
+  <p *ngIf="commissionId !== null && loading" role="status" class="text-sm text-gray-600">Carregando planejamento...</p>
 
   <ng-container *ngIf="!dayModalOpen">
     <ng-container *ngTemplateOutlet="planningEditor"></ng-container>
@@ -19,15 +19,15 @@
       <p class="break-words text-sm text-gray-600">{{ item.title }} · {{ item.clientName }}</p>
     </div>
     <label class="block text-sm font-semibold text-gray-700">Data planejada
-      <input type="date" [(ngModel)]="draftDate" [disabled]="busy" min="1900-01-01" max="9999-12-31"
+      <input type="date" [(ngModel)]="draftDate" min="1900-01-01" max="9999-12-31"
         class="mt-1 block w-full max-w-xs rounded-lg border border-gray-300 bg-white p-2">
     </label>
     <div class="flex flex-wrap gap-2">
-      <button type="button" (click)="saveEditor()" [disabled]="busy || !draftDate"
+      <button type="button" (click)="saveEditor()" [disabled]="!draftDate"
         class="rounded-lg bg-braPurple px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Salvar data</button>
-      <button *ngIf="item.date" type="button" (click)="saveEditor(true)" [disabled]="busy"
+      <button *ngIf="item.date" type="button" (click)="saveEditor(true)"
         class="rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-semibold text-braPurple disabled:opacity-50">Retirar planejamento</button>
-      <button type="button" (click)="cancelEdit()" [disabled]="busy"
+      <button type="button" (click)="cancelEdit()"
         class="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600">Cancelar</button>
     </div>
   </div>
@@ -52,7 +52,7 @@
 
   <ng-template #monthView>
     <div #calendarToolbar class="calendar-toolbar relative flex flex-wrap items-center justify-between gap-3">
-      <span role="status" class="sr-only">{{ busy ? 'Salvando planejamento...' : loading ? 'Carregando planejamento...' : '' }}</span>
+      <span role="status" class="sr-only">{{ pending.size ? 'Salvando planejamento...' : loading ? 'Carregando planejamento...' : '' }}</span>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" (click)="changeMonth(-1)" [disabled]="monthNavigationDisabled" aria-label="Mês anterior"
           class="rounded-lg border px-3 py-2 text-braPurple disabled:opacity-50">‹</button>
@@ -64,19 +64,19 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Visualização do calendário" class="flex gap-1 rounded-lg border border-gray-200 p-1">
-          <button type="button" (click)="setViewMode('month')" [attr.aria-pressed]="viewMode==='month'" [disabled]="busy || draggedKey!==null"
+          <button type="button" (click)="setViewMode('month')" [attr.aria-pressed]="viewMode==='month'" [disabled]="draggedKey!==null"
             [ngClass]="viewMode==='month'?'bg-braPurple text-white':'text-gray-600 hover:bg-gray-50'" class="rounded-md px-3 py-1.5 text-xs font-semibold">Mês</button>
-          <button type="button" (click)="setViewMode('agenda')" [attr.aria-pressed]="viewMode==='agenda'" [disabled]="busy || draggedKey!==null"
+          <button type="button" (click)="setViewMode('agenda')" [attr.aria-pressed]="viewMode==='agenda'" [disabled]="draggedKey!==null"
             [ngClass]="viewMode==='agenda'?'bg-braPurple text-white':'text-gray-600 hover:bg-gray-50'" class="rounded-md px-3 py-1.5 text-xs font-semibold">Agenda</button>
         </div>
       <label class="flex items-center gap-2 text-sm text-gray-600">Mostrar
-        <select [ngModel]="filter" (ngModelChange)="setFilter($event)" [disabled]="busy || draggedKey !== null"
+        <select [ngModel]="filter" (ngModelChange)="setFilter($event)" [disabled]="draggedKey !== null"
           class="rounded-lg border border-gray-300 bg-white p-2 text-sm">
           <option value="ALL">Tudo</option><option value="PRODUCTION">Produção planejada</option><option value="DELIVERY">Prazos de entrega</option>
         </select>
       </label>
       <label class="flex items-center gap-2 text-sm text-gray-600">Status
-        <select [ngModel]="statusFilter" (ngModelChange)="setStatusFilter($event)" [disabled]="busy || draggedKey !== null"
+        <select [ngModel]="statusFilter" (ngModelChange)="setStatusFilter($event)" [disabled]="draggedKey !== null"
           class="rounded-lg border border-gray-300 bg-white p-2 text-sm">
           <option value="ACTIVE">Em andamento</option><option value="DONE">Finalizados</option><option value="ALL">Todos</option>
         </select>
@@ -123,7 +123,7 @@
           <div *ngFor="let day of days; trackBy: trackDay" #calendarTarget [attr.data-calendar-date]="day.date"
             [ngClass]="[hoveredDate===day.date ? 'border-dashed border-braPurple bg-braPurple/10' : selectedDay===day.date ? 'border-braPurple bg-braPurple/5' : 'border-gray-200', day.inMonth ? '' : 'bg-gray-50']"
             class="calendar-day min-w-0 rounded-lg border p-1">
-            <button type="button" (click)="selectDay(day.date)" [disabled]="loading || busy" [attr.aria-pressed]="selectedDay===day.date" aria-haspopup="dialog"
+            <button type="button" (click)="selectDay(day.date)" [disabled]="loading" [attr.aria-pressed]="selectedDay===day.date" aria-haspopup="dialog"
               [attr.aria-label]="day.date + ', ' + day.items.length + ' itens'"
               [ngClass]="day.date===today ? 'bg-braPurple text-white' : day.inMonth ? 'text-braDark' : 'text-gray-400'"
               class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">{{ day.number }}</button>
@@ -176,7 +176,7 @@
             </section>
           </section>
         </ng-template>
-        <button *ngIf="hasMoreEvents" type="button" (click)="loadMore('events')" [disabled]="loading || loadingMore || busy || draggedKey !== null"
+        <button *ngIf="hasMoreEvents" type="button" (click)="loadMore('events')" [disabled]="loading || loadingMore || draggedKey !== null"
           class="rounded-lg border border-braPurple/30 px-3 py-2 text-sm font-semibold text-braPurple disabled:opacity-50">Carregar mais itens do calendário</button>
       </div>
       <aside *ngIf="filter !== 'DELIVERY'"
@@ -206,7 +206,7 @@
           <div cdkDropList cdkDropListSortingDisabled class="space-y-1">
             <article *ngFor="let item of group.items; trackBy: trackItem" cdkDrag [cdkDragData]="item" [cdkDragStartDelay]="dragDelay" [cdkDragDisabled]="viewMode==='agenda' || !movable(item)"
               (cdkDragStarted)="dragStart(item)" (cdkDragMoved)="dragMove($event)" (cdkDragEnded)="dragEnd($event,item)"
-              [ngClass]="[color(item),busy || loading ? 'opacity-70' : '',viewMode==='month' && movable(item)?'cursor-grab active:cursor-grabbing':'']"
+              [ngClass]="[color(item),loading ? 'opacity-70' : '',viewMode==='month' && movable(item)?'cursor-grab active:cursor-grabbing':'']"
               class="flex min-w-0 items-center gap-2 rounded-md border-l-2 px-2 py-1.5 text-xs">
               <svg *ngIf="viewMode==='month'" aria-hidden="true" viewBox="0 0 16 20" class="h-3.5 w-2.5 shrink-0 fill-current opacity-50">
                 <circle cx="5" cy="4" r="1.5"/><circle cx="11" cy="4" r="1.5"/><circle cx="5" cy="10" r="1.5"/><circle cx="11" cy="10" r="1.5"/><circle cx="5" cy="16" r="1.5"/><circle cx="11" cy="16" r="1.5"/>
@@ -220,7 +220,7 @@
             </article>
           </div>
         </div>
-        <button *ngIf="hasMoreUnplanned" type="button" (click)="loadMore('unplanned')" [disabled]="loading || loadingMore || busy || draggedKey !== null"
+        <button *ngIf="hasMoreUnplanned" type="button" (click)="loadMore('unplanned')" [disabled]="loading || loadingMore || draggedKey !== null"
           class="w-full py-1 text-xs font-semibold text-braPurple hover:underline disabled:opacity-50">Carregar mais</button>
           </div>
         </div>
@@ -254,7 +254,7 @@
                 </div>
               </div>
             </div>
-            <button *ngIf="hasMoreEvents" type="button" (click)="loadMore('events')" [disabled]="loading || loadingMore || busy || draggedKey !== null"
+            <button *ngIf="hasMoreEvents" type="button" (click)="loadMore('events')" [disabled]="loading || loadingMore || draggedKey !== null"
               class="w-full py-1 text-xs font-semibold text-braPurple hover:underline disabled:opacity-50">Carregar mais</button>
           </div>
         </div>
@@ -269,13 +269,12 @@
             <h3 id="creator-calendar-dialog-title" class="font-amaranth text-xl font-bold capitalize text-braDark">{{ selectedDayLabel }}</h3>
             <p class="mt-1 text-xs text-gray-500">{{ selectedItems.length }} {{ selectedItems.length===1?'atividade':'atividades' }}{{ hasMoreEvents?' carregadas':'' }}</p>
           </div>
-          <button #dayDialogClose type="button" (click)="closeDayModal()" [disabled]="busy" aria-label="Fechar detalhes do dia" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 disabled:opacity-50">
+          <button #dayDialogClose type="button" (click)="closeDayModal()" aria-label="Fechar detalhes do dia" class="rounded-lg p-2 text-gray-600 hover:bg-gray-100 disabled:opacity-50">
             <svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
           </button>
         </header>
         <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 md:p-5">
-          <p *ngIf="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ error }} <button type="button" (click)="reload(true)" [disabled]="busy || loading" class="font-semibold underline">Atualizar</button></p>
-          <p *ngIf="busy" role="status" class="text-sm text-gray-600">Salvando planejamento...</p>
+          <p *ngIf="error" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ error }} <button type="button" (click)="reload(true)" [disabled]="loading" class="font-semibold underline">Atualizar</button></p>
           <ng-container *ngTemplateOutlet="planningEditor"></ng-container>
           <div *ngIf="loading; else dayItems" aria-hidden="true" class="calendar-skeleton h-12 rounded-lg bg-gray-100"></div>
           <ng-template #dayItems>
@@ -285,11 +284,11 @@
               </ng-container>
             </div>
             <p *ngIf="!selectedItems.length && !error" class="py-4 text-sm text-gray-500">{{ hasMoreEvents ? 'Nenhuma atividade entre os itens carregados.' : 'Nada planejado neste dia.' }}</p>
-            <button *ngIf="hasMoreEvents" type="button" (click)="loadMore('events')" [disabled]="loadingMore || busy" class="text-sm font-semibold text-braPurple hover:underline disabled:opacity-50">{{ loadingMore?'Carregando...':'Carregar mais itens' }}</button>
+            <button *ngIf="hasMoreEvents" type="button" (click)="loadMore('events')" [disabled]="loadingMore" class="text-sm font-semibold text-braPurple hover:underline disabled:opacity-50">{{ loadingMore?'Carregando...':'Carregar mais itens' }}</button>
           </ng-template>
         </div>
         <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 md:px-5">
-          <button type="button" (click)="closeDayModal()" [disabled]="busy" class="rounded-lg border px-3 py-2 text-sm font-medium text-gray-600 disabled:opacity-50">Fechar</button>
+          <button type="button" (click)="closeDayModal()" class="rounded-lg border px-3 py-2 text-sm font-medium text-gray-600 disabled:opacity-50">Fechar</button>
           <button type="button" (click)="openDayInAgenda()" [disabled]="monthNavigationDisabled || loading" class="flex items-center gap-1.5 text-sm font-semibold text-braPurple hover:underline disabled:opacity-50">
             Ver na agenda <span aria-hidden="true">→</span>
           </button>

@@ -4,8 +4,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewChecked, Component, ElementRef, inject, Input, NgZone, OnChanges, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { distinctUntilChanged, forkJoin, Subject, takeUntil } from 'rxjs';
-import { CreatorCalendarItem, CreatorCalendarKind, CreatorCalendarStatusFilter, CreatorStudioService } from '../../../core/services/creator-studio.service';
+import { distinctUntilChanged, forkJoin, map, Observable, Subject, takeUntil } from 'rxjs';
+import { CreatorCalendarItem, CreatorCalendarKind, CreatorCalendarPage, CreatorCalendarStatusFilter, CreatorStudioService } from '../../../core/services/creator-studio.service';
 import { UserService } from '../../../core/services/user.service';
 import { CREATOR_STUDIO_BASE } from './creator-studio-base';
 
@@ -64,7 +64,6 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   loading = false;
   monthMotion: MonthMotion | null = null;
   private unplannedReady = false;
-  busy = false;
   loadingMore = false;
   error = '';
   hasMoreEvents = false;
@@ -73,6 +72,12 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   draftDate = '';
   draggedKey: string | null = null;
   hoveredDate: string | null = null;
+  /** Items whose new date is on screen but not yet confirmed by the API. */
+  readonly pending = new Set<string>();
+  private refreshWaiting = false;
+  /** A moved item shifts the pages the API has not sent yet. */
+  private shifted = { events: false, unplanned: false };
+  private destroyed = false;
   private eventPage = 1;
   private unplannedPage = 1;
   private owner: number | null = null;
@@ -92,6 +97,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     this.users.user$.pipe(distinctUntilChanged((a,b)=>a?.id===b?.id), takeUntil(this.destroy$))
       .subscribe(user => {
         this.owner = user?.id ?? null;
+        this.pending.clear();
         this.unplannedExpanded = true;
         this.plannedExpanded = false;
         this.filter = 'ALL';
@@ -123,7 +129,8 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   }
 
   ngOnDestroy(): void {
-    this.closeDayModal(true);
+    this.closeDayModal();
+    this.destroyed=true;
     this.sequence++;
     this.destroy$.next();
     this.destroy$.complete();
@@ -174,7 +181,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   }
 
   setViewMode(mode:'month'|'agenda'):void {
-    if(this.busy || this.draggedKey!==null || this.viewMode===mode)return;
+    if(this.draggedKey!==null || this.viewMode===mode)return;
     this.closeDayModal();
     this.agendaFocusDay=null;this.pendingAgendaFocus=null;
     this.viewMode=mode;
@@ -183,7 +190,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   }
 
   selectDay(date:string):void {
-    if(this.owner===null || this.viewMode!=='month' || this.loading || this.busy ||
+    if(this.owner===null || this.viewMode!=='month' || this.loading ||
        this.draggedKey!==null || !this.days.some(day=>day.date===date))return;
     const dialog=this.dayDialog?.nativeElement;
     if(!dialog || dialog.open)return;
@@ -194,8 +201,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     dialog.showModal();
   }
 
-  closeDayModal(force=false):void {
-    if(!force && this.busy)return;
+  closeDayModal():void {
     if(this.dayModalOpen)this.cancelEdit();
     this.dayModalOpen=false;
     this.pendingDialogFocus=false;
@@ -275,7 +281,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   }
   movable(item:CreatorCalendarItem):boolean {
     return item.kind!=='DELIVERY' && !this.historical(item) && !this.loading &&
-      !this.loadingMore && !this.busy && this.owner!==null && this.filter!=='DELIVERY';
+      !this.loadingMore && !this.pending.has(this.key(item)) && this.owner!==null && this.filter!=='DELIVERY';
   }
 
   private clearDrag():void {this.draggedKey=null;this.hoveredDate=null;}
@@ -285,13 +291,14 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
   }
 
   private resetData(preserveDayModal=false):void {
-    if(!preserveDayModal)this.closeDayModal(true);
+    if(!preserveDayModal)this.closeDayModal();
     this.agendaFocusDay=null;this.pendingAgendaFocus=null;
     this.monthMotion=null;this.unplannedReady=false;
     this.events=[];this.unplanned=[];this.groups=[];this.detail=[];
     this.eventPage=1;this.unplannedPage=1;
     this.hasMoreEvents=false;this.hasMoreUnplanned=false;
-    this.loadingMore=false;this.busy=false;this.error='';
+    this.loadingMore=false;this.error='';
+    this.shifted={events:false,unplanned:false};this.refreshWaiting=false;
     this.clearDrag();this.cancelEdit();this.buildDays();
   }
 
@@ -326,7 +333,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
 
   private fail(seq:number,owner:number,err:unknown):void {
     if(!this.current(seq,owner))return;
-    this.loading=false;this.loadingMore=false;this.busy=false;this.clearDrag();
+    this.loading=false;this.loadingMore=false;this.clearDrag();
     if(err instanceof HttpErrorResponse && [401,403,404].includes(err.status)){
       this.resetData();
       this.error='Acesso ou pedido indisponível. Verifique sua assinatura.';
@@ -363,14 +370,13 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
 
   loadMore(kind:'events'|'unplanned'):void {
     const owner=this.owner,seq=this.sequence;
-    if(owner===null||this.loading||this.busy||this.loadingMore||this.draggedKey!==null||
+    if(owner===null||this.loading||this.loadingMore||this.draggedKey!==null||
        !(kind==='events'?this.hasMoreEvents:this.hasMoreUnplanned))return;
     this.loadingMore=true;this.error='';
     const next=(kind==='events'?this.eventPage:this.unplannedPage)+1;
-    const request=kind==='events'
-      ?this.studio.calendar(this.days[0].date,this.days[41].date,next,100,this.statusFilter)
-      :this.studio.unplannedCalendar(next,40);
-    request.pipe(takeUntil(this.destroy$)).subscribe({
+    // After a move, the next page alone could skip an item: read them all again.
+    const pages=this.shifted[kind]?this.pages(kind,next):this.page(kind,next);
+    pages.pipe(takeUntil(this.destroy$)).subscribe({
       next:page=>{
         if(!this.current(seq,owner))return;
         if(kind==='events'){
@@ -380,15 +386,56 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
           this.unplannedPage=next;this.unplanned=this.mergeItems(this.unplanned,page.items);
           this.hasMoreUnplanned=page.hasMore;this.buildGroups();
         }
-        this.loadingMore=false;
+        this.loadingMore=false;this.settle();
       },error:err=>this.fail(seq,owner,err)
     });
   }
 
+  private page(kind:'events'|'unplanned',page:number):Observable<CreatorCalendarPage> {
+    return kind==='events'
+      ?this.studio.calendar(this.days[0].date,this.days[41].date,page,100,this.statusFilter)
+      :this.studio.unplannedCalendar(page,40);
+  }
+  /** Every page up to this one, as a single list. */
+  private pages(kind:'events'|'unplanned',last:number):Observable<CreatorCalendarPage> {
+    return forkJoin(Array.from({length:last},(_,index)=>this.page(kind,index+1))).pipe(map(all=>({
+      items:all.reduce<CreatorCalendarItem[]>((items,page)=>this.mergeItems(items,page.items),[]),
+      hasMore:all[all.length-1].hasMore})));
+  }
+
+  /** Brings what changed elsewhere without emptying the screen or losing the place. */
+  refresh():void {
+    const owner=this.owner,seq=this.sequence;
+    if(owner===null)return;
+    if(this.loading||(this.commissionId===null&&!this.unplannedReady)){this.reload(this.dayModalOpen);return;}
+    if(!this.idle){this.refreshWaiting=true;return;}
+    this.refreshWaiting=false;
+    // What is on screen stays valid enough if this fails; the next change tries again.
+    const apply=(change:()=>void)=>{
+      if(!this.current(seq,owner))return;
+      if(!this.idle){this.refreshWaiting=true;return;}
+      change();
+    };
+    if(this.commissionId!==null){
+      this.studio.commissionPlanning(this.commissionId).pipe(takeUntil(this.destroy$)).subscribe({
+        next:items=>apply(()=>this.detail=items),error:()=>undefined});
+      return;
+    }
+    forkJoin({events:this.pages('events',this.eventPage),unplanned:this.pages('unplanned',this.unplannedPage)})
+      .pipe(takeUntil(this.destroy$)).subscribe({next:result=>apply(()=>{
+        this.events=result.events.items;this.hasMoreEvents=result.events.hasMore;
+        this.unplanned=result.unplanned.items;this.hasMoreUnplanned=result.unplanned.hasMore;
+        this.shifted={events:false,unplanned:false};
+        this.buildDays();this.buildGroups();
+      }),error:()=>undefined});
+  }
+  private get idle():boolean { return !this.pending.size && this.draggedKey===null && !this.loadingMore; }
+  private settle():void { if(this.refreshWaiting && this.idle)this.refresh(); }
+
   get unplannedLoading():boolean { return this.loading && !this.unplannedReady; }
 
   get monthNavigationDisabled():boolean {
-    return this.owner===null || this.busy || this.draggedKey!==null || this.loadingMore ||
+    return this.owner===null || this.draggedKey!==null || this.loadingMore ||
       (this.loading && !this.unplannedReady);
   }
 
@@ -440,11 +487,11 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     this.navigateMonth(this.today.slice(0,7)+'-01',this.today);
   }
   setFilter(filter:'ALL'|'PRODUCTION'|'DELIVERY'):void {
-    if(this.busy||this.draggedKey!==null)return;
+    if(this.draggedKey!==null)return;
     this.filter=filter;this.cancelEdit();this.buildDays();
   }
   setStatusFilter(filter:CreatorCalendarStatusFilter):void {
-    if(this.busy||this.draggedKey!==null||this.loadingMore||filter===this.statusFilter)return;
+    if(this.draggedKey!==null||this.loadingMore||filter===this.statusFilter)return;
     this.statusFilter=filter;
     try{localStorage.setItem(STATUS_FILTER_KEY,filter);}catch{/* preference is optional */}
     const owner=this.owner;
@@ -486,11 +533,60 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     const source=this.commissionId!==null?this.detail:[...this.events,...this.unplanned];
     if(!source.some(value=>this.key(value)===this.key(item)))return;
     if(date===item.date){this.cancelEdit();return;}
-    this.busy=true;this.error='';
-    this.studio.setPlanningDate(item.commissionId,item.stepId,date).pipe(takeUntil(this.destroy$)).subscribe({
-      next:()=>{if(this.current(seq,owner))this.reload(this.dayModalOpen);},
-      error:err=>this.fail(seq,owner,err)
+    const key=this.key(item);
+    this.error='';
+    this.pending.add(key);
+    this.place(item,date);
+    this.cancelEdit();
+    if(this.dayModalOpen)this.pendingDialogFocus=true;
+    // Not cancelled when the page closes: the artist already saw it moved.
+    this.studio.setPlanningDate(item.commissionId,item.stepId,date).subscribe({
+      next:()=>{
+        if(this.destroyed||this.owner!==owner)return;
+        this.pending.delete(key);
+        // Another month may have been read before this was saved, and only the
+        // API knows where an item without a date goes in the queue.
+        if(seq!==this.sequence||date===null)this.refreshWaiting=true;
+        this.settle();
+      },
+      error:err=>{
+        if(this.destroyed||this.owner!==owner)return;
+        this.pending.delete(key);
+        const status=err instanceof HttpErrorResponse?err.status:0;
+        if(status===401||status===403){this.fail(this.sequence,owner,err);return;}
+        if(seq===this.sequence)this.place({...item,date},item.date);
+        this.error=`Não deu para salvar a data de ${this.label(item)}, em ${item.title}. `+
+          (status===404||status===409?'O pedido mudou; mostramos como ele está agora.':'Ela voltou para onde estava.');
+        if(seq!==this.sequence||status===404||status===409)this.refreshWaiting=true;
+        this.settle();
+      }
     });
+  }
+
+  /** Moves one item between the queue and the days, leaving everything else in place. */
+  private place(item:CreatorCalendarItem,date:string|null):void {
+    const key=this.key(item),moved={...item,date};
+    if(this.commissionId!==null){
+      this.detail=this.detail.map(value=>this.key(value)===key?moved:value);
+      return;
+    }
+    const others=(items:CreatorCalendarItem[])=>items.filter(value=>this.key(value)!==key);
+    if(this.hasMoreEvents)this.shifted.events=true;
+    if((item.date===null)!==(date===null)&&this.hasMoreUnplanned)this.shifted.unplanned=true;
+    this.events=others(this.events);
+    if(date!==null)this.events=[...this.events,moved].sort((a,b)=>(a.date??'').localeCompare(b.date??'')
+      ||a.commissionId-b.commissionId||(a.stepId??0)-(b.stepId??0));
+    if((item.date===null)!==(date===null)){
+      this.unplanned=others(this.unplanned);
+      if(date===null){
+        // Beside the other steps of its order, or last until the API answers.
+        const next=this.unplanned.findIndex(value=>value.commissionId===item.commissionId&&(value.stepId??0)>(item.stepId??0));
+        const last=this.unplanned.map(value=>value.commissionId).lastIndexOf(item.commissionId);
+        this.unplanned.splice(next>=0?next:last>=0?last+1:this.unplanned.length,0,moved);
+      }
+      this.buildGroups();
+    }
+    this.buildDays();
   }
 
   dragStart(item:CreatorCalendarItem):void {
@@ -519,6 +615,7 @@ export class CreatorCalendarComponent implements OnInit, OnChanges, AfterViewChe
     this.zone.run(()=>{
       this.clearDrag();
       if(target!==null)this.saveDate(item,target==='unplanned'?null:target);
+      this.settle();
     });
   }
 }
